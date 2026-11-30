@@ -1,12 +1,12 @@
 # ADR-0024: The Running Plugin Root Is the Resolver's First Candidate
 
-**TL;DR:** Every CLI-backed skill resolves `<plugin-root>` with the shared resolver line of ADR-0014 (plugin-root resolution). That line never looked at the copy of the plugin that is actually running. So on a machine with an installed copy, `claude --plugin-dir <checkout>` loaded the checkout's skills but ran the installed copy's `bin/` CLIs. Claude Code replaces the plugin-root token inline in a skill's Markdown body when the skill loads, even though it never exports that variable to the Bash tool. The resolver line now ends with that token as a double-quoted command-line argument, and the resolver takes it first when it is an absolute path carrying `bin/ns-stylometry`. Every other case falls through to the ADR-0014 chain, unchanged. The value never enters the JS source.
+**TL;DR:** Every CLI-backed skill resolves `<plugin-root>` with the shared resolver of ADR-0014 (plugin-root resolution). That resolver never looked at the copy of the plugin that is actually running. So on a machine with an installed copy, `claude --plugin-dir <checkout>` loaded the checkout's skills but ran the installed copy's `bin/` CLIs. Claude Code replaces the plugin-root token inline in a skill's Markdown body when the skill loads, even though it never exports that variable to the Bash tool. The resolver stanza is now three lines: the `node -e` line opens a quoted heredoc, the token sits alone on the second line, and a delimiter closes it. Bash expands nothing inside a quoted heredoc, so the substituted root reaches node on stdin byte for byte. The resolver takes it first when it is a fully qualified path, `bin/ns-stylometry` under it is a regular file, and its `.claude-plugin/plugin.json` names `nonfiction-studio`. Every other case falls through to the ADR-0014 chain, unchanged.
 
 - Status: Accepted
 - Date: 2026-11-30
 - Amends: [ADR-0005 (bin PATH on Windows)](ADR-0005-bin-path-windows.md), for skills only. Its decision text stands: the variable is not set in a live Bash shell, and hooks keep their own form. What changes is its consequence for skills, which read the token as hooks-only. A skill body is a second place the platform replaces the token.
-- Amends: [ADR-0014 (plugin-root resolution)](ADR-0014-plugin-root-resolution.md). Its chain, starting with `installed_plugins.json`, is kept whole and in order, but it now runs second. Its restricted character set still governs the JS source, and the new argument tail sits outside the JS.
-- Decision: THE RUNNING ROOT, SUBSTITUTED INTO A DOUBLE-QUOTED ARGUMENT AFTER `--`, IS TRIED FIRST AND VERIFIED LIKE EVERY OTHER CANDIDATE; THE ADR-0014 CHAIN IS THE UNCHANGED FALLBACK; THE CHECKER ALLOWS THAT ONE TAIL PER SKILL AND NOTHING ELSE.
+- Amends: [ADR-0014 (plugin-root resolution)](ADR-0014-plugin-root-resolution.md). Its chain, starting with `installed_plugins.json`, is kept whole and in order, but it now runs second. Its restricted character set still governs the JS source. The heredoc lines sit outside the JS.
+- Decision: THE RUNNING ROOT, SUBSTITUTED ONTO THE VALUE LINE OF A QUOTED HEREDOC, IS TRIED FIRST AND VERIFIED STRICTLY; THE ADR-0014 CHAIN IS THE UNCHANGED FALLBACK; ONE CANONICAL STANZA FILE IS THE ONLY FORM THE CHECKER ALLOWS; THE VOICE-CAPTURE AGENT IS HANDED THE ROOT BY ITS SKILL.
 
 ---
 
@@ -18,58 +18,87 @@ The literal plugin-root token was banned from skills because ADR-0005 found it u
 
 ## Evidence
 
-All runs were on the maintainer's Windows machine on 2026-11-30, with `claude --version` reporting `2.1.329 (Claude Code)` and Node v22.23.5. The Bash tool ran Git Bash. Paths below are shortened: `<tmp>` is a scratch folder, `<u>` is the OS user name, and `<worktree>` is the fix branch's checkout.
+All runs were on the maintainer's Windows machine on 2026-11-30, with `claude --version` reporting `2.1.329 (Claude Code)` and Node v22.23.5. The Bash tool ran Git Bash. Paths below are shortened: `<tmp>` is a scratch folder, `<u>` is the OS user name, and `<worktree>` is the fix branch's checkout. Each probe was a throwaway skill that runs the shipped stanza verbatim and reports its stdout, run with `claude -p "/nonfiction-studio:zz-rootprobe" --plugin-dir <dir> --model claude-haiku-5-5 --setting-sources project --no-session-persistence --allowedTools Bash` from an unrelated working directory.
 
-1. **Substitution happens in a skill body.** A throwaway plugin whose skill body says ``Reply with exactly one line: ROOT=[<token>]`` was run as `claude -p "/rootprobe:show-root" --plugin-dir <tmp>/ns-root-probe/plug --model claude-haiku-5-5 --setting-sources project --no-session-persistence`. It returned `ROOT=[<tmp>/ns-root-probe/plug]`. Given the same directory in backslash form with a trailing backslash, it returned the same forward-slash value with no trailing separator.
-2. **RED: the old resolver picks the installed copy.** A copy of the tree at the base commit, with a probe skill that runs the shipped resolver line verbatim, was loaded with `--plugin-dir` from an unrelated working directory. The probe returned `RESOLVED=[C:\Users\<u>\.claude\plugins\cache\prisant-labs\nonfiction-studio\0.2.3]`, the installed copy, not the checkout.
-3. **GREEN: the new resolver picks the running copy.** The same probe, using the new line, loaded with `--plugin-dir <worktree>`, returned `RESOLVED=[<worktree>]`. The command the model ran ended `-- "<worktree>"`, which shows the substitution also happens inside a fenced code block.
-4. **GREEN through the Skill tool.** Asking the model to invoke the probe with the Skill tool, the route `nfs-start` uses, rather than a slash command gave the same `RESOLVED=[<worktree>]`.
-5. **GREEN with a space and an apostrophe.** A copy at `<tmp>/ns root O'probe/plug` returned `RESOLVED=[<tmp>/ns root O'probe/plug]`.
-6. **Simulated backslash value, through the model and the Bash tool.** `--plugin-dir` always substitutes forward slashes, so this run is a simulation. A probe skill had its tail written by hand as `-- "E:\tmp\ns-bs\nonfiction-studio\0.2.4"`, pointing at a real folder with `bin/ns-stylometry`. It returned `RESOLVED=[E:\tmp\ns-bs\nonfiction-studio\0.2.4]`, so the `\n` and `\0` segments reached node unchanged.
+1. **Substitution happens in a skill body.** A throwaway plugin whose skill body says ``Reply with exactly one line: ROOT=[<token>]`` returned `ROOT=[<tmp>/ns-root-probe/plug]`. Given the same directory in backslash form with a trailing backslash, it returned the same forward-slash value with no trailing separator.
+2. **RED: the old resolver picks the installed copy.** With the base commit's resolver, the probe returned `RESOLVED=[C:\Users\<u>\.claude\plugins\cache\prisant-labs\nonfiction-studio\0.2.3]`, the installed copy, not the checkout.
+3. **GREEN, slash command.** With the heredoc stanza and `--plugin-dir <worktree>`, the probe returned `RESOLVED=[<worktree>]`.
+4. **GREEN, Skill tool route.** Invoked through the Skill tool, the route `nfs-start` uses, it returned the same `RESOLVED=[<worktree>]`. The transcript shows the model ran a three-line command whose middle line was `<worktree>`, so the substitution also happens inside a fenced code block.
+5. **GREEN, a path full of shell metacharacters.** A copy at ``<tmp>/nsm $HOME $(touch PWNED1) `touch PWNED2` !draft O'q/plug`` returned exactly that path, and no `PWNED` file appeared anywhere. The value went through the model and the Bash tool unchanged.
+
+An earlier design, recorded below as rejected, passed the root as a double-quoted argument. Its own probes, a space-and-apostrophe path and a hand-written backslash path, passed too, but they did not exercise the metacharacters that break it.
 
 ## Decision
 
-### The value travels as an argument, never as JS source
+### The value travels on stdin through a quoted heredoc
 
-The resolver line now ends with ` -- "<token>"`, where `<token>` is the braced plugin-root variable. The JS reads `process.argv[1]`. A Windows install path such as `C:\Users\<u>\.claude\plugins\cache\prisant-labs\nonfiction-studio\0.2.4` holds `\n`, `\0`, `\u` and `\x` sequences. Inside the JS source of `node -e "..."`, those would become escapes or syntax errors and kill the resolver for every author. As an argument they are inert data. The `--` stops node from reading a value that starts with `-` as one of its own options; without it, node exits with `bad option`.
+The stanza, held once in `scripts/checks/plugin-root-stanza.txt`, is:
 
-### Double quotes, chosen by one criterion
+```
+node -e "<resolver JS>" <<'NS_PLUGIN_ROOT'
+<token>
+NS_PLUGIN_ROOT
+```
 
-The criterion is that no realistic path may produce a shell syntax error. A fall-through only restores today's behavior, but a syntax error kills the resolver for that author. Both quoting forms were run through real Git Bash, with the token replaced as text:
+`<token>` is the braced plugin-root variable, which Claude Code replaces. Because the delimiter is quoted, bash performs no parameter expansion, command substitution, or backslash processing on the value line. The JS reads stdin with `fs.readFileSync(0,'utf8')` and trims exactly one trailing LF, plus one CR before it if present. It trims nothing else. A Windows install path such as `C:\Users\<u>\.claude\plugins\cache\prisant-labs\nonfiction-studio\0.2.4` holds `\n`, `\0`, `\u` and `\x` sequences. In the JS source those would become escapes or syntax errors. On stdin they are inert data. The JS itself still obeys ADR-0014's character rules, so it builds the backslash, LF and CR characters with `String.fromCharCode`.
 
-| Value | Single quotes | Double quotes |
-|---|---|---|
-| Backslash path with `\n`, `\0`, `\u`, `\x` segments | exact | exact |
-| Path with a space | exact | exact |
-| Apostrophe (an `O'Brien` profile folder) | **syntax error** | exact |
-| `$name` inside the path | exact | altered, falls through |
-| `$(command)` inside the path | exact | **the shell runs the command**, then the altered path falls through |
-| Backtick inside the path | exact | **syntax error** |
-| Trailing backslash | exact | **syntax error** |
-| UNC `\\server` prefix | altered, falls through | altered, falls through |
-| Empty value | exact | exact |
-| The unreplaced token text | passed as text, falls through | expands to the shell variable, which is unset, so empty, falls through |
+The stanza was run from script files through Git Bash, `bash -u`, Git's `sh`, and Linux bash and `bash -u` under WSL. Under WSL, `cat` read the heredoc, because node is not installed there. Each shell got thirteen values: an install path, `$HOME`, `$(touch PWNED1)`, a backtick pair, a lone backtick, a double quote, an apostrophe, `!draft`, a space, a trailing backslash, a UNC `\\server\share` prefix, an empty value, and the unreplaced token. All 65 arrived byte-exact, and nothing ran. The unreplaced token arrives as literal text, so it fails the path check and falls through, and `set -u` has nothing to abort on.
 
-Single quotes fail on an apostrophe, and Windows profile folders can carry one. Double quotes fail on a backtick, which is rare in a folder name, and on a trailing backslash. Claude Code normalizes the plugin directory it substitutes, so it supplies no trailing backslash (evidence item 1). Double quotes therefore win. The `$(command)` row is accepted rather than designed away. The probe ran `C:\Users\a$(echo HIJACK)\x` and node received `C:\Users\aHIJACK\x`, so the shell did run the text. But only the person who names the plugin directory can put a command into that path, and that person already controls the plugin's hooks and code, which run with the same rights. The row grants no new capability. On a surface that does not substitute, the unreplaced token expands to an empty string, or, if a future surface ever exports the variable, to the real root. Either result is safe.
+One caveat is outside bash. When a Windows program passes a command to Git Bash as a `bash -c` argument, the MSYS runtime's own argument parsing collapses a leading `\\` before bash sees it. A script file or stdin keeps it. If the Bash tool hits that path, a UNC root loses a slash, fails the path check, and falls through. It does not break.
 
-### Verified like every other candidate
+### Verified strictly
 
-The running root is taken only when it is a string, an absolute path, and `bin/ns-stylometry` exists under it. The absolute-path test matters. `has('')` checks `bin/ns-stylometry` relative to the working directory, so without it an empty value inside a dev checkout would print an empty line as the plugin root. An empty value, the unreplaced token text, and a real directory that is not a plugin root all fall through to the ADR-0014 chain, which runs exactly as before.
+The running root is taken only when all three conditions hold:
 
-### The checker allows one tail per skill, and nothing else
+- **It is a fully qualified path.** On win32 that means a drive path such as `C:\x` or `C:/x`, or a UNC path `\\server\share\x`. A drive-relative `\x` or `C:x` is rejected, because it would resolve against whatever the current drive or cwd happens to be. On POSIX, the path must start with `/`.
+- **`bin/ns-stylometry` under it is a regular file.** A directory of that name does not count.
+- **Its manifest names this plugin.** `.claude-plugin/plugin.json` under it must parse, and its `name` must be `nonfiction-studio`.
 
-`scripts/checks/check-plugin-root.mjs` still fails every literal plugin-root variable in its scan set, with one exception. A `skills/**/SKILL.md` line that starts with the resolver's own prefix and ends with exactly ` -- "<token>"` has that tail removed before the scan, once per file. The rest of the line is still scanned, so the token cannot sit inside the JS. README.md, `docs/reference`, `docs/formats` and `examples` get no exception. Mutation tests in `tests/checks/check-plugin-root.test.mjs` show that dropping any one of the conditions (once per file, resolver prefix, skills only, tail-only removal) turns exactly the test written for it red, and lifting the ban turns ten tests red.
+Anything else falls through to the ADR-0014 chain, which runs exactly as before: an empty value, the unreplaced token, a non-plugin directory, another plugin's root, or a malformed manifest. The fully-qualified check also stops an empty value from being read as the cwd.
+
+### One canonical stanza, and the checker allows exactly it
+
+`scripts/checks/check-plugin-root.mjs` still fails every literal plugin-root variable in its scan set, with one exception. In a `skills/**/SKILL.md`, the token line of the first exact, whole-line match of all three canonical lines is skipped. A look-alike that shares the stanza's prefix and heredoc, such as a no-op IIFE, does not match and is caught. So is a second copy in the same file, the stanza in README.md or any other non-skill file, and the old double-quoted form. A missing or malformed canonical file is an operational error (exit 2), not a pass. `tests/checks/plugin-root-resolver.test.mjs` reads the same file and requires every resolver-carrying skill's block to equal it.
+
+Mutation proofs pin each condition. Seven mutations of the resolver, each applied identically to every copy, are each caught by at least one behavior test:
+
+- dropping the fully-qualified check;
+- accepting a directory for `bin/ns-stylometry`;
+- dropping the manifest check;
+- trimming all whitespace;
+- dropping the CR trim;
+- unquoting the heredoc delimiter;
+- accepting drive-relative forms.
+
+Six mutations of the checker are each caught:
+
+- exempting every token line;
+- prefix-only matching;
+- dropping the skills-only rule;
+- exempting the whole file;
+- lifting the ban;
+- passing silently without the canonical file.
+
+### The voice-capture agent is handed the root
+
+`nfs-capture-voice` dispatches the `voice-capture` agent, which runs `bin/ns-stylometry`. An agent gets no substitution, so on its own it could only run the chain and would calibrate with the installed engine. The skill now resolves the root with the canonical stanza in a new Step 2b and passes it in the dispatch brief as a `plugin-root:` line. The agent runs the same resolver JS with that path written on the heredoc's value line, or with the line left empty when the brief has none. So a given root is verified exactly like a substituted one, and the chain runs only when it fails. A `not-found` in Step 2b does not halt the skill. The agent's own lookup and halt behavior still apply. No other agent invokes a CLI.
 
 ## Alternatives considered
 
-- **Put the value in the JS source.** Rejected. It is the hazard this record designs around.
-- **Single-quoted argument.** Rejected by the table above, because of the apostrophe case.
-- **A quoted heredoc read from standard input.** This would carry any character, but it turns the one-line resolver into several lines, and a shell without heredocs would stop it outright. It was not needed to fix this bug, so it stays unbuilt.
-- **Remove or reorder the ADR-0014 chain.** Rejected. Surfaces that do not substitute the token, and agents, which read skill text without it, still need the chain unchanged.
+- **Put the value in the JS source.** Rejected. A backslash path becomes JS escapes.
+- **A double-quoted argument, `-- "<token>"` (the first version of this record).** Rejected after an adversarial review. Inside double quotes, bash still treats the value as shell source.
+  - It expands `$name` and runs `$(...)` and backticks before node starts.
+  - A lone backtick, a double quote, or a trailing backslash is a syntax error.
+  - It aborts under `set -u` when the token is not substituted.
+  - That record accepted the `$(...)` case on the grounds that only plugin-code owners control the path. That reasoning was wrong. The path includes the user's home or profile folder and every parent directory, and those are named independently of the plugin.
+- **A single-quoted argument.** Rejected. An apostrophe, as in an `O'Brien` profile folder, is a syntax error.
+- **Remove or reorder the ADR-0014 chain.** Rejected. Surfaces that do not substitute the token, and agents, still need the chain unchanged.
 
 ## Consequences
 
-- All nine CLI-backed skills carry the new line, byte-identical. `tests/checks/plugin-root-resolver.test.mjs` now compares the whole command line, tail included, and asserts the exact tail. It also runs the full command through a real Git Bash, never WSL's `bash.exe`, with the value replaced as text. Each skill moves one PATCH version under ADR-0017 (per-skill versioning).
-- `nfs-doctor install-statusline` writes whatever root the resolver returns. In a `--plugin-dir` session that is now the checkout, not the installed copy. That is the copy the session runs, so the status line matches it. An installed session is unaffected.
-- `agents/voice-capture.md` describes the resolver in prose and is unchanged. An agent reads skill text without substitution, so for it the chain is still what runs.
-- Not verified: whether an installed (marketplace) copy is substituted with backslashes or forward slashes. The double-quoted form carries either, and the tests cover the backslash form at the shell level.
+- Every resolver-carrying skill carries the canonical stanza, byte-identical. Each moves one PATCH version under ADR-0017 (per-skill versioning). `nfs-capture-voice` joins that set, and the `voice-capture` agent carries the same JS.
+- The stanza needs a shell with heredocs. The skills already say to use the Bash tool, which runs Git Bash on Windows and bash elsewhere. Pasted into PowerShell, it fails outright rather than resolving wrongly.
+- Interactive bash still applies history expansion to the lines it reads. An author who pastes the stanza by hand into an interactive shell, with a `!word` in the path, could see `event not found`. The Bash tool is non-interactive, so this case was not designed around.
+- `nfs-new-book` Step 4b now compares the plugin root with the working directory. It no longer infers which tier answered, because a `--plugin-dir .` session makes them equal even while an installed copy exists.
+- `nfs-doctor install-statusline` writes whatever root the resolver returns. In a `--plugin-dir` session that is now the checkout, the copy the session runs.
+- Not verified: whether an installed (marketplace) copy is substituted with backslashes or forward slashes. The heredoc carries either, and the tests cover the backslash form at the shell level. The `nfs-capture-voice` hand-off to the agent was not run live, because that needs a book project and a 2,200-word sample. Its parts are covered by tests.
