@@ -33,10 +33,10 @@ test.after(() => {
 // ---- glyph tables -------------------------------------------------------------------------
 
 test('historyGlyph: Unicode verdict glyphs are the named code points', () => {
-  assert.equal(glyphs.historyGlyph('pass', false), '●');
-  assert.equal(glyphs.historyGlyph('warn', false), '◆');
-  assert.equal(glyphs.historyGlyph('block', false), '✖');
-  assert.equal(glyphs.historyGlyph('skip', false), '○');
+  assert.equal(glyphs.historyGlyph('pass', false), '\u25CF');
+  assert.equal(glyphs.historyGlyph('warn', false), '\u25C6');
+  assert.equal(glyphs.historyGlyph('block', false), '\u2716');
+  assert.equal(glyphs.historyGlyph('skip', false), '\u25CB');
   assert.equal(glyphs.historyGlyph('mystery', false), '?');
   assert.equal(glyphs.historyGlyph(null, false), '?');
 });
@@ -55,14 +55,14 @@ test('trendGlyphs: a threshold scales that report\'s own statistic (statistic ov
   assert.equal(glyphs.trendGlyphs([{ statistic: 2, threshold: 4 }], true), '=');
   assert.equal(glyphs.trendGlyphs([{ statistic: 1, threshold: 4 }], true), ':');
   assert.equal(glyphs.trendGlyphs([{ statistic: 0, threshold: 4 }], true), '_');
-  assert.equal(glyphs.trendGlyphs([{ statistic: 2, threshold: 4 }], false), '▅');
+  assert.equal(glyphs.trendGlyphs([{ statistic: 2, threshold: 4 }], false), '\u2585');
 });
 
 test('trendGlyphs: a missing threshold scales against the largest statistic in the row', () => {
   // max is 10: 2.5/10 = 0.25 -> level 2; 10/10 = 1 -> level 7.
   const points = [{ statistic: 2.5, threshold: null }, { statistic: 10, threshold: null }];
   assert.equal(glyphs.trendGlyphs(points, true), ':#');
-  assert.equal(glyphs.trendGlyphs(points, false), '▃█');
+  assert.equal(glyphs.trendGlyphs(points, false), '\u2583\u2588');
 });
 
 test('trendGlyphs: the row maximum includes statistics that carry their own threshold', () => {
@@ -78,7 +78,7 @@ test('trendGlyphs: when the row maximum is 0 the ratio is 0 and the lowest level
 test('trendGlyphs: a statistic above its threshold is clamped to the top level', () => {
   assert.equal(glyphs.trendGlyphs([{ statistic: 40, threshold: 4 }], true), '#');
   assert.equal(glyphs.trendGlyphs([{ statistic: 4, threshold: 4 }], true), '#');
-  assert.equal(glyphs.trendGlyphs([{ statistic: 40, threshold: 4 }], false), '█');
+  assert.equal(glyphs.trendGlyphs([{ statistic: 40, threshold: 4 }], false), '\u2588');
 });
 
 test('trendGlyphs: a negative statistic is clamped to the lowest level, never indexed out of range', () => {
@@ -89,13 +89,13 @@ test('trendGlyphs: a negative statistic is clamped to the lowest level, never in
 test('trendGlyphs: a report with no statistic shows the placeholder glyph', () => {
   const points = [{ statistic: null, threshold: null }, { statistic: 2, threshold: 4 }];
   assert.equal(glyphs.trendGlyphs(points, true), '?=');
-  assert.equal(glyphs.trendGlyphs(points, false), '·▅');
+  assert.equal(glyphs.trendGlyphs(points, false), '\u00B7\u2585');
 });
 
 test('trendGlyphs: the Unicode ramp climbs eight levels from U+2581 to U+2588', () => {
   const points = [];
   for (let i = 0; i < 8; i += 1) points.push({ statistic: i / 8 + 0.01, threshold: 1 });
-  assert.equal(glyphs.trendGlyphs(points, false), '▁▂▃▄▅▆▇█');
+  assert.equal(glyphs.trendGlyphs(points, false), '\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588');
   assert.equal(glyphs.trendGlyphs(points, true), '_.:-=+*#');
 });
 
@@ -103,14 +103,14 @@ test('trendGlyphs: the Unicode ramp climbs eight levels from U+2581 to U+2588', 
 
 test('progressBar: a total at or under the maximum width draws one cell per unit', () => {
   assert.equal(glyphs.progressBar(2, 5, 20, true), '[##---]');
-  assert.equal(glyphs.progressBar(2, 5, 20, false), '▰▰▱▱▱');
+  assert.equal(glyphs.progressBar(2, 5, 20, false), '\u25B0\u25B0\u25B1\u25B1\u25B1');
   assert.equal(glyphs.progressBar(0, 5, 20, true), '[-----]');
   assert.equal(glyphs.progressBar(5, 5, 20, true), '[#####]');
 });
 
 test('progressBar: a total over the maximum width is scaled to the maximum, filled rounded down', () => {
   assert.equal(glyphs.progressBar(10, 30, 20, true), '[######--------------]');
-  assert.equal(glyphs.progressBar(10, 30, 20, false), '▰'.repeat(6) + '▱'.repeat(14));
+  assert.equal(glyphs.progressBar(10, 30, 20, false), '\u25B0'.repeat(6) + '\u25B1'.repeat(14));
   assert.equal(glyphs.progressBar(10, 20, 20, true), '[##########----------]');
   assert.equal(glyphs.progressBar(10, 25, 10, true), '[####------]');
 });
@@ -157,7 +157,7 @@ test('renderBoardMarkdown (ascii): Trend and History are the last two columns, i
   assert.equal(lines[1], '|---|---|---|---|---|---|---|---|---|---|');
   assert.equal(lines[2], '| 01 | Opening Moves | drafted | 640 | - | - | 2 | skip | :=##?? | ++~X?o |');
   assert.equal(lines[3], '| 02 | Second Wind | outlined | 0 | - | - | 0 | - | - | - |');
-  assert.equal(lines[4], '| **Totals** | | | **640** | | | **2** | **0 of 5 final** | | |');
+  assert.equal(lines[4], '| **Totals** | | | **640** | | | **2** | **0 of 5 final** (whole-book gate: warn) | | |');
 });
 
 test('renderBoardMarkdown (ascii): the Final line follows the chapters-remaining line', () => {
@@ -170,8 +170,8 @@ test('renderBoardMarkdown (unicode, the default): glyphs are the named code poin
   const { board, histories } = fixtureBoardAndHistories();
   const md = engine.renderBoardMarkdown(board, { histories });
   const row = md.split('\n')[2];
-  assert.ok(row.endsWith('| ▃▅██·· | ●●◆✖?○ |'), 'got: ' + row);
-  assert.ok(md.endsWith('Final: ▱▱▱▱▱ 0 of 5'), 'got:\n' + md);
+  assert.ok(row.endsWith('| \u2583\u2585\u2588\u2588\u00B7\u00B7 | \u25CF\u25CF\u25C6\u2716?\u25CB |'), 'got: ' + row);
+  assert.ok(md.endsWith('Final: \u25B1\u25B1\u25B1\u25B1\u25B1 0 of 5'), 'got:\n' + md);
 });
 
 test('renderBoardMarkdown: with no histories supplied, both new cells are "-" and the table stays aligned', () => {

@@ -36,13 +36,14 @@ automatically for every author, via this plugin's own `settings.json` at the plu
 ## Invocation
 
 ```
-ns-statusline            < statusline-event.json
-ns-statusline --subagent < subagent-statusline-event.json
+ns-statusline            [--ascii] < statusline-event.json
+ns-statusline --subagent [--ascii] < subagent-statusline-event.json
 ```
 
-Both modes read one JSON object from stdin and print to stdout. Neither mode takes any other
-argument; there is no `--project`, `--chapter`, or `--json` flag, because the platform always
-supplies the project location and there is only ever one output shape per mode.
+Both modes read one JSON object from stdin and print to stdout. The only flags are `--subagent`
+and `--ascii`; there is no `--project`, `--chapter`, or `--json` flag, because the platform always
+supplies the project location and there is only ever one output shape per mode. `--ascii` works
+with or without `--subagent`. See "Glyphs and `--ascii`" below.
 
 ## Windows invocation
 
@@ -51,7 +52,7 @@ system does not add `bin/` to PATH (ADR-0005, bin PATH on Windows). Hook, skill,
 contexts must resolve the plugin root first, then invoke:
 
 ```
-node "<plugin-root>/bin/ns-statusline" [--subagent]
+node "<plugin-root>/bin/ns-statusline" [--subagent] [--ascii]
 ```
 
 where `<plugin-root>` is the resolved plugin installation path. This plugin's own
@@ -67,7 +68,7 @@ ADR-0008 for what is and is not verified about that interpolation for this speci
 documentation for the full field list). Fields this CLI reads: `cwd`, `workspace.current_dir`.
 Every other field is ignored.
 
-**stdout**: a single line, printed with no trailing newline, composed of up to six
+**stdout**: a single line, printed with no trailing newline, composed of up to seven
 ` | `-separated segments, each independently optional:
 
 | Segment | Source | Omitted when |
@@ -75,6 +76,7 @@ Every other field is ignored.
 | Book title | `_nonfiction-studio/meta.json` `book_title` | title absent |
 | Active chapter | `_nonfiction-studio/progress.json` `chapters[]` (first `drafting`, else first non-`final`) | no non-final chapter exists |
 | Words vs. target | `_nonfiction-studio/progress.json` `totals.word_count`; target from `_nonfiction-studio/config.json` `targets.word_count` | word_count unreadable |
+| Final chapters | `_nonfiction-studio/progress.json` `totals.chapters_final` and `totals.chapters_total`, drawn as `final <bar> <chapters_final>/<chapters_total>` | either field is not an integer, `chapters_final` is below 0, or `chapters_total` is not above 0 |
 | Open claims | `_nonfiction-studio/progress.json` `totals.open_claim_count` | value unreadable |
 | Drift band | `_nonfiction-studio/gate/last-gate.json` `checks[]` entry where `check` is `stylometry`, its `verdict` | no last-gate.json, or no stylometry entry in it |
 | Gate token | `_nonfiction-studio/gate/last-gate.json` top-level `verdict`, upper-cased | no last-gate.json |
@@ -82,10 +84,18 @@ Every other field is ignored.
 Outside a book project, or when any of these files is missing or fails to parse, the affected
 segment (or, outside a book project, the whole line) is silently omitted. Exit code is always 0.
 
-Example, a book mid-chapter with a recent warn-mode gate run:
+The final-chapters segment is the only visual the status line draws. It sits directly after the
+words segment. Its bar has one cell per chapter when `chapters_total` is 10 or fewer, and 10 cells
+above that, with the filled cells rounded down. It reads only `progress.json`, which the status
+line already loads, so it adds no file read. A malformed totals field omits this one segment and
+no other. Gate history and the drift trend are deliberately not drawn here; see
+[ADR-0023 (terminal micro-visuals)](../../adr/ADR-0023-terminal-micro-visuals.md).
+
+Example, a book mid-chapter with a recent warn-mode gate run, drawn with `--ascii` (here two of
+six chapters are final):
 
 ```
-The Quiet Network | 01-listening-before-speaking (Listening Before Speaking) | 1055/30000w | claims:0 | drift:pass | gate:WARN
+The Quiet Network | 01-listening-before-speaking (Listening Before Speaking) | 1055/30000w | final [##----] 2/6 | claims:0 | drift:pass | gate:WARN
 ```
 
 Example, a project that has just been scaffolded and never gated:
@@ -93,6 +103,24 @@ Example, a project that has just been scaffolded and never gated:
 ```
 The Quiet Network | claims:0
 ```
+
+### Glyphs and `--ascii`
+
+The bar is drawn in Unicode by default. `--ascii` switches it to ASCII, and in the same mode it
+changes the marker that ends a truncated chapter promise from one `U+2026 HORIZONTAL ELLIPSIS`
+to three periods. The flag is the only switch: the CLI does not look at the terminal, the locale,
+or any environment variable, so the same input prints the same bytes on every platform.
+
+| Where | Unicode | ASCII |
+|---|---|---|
+| Final bar, a filled cell | `U+25B0 BLACK PARALLELOGRAM` | `#` |
+| Final bar, an empty cell | `U+25B1 WHITE PARALLELOGRAM` | `-` |
+| Final bar, the ends | none | `[` and `]` |
+| Promise truncation marker | `U+2026 HORIZONTAL ELLIPSIS` | `...` |
+
+For a book whose titles and promises are ASCII, `--ascii` output contains no byte above 0x7F.
+With `--subagent`, the flag is accepted and changes nothing, because a subagent row holds only
+the agent's slug, the active chapter slug, and the gate token.
 
 ### `--subagent` mode
 
@@ -164,5 +192,7 @@ reason it exists.
   `ns-statusline` in front of the author as their actual `statusLine`
 - [ADR-0008: status HUD](../../adr/ADR-0008-status-hud.md) - the platform constraints and design
   decisions behind this CLI
+- [ADR-0023: terminal micro-visuals](../../adr/ADR-0023-terminal-micro-visuals.md) - why the status
+  line draws only the final-chapters bar, and why `--ascii` is an explicit flag
 - [ns-gate CLI reference](./ns-gate.md) - the orchestrator whose `last-gate.json` output this CLI
   reads verbatim

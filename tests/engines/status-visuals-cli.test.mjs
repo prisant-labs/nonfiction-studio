@@ -110,9 +110,9 @@ test('default board uses Unicode glyphs written as the named code points', () =>
     const lines = result.stdout.split('\n');
     assert.equal(
       lines[2],
-      '| 01 | Opening Moves | drafted | 640 | - | - | 2 | skip | ▃▅██·· | ●●◆✖?○ |',
+      '| 01 | Opening Moves | drafted | 640 | - | - | 2 | skip | \u2583\u2585\u2588\u2588\u00B7\u00B7 | \u25CF\u25CF\u25C6\u2716?\u25CB |',
     );
-    assert.equal(lines[7], 'Final: ▱▱▱▱▱ 0 of 5');
+    assert.equal(lines[7], 'Final: \u25B1\u25B1\u25B1\u25B1\u25B1 0 of 5');
   });
 });
 

@@ -80,7 +80,7 @@ test('segment: Unicode glyphs by default, written as the named code points', () 
   withClone((dir) => {
     setTotals(dir, { chapters_final: 2, chapters_total: 6 });
     const segs = segments(statusline(dir));
-    assert.ok(segs.includes('final ▰▰▱▱▱▱ 2/6'), 'got: ' + segs.join(' | '));
+    assert.ok(segs.includes('final \u25B0\u25B0\u25B1\u25B1\u25B1\u25B1 2/6'), 'got: ' + segs.join(' | '));
   });
 });
 
@@ -145,7 +145,7 @@ test('--ascii: a long promise is truncated with three periods and no non-ASCII b
     const result = statusline(dir, ['--ascii']);
     assert.equal(result.status, 0, 'stderr: ' + result.stderr);
     assert.ok(result.stdout.includes('...'), 'got: ' + result.stdout);
-    assert.ok(!result.stdout.includes('…'));
+    assert.ok(!result.stdout.includes('\u2026'));
     assert.ok(Buffer.from(result.stdout, 'utf8').every((b) => b <= 0x7f), 'ASCII only; got: ' + result.stdout);
   });
 });
@@ -155,7 +155,7 @@ test('default: a long promise is still truncated with U+2026, never three period
     setPromise(dir, 'the reader learns to listen before speaking and then keeps listening for a long while after');
     const result = statusline(dir, []);
     assert.equal(result.status, 0, 'stderr: ' + result.stderr);
-    assert.ok(result.stdout.includes('…"'), 'got: ' + result.stdout);
+    assert.ok(result.stdout.includes('\u2026"'), 'got: ' + result.stdout);
     assert.ok(!result.stdout.includes('..."'));
   });
 });

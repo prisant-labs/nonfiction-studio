@@ -16,6 +16,22 @@ This file is written from the commit history of the branch it ships from, not fr
   claims importer, and the claims-dependent skills stay unavailable until `claims` can be adopted. Both link from the
   documentation index, the quickstart, and the README.
 
+- **Terminal micro-visuals in `ns-status` and `ns-statusline`.** The `ns-status` Markdown board
+  has two new last columns. `History` shows one verdict glyph per gate report on disk for the
+  chapter, oldest first. `Trend` shows a drift sparkline over the same reports, each scaled
+  against its own threshold, or against the chapter's largest statistic when the report has none.
+  A `Final: <bar> <final> of <total>` line follows the chapters-remaining line. `ns-statusline`
+  gains one segment, `final <bar> <chapters_final>/<chapters_total>`, directly after the words
+  segment; it reads only `progress.json`, so the status line's performance invariant holds. Both
+  tools take a new `--ascii` flag that switches every glyph they add to ASCII, and in
+  `ns-statusline` also changes the promise truncation marker to three periods. Unicode is the
+  default; nothing detects the terminal or the locale, so output stays byte-identical across
+  platforms. The `ns-status --json` output is unchanged, byte for byte, with or without
+  `--ascii`; the `nfs-status-dashboard` skill reads that JSON and so does not show the new visuals.
+  The glyph tables and arithmetic live in the new `hooks/lib/glyphs.mjs`. Recorded in
+  ADR-0023 (terminal micro-visuals); tested in `tests/engines/status-visuals.test.mjs`,
+  `tests/engines/status-visuals-cli.test.mjs`, and `tests/engines/statusline-visuals.test.mjs`.
+
 ### Fixed
 
 - **The README no longer says a chapter needs a passing gate to reach `final`.** The promotion

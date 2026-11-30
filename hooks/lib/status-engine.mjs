@@ -11,6 +11,10 @@
 //               (ADR-0009 (apparatus CLI), growth-policy criterion 1: correctness here is a
 //               byte-for-byte, machine-checkable property a failing test can be written against
 //               before the feature exists)
+// terminal micro-visuals (ADR-0023): the Markdown board also draws a Trend and a History cell per
+//               chapter and a Final progress line, from computeGateHistories and hooks/lib/glyphs.mjs.
+//               Presentation only: the board object and the --json output are built before, and
+//               without, any of it.
 // used-by:      bin/ns-status, and hooks/post-tool-batch.mjs, which imports
 //               DEMOTION_FALLBACK_STATUS, parseDecisionsLog, and isEligibleForFinal directly
 //
@@ -51,6 +55,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { stateDirOf } from './bible.mjs';
+import { historyGlyph, trendGlyphs, progressBar } from './glyphs.mjs';
 
 /**
  * Parses a _nonfiction-studio/gate/ filename against the two significant patterns documented in
@@ -379,10 +384,71 @@ export function computeStatusBoard(root, progress, config) {
   return { chapters, totals, wholeBookGate };
 }
 
+// The widest the Final progress bar is drawn, in cells (ADR-0023). A book with more chapters than
+// this scales the bar down.
+const FINAL_BAR_MAX_WIDTH = 20;
+
+/**
+ * Reads every per-chapter gate report on disk for each given chapter and returns, per chapter
+ * slug, one entry per report ordered oldest to newest: `{verdict, statistic, threshold}`, each
+ * null when the report is unreadable or lacks the field (ADR-0023, terminal micro-visuals).
+ *
+ * This is a SEPARATE function from computeStatusBoard on purpose. The board holds each chapter's
+ * NEWEST report only, and its JSON output is a stable contract; the history is consumed only by
+ * the Markdown renderer, so nothing computed here can reach `--json`. It does not weaken the
+ * GATE-SOURCE INVARIANT above: it too reads only report files under gate/, never progress.json's
+ * last_gate or drift_score.
+ *
+ * Reports are the dot-form `<slug>.<timestamp>.json` files (parseGateFilename). Whole-book
+ * `all.<timestamp>.json` reports are excluded. Order is plain string comparison of the compact
+ * timestamp, which equals chronological order, the same rule selectNewestGateFilenames uses (no
+ * localeCompare). A missing or unreadable gate directory gives an empty map.
+ *
+ * @param {string} root - absolute book root
+ * @param {Array<{slug: string|null}>} chapters - the board's chapter rows
+ * @returns {Map<string, Array<{verdict: string|null, statistic: number|null, threshold: number|null}>>}
+ */
+export function computeGateHistories(root, chapters) {
+  const gateDir = join(stateDirOf(root), 'gate');
+  const result = new Map();
+  let filenames = [];
+  try {
+    if (existsSync(gateDir)) filenames = readdirSync(gateDir);
+  } catch {
+    filenames = [];
+  }
+
+  const wanted = new Set();
+  for (const chapter of chapters) {
+    if (chapter && typeof chapter.slug === 'string') wanted.add(chapter.slug);
+  }
+
+  const bySlug = new Map();
+  for (const filename of filenames) {
+    const parsed = parseGateFilename(filename);
+    if (!parsed || parsed.slug === 'all' || !wanted.has(parsed.slug)) continue;
+    if (!bySlug.has(parsed.slug)) bySlug.set(parsed.slug, []);
+    bySlug.get(parsed.slug).push({ filename, timestamp: parsed.timestamp });
+  }
+
+  for (const [slug, files] of bySlug) {
+    files.sort((a, b) => (a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : 0));
+    result.set(slug, files.map(({ filename }) => {
+      const report = readJsonSafe(join(gateDir, filename));
+      return {
+        verdict: extractGateVerdict(report),
+        statistic: extractDriftScore(report),
+        threshold: extractDriftThreshold(report),
+      };
+    }));
+  }
+  return result;
+}
+
 /**
  * Renders a computeStatusBoard() result as a Markdown table (columns: #, Title, Status, Words,
- * Drift, Threshold, Open Claims, Gate - the same column set skills/nfs-status-dashboard/SKILL.md's
- * JSON-driven render also uses) plus the chapters-remaining-to-final count when progress.json's
+ * Drift, Threshold, Open Claims, Gate, Trend, History - the first eight are the same column set
+ * skills/nfs-status-dashboard/SKILL.md's JSON-driven render also uses) plus the chapters-remaining-to-final count when progress.json's
  * totals carry a chapters_total. The Threshold column replaces the pre-ADR-0012 single-value
  * footer line ("Drift threshold: thresholds.drift_score_max = N ..."): since ADR-0012 (voice
  * verdict scope, Decision 2) retired that config field, there is no longer one board-wide number
@@ -395,13 +461,22 @@ export function computeStatusBoard(root, progress, config) {
  * Number-to-string conversion is locale-independent, unlike toLocaleString/Intl.NumberFormat),
  * no absolute path (reportPath, when present, is always book-root-relative).
  *
+ * The Trend cell (a drift sparkline) and the History cell (one verdict glyph per report) are
+ * drawn from `options.histories`, computeGateHistories's result, oldest report first; a chapter
+ * with no entry there shows "-" in both. When progress.json's totals carry a chapters_total above
+ * zero, a `Final: <bar> <final> of <total>` line follows the chapters-remaining line. Glyphs are
+ * Unicode unless `options.ascii` is true (ADR-0023); the choice is the caller's, never detected.
+ *
  * @param {ReturnType<typeof computeStatusBoard>} board
+ * @param {{ascii?: boolean, histories?: ReturnType<typeof computeGateHistories>|null}} [options]
  * @returns {string}
  */
-export function renderBoardMarkdown(board) {
+export function renderBoardMarkdown(board, options = {}) {
+  const ascii = !!(options && options.ascii);
+  const histories = options && options.histories instanceof Map ? options.histories : null;
   const lines = [];
-  lines.push('| # | Title | Status | Words | Drift | Threshold | Open Claims | Gate |');
-  lines.push('|---|---|---|---|---|---|---|---|');
+  lines.push('| # | Title | Status | Words | Drift | Threshold | Open Claims | Gate | Trend | History |');
+  lines.push('|---|---|---|---|---|---|---|---|---|---|');
 
   for (const row of board.chapters) {
     const numCell = (row.highlighted ? '! ' : '') + (row.number || '');
@@ -410,9 +485,13 @@ export function renderBoardMarkdown(board) {
     const gate = row.gate || '-';
     // ADR-0020 (zero-marker guard): a chapter with no markers is unmeasured, not "0 open".
     const claims = row.unmarked && row.openClaimCount === 0 ? 'unmarked' : String(row.openClaimCount);
+    const history = histories && row.slug !== null ? histories.get(row.slug) : null;
+    const hasHistory = Array.isArray(history) && history.length > 0;
+    const trend = hasHistory ? trendGlyphs(history, ascii) : '-';
+    const verdicts = hasHistory ? history.map((entry) => historyGlyph(entry.verdict, ascii)).join('') : '-';
     lines.push(
       '| ' + numCell + ' | ' + row.title + ' | ' + (row.status || '-') + ' | ' + row.wordCount +
-      ' | ' + drift + ' | ' + threshold + ' | ' + claims + ' | ' + gate + ' |'
+      ' | ' + drift + ' | ' + threshold + ' | ' + claims + ' | ' + gate + ' | ' + trend + ' | ' + verdicts + ' |'
     );
   }
 
@@ -422,13 +501,19 @@ export function renderBoardMarkdown(board) {
   const wholeBookAnnotation = board.wholeBookGate ? ' (whole-book gate: ' + board.wholeBookGate + ')' : '';
   lines.push(
     '| **Totals** | | | **' + board.totals.wordCount + '** | | | **' + board.totals.openClaimCount +
-    '** | **' + chaptersFinalCell + '**' + wholeBookAnnotation + ' |'
+    '** | **' + chaptersFinalCell + '**' + wholeBookAnnotation + ' | | |'
   );
 
   lines.push('');
 
   if (board.totals.chaptersRemaining !== null) {
     lines.push(board.totals.chaptersRemaining + ' chapter(s) remaining to final.');
+  }
+
+  const total = board.totals.chaptersTotal;
+  if (typeof total === 'number' && total > 0) {
+    lines.push('Final: ' + progressBar(board.totals.chaptersFinal, total, FINAL_BAR_MAX_WIDTH, ascii) +
+      ' ' + board.totals.chaptersFinal + ' of ' + total);
   }
 
   return lines.join('\n');
