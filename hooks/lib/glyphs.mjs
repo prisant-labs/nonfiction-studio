@@ -32,7 +32,9 @@ const UNICODE = {
 
 const ASCII = {
   verdict: { pass: '+', warn: '~', block: 'X', skip: 'o', other: '?' },
-  ramp: ['_', '.', ':', '-', '=', '+', '*', '#'],
+  // No level is "-": a one-report Trend cell would then read like the board's "-" no-report
+  // sentinel.
+  ramp: ['_', '.', ':', ';', '=', '+', '*', '#'],
   noStatistic: '?',
   bar: { open: '[', filled: '#', empty: '-', close: ']' },
 };

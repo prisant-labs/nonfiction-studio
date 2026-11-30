@@ -68,7 +68,7 @@ test('trendGlyphs: a missing threshold scales against the largest statistic in t
 test('trendGlyphs: the row maximum includes statistics that carry their own threshold', () => {
   // The max (10) comes from the report that HAS a threshold; the legacy report is still scaled by it.
   const points = [{ statistic: 3.9, threshold: null }, { statistic: 10, threshold: 4 }];
-  assert.equal(glyphs.trendGlyphs(points, true), '-#');
+  assert.equal(glyphs.trendGlyphs(points, true), ';#');
 });
 
 test('trendGlyphs: when the row maximum is 0 the ratio is 0 and the lowest level is used', () => {
@@ -96,7 +96,16 @@ test('trendGlyphs: the Unicode ramp climbs eight levels from U+2581 to U+2588', 
   const points = [];
   for (let i = 0; i < 8; i += 1) points.push({ statistic: i / 8 + 0.01, threshold: 1 });
   assert.equal(glyphs.trendGlyphs(points, false), '\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588');
-  assert.equal(glyphs.trendGlyphs(points, true), '_.:-=+*#');
+  assert.equal(glyphs.trendGlyphs(points, true), '_.:;=+*#');
+});
+
+test('trendGlyphs: no ASCII level can be mistaken for the board\'s "-" no-report sentinel', () => {
+  // A chapter with a single report renders a one-glyph Trend cell. If any ramp level were "-",
+  // that cell would read exactly like the "-" a chapter with no report at all shows.
+  for (let i = 0; i < 8; i += 1) {
+    const cell = glyphs.trendGlyphs([{ statistic: i / 8 + 0.01, threshold: 1 }], true);
+    assert.notEqual(cell, '-', 'ASCII Trend level ' + i + ' renders as the no-report sentinel');
+  }
 });
 
 // ---- progress bar --------------------------------------------------------------------------

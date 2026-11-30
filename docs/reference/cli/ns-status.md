@@ -164,7 +164,7 @@ cannot draw the Unicode glyphs adds `--ascii`.
 | Trend | level 0 (lowest) | `U+2581 LOWER ONE EIGHTH BLOCK` | `_` |
 | Trend | level 1 | `U+2582 LOWER ONE QUARTER BLOCK` | `.` |
 | Trend | level 2 | `U+2583 LOWER THREE EIGHTHS BLOCK` | `:` |
-| Trend | level 3 | `U+2584 LOWER HALF BLOCK` | `-` |
+| Trend | level 3 | `U+2584 LOWER HALF BLOCK` | `;` |
 | Trend | level 4 | `U+2585 LOWER FIVE EIGHTHS BLOCK` | `=` |
 | Trend | level 5 | `U+2586 LOWER THREE QUARTERS BLOCK` | `+` |
 | Trend | level 6 | `U+2587 LOWER SEVEN EIGHTHS BLOCK` | `*` |
