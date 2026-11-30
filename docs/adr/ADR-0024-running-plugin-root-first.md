@@ -40,7 +40,7 @@ node -e "<resolver JS>" <<'NS_PLUGIN_ROOT'
 NS_PLUGIN_ROOT
 ```
 
-`<token>` is the braced plugin-root variable, which Claude Code replaces. Because the delimiter is quoted, bash performs no parameter expansion, command substitution, or backslash processing on the value line. The JS reads stdin with `fs.readFileSync(0,'utf8')` and trims exactly one trailing LF, plus one CR before it if present. It trims nothing else. A Windows install path such as `C:\Users\<u>\.claude\plugins\cache\prisant-labs\nonfiction-studio\0.2.4` holds `\n`, `\0`, `\u` and `\x` sequences. In the JS source those would become escapes or syntax errors. On stdin they are inert data. The JS itself still obeys ADR-0014's character rules, so it builds the backslash, LF and CR characters with `String.fromCharCode`.
+`<token>` is the braced plugin-root variable, which Claude Code replaces. Because the delimiter is quoted, bash performs no parameter expansion, command substitution, or backslash processing on the value line. The JS reads stdin with `fs.readFileSync(0,'utf8')` and trims exactly one trailing LF, plus one CR before it if present. It trims nothing else. Before reading, it checks `require('tty').isatty(0)`. When stdin is a terminal, as when a model drops the heredoc in an interactive shell, it reads nothing and treats the value as empty. So the chain answers instead of the read blocking until end-of-file. A read error such as `EAGAIN` is still caught and treated the same way. A Windows install path such as `C:\Users\<u>\.claude\plugins\cache\prisant-labs\nonfiction-studio\0.2.4` holds `\n`, `\0`, `\u` and `\x` sequences. In the JS source those would become escapes or syntax errors. On stdin they are inert data. The JS itself still obeys ADR-0014's character rules, so it builds the backslash, LF and CR characters with `String.fromCharCode`.
 
 The stanza was run from script files through Git Bash, `bash -u`, Git's `sh`, and Linux bash and `bash -u` under WSL. Under WSL, `cat` read the heredoc, because node is not installed there. Each shell got thirteen values: an install path, `$HOME`, `$(touch PWNED1)`, a backtick pair, a lone backtick, a double quote, an apostrophe, `!draft`, a space, a trailing backslash, a UNC `\\server\share` prefix, an empty value, and the unreplaced token. All 65 arrived byte-exact, and nothing ran. The unreplaced token arrives as literal text, so it fails the path check and falls through, and `set -u` has nothing to abort on.
 
@@ -82,6 +82,12 @@ Six mutations of the checker are each caught:
 ### The voice-capture agent is handed the root
 
 `nfs-capture-voice` dispatches the `voice-capture` agent, which runs `bin/ns-stylometry`. An agent gets no substitution, so on its own it could only run the chain and would calibrate with the installed engine. The skill now resolves the root with the canonical stanza in a new Step 2b and passes it in the dispatch brief as a `plugin-root:` line. The agent runs the same resolver JS with that path written on the heredoc's value line, or with the line left empty when the brief has none. So a given root is verified exactly like a substituted one, and the chain runs only when it fails. A `not-found` in Step 2b does not halt the skill. The agent's own lookup and halt behavior still apply. No other agent invokes a CLI.
+
+## Residual risks
+
+- **A newline in the substituted path.** A path holding a newline, followed by a line exactly equal to `NS_PLUGIN_ROOT`, would end the heredoc early. Win32 forbids newlines in file names. On Linux the path would have to contain that exact line. This is accepted.
+- **The resolved root in later commands.** After resolution, skills paste `<plugin-root>` into double-quoted `node "<plugin-root>/bin/..."` commands, as every skill did before this change. So a `$` or backtick in the install path is still expanded there. This is a pre-existing exposure that this record does not widen. It is a candidate follow-up: for example, `cd` into the root through the same heredoc, or have the resolver run the CLI itself.
+- **The voice-capture hand-off trusts its brief.** The agent honors any `plugin-root:` line that passes the same file and manifest checks, so a brief naming another valid copy of this plugin would be used. This is acceptable because the brief is written by the plugin's own skill.
 
 ## Alternatives considered
 

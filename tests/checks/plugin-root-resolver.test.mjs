@@ -238,7 +238,7 @@ function touchStylometry(root) {
  * only one silently leaks the real machine's home directory into the test on the other
  * platform). CLAUDE_CONFIG_DIR is deleted unless the case passes one explicitly.
  */
-function runResolver(js, { cwd, home, configDir, stdin } = {}) {
+function runResolver(js, { cwd, home, configDir, stdin, preload } = {}) {
   const env = { ...process.env };
   if (home !== undefined) {
     env.HOME = home;
@@ -253,7 +253,10 @@ function runResolver(js, { cwd, home, configDir, stdin } = {}) {
   }
   // stdin, when given, is exactly what the heredoc of ADR-0024 feeds the resolver: the value
   // line plus its newline. Without it, stdin is an empty, closed pipe.
-  const result = spawnSync(process.execPath, ['-e', js], {
+  // preload, when given, is a module path run before the JS (node -r), the seam the TTY test
+  // uses to make stdin look like a terminal.
+  const nodeArgs = preload === undefined ? ['-e', js] : ['-r', preload, '-e', js];
+  const result = spawnSync(process.execPath, nodeArgs, {
     cwd: cwd ?? home,
     env,
     encoding: 'utf8',
@@ -869,6 +872,29 @@ test('running root: an empty value falls through to the existing chain', () => {
   const { stdout, status } = runWithValue('', { home });
   assert.equal(status, 0);
   assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: a terminal on stdin (the heredoc dropped in an interactive shell) is never read, so the chain answers', () => {
+  // A real TTY cannot be attached to a spawned child portably, so this uses a seam: a preload
+  // makes tty.isatty(0) report a terminal, and a VALID root is still piped in. A resolver that
+  // honors the guard never reads it (an interactive read would block until end-of-file) and
+  // falls through to the installed copy; one that reads stdin anyway takes the piped root.
+  const { home, installRoot } = homeWithInstalledCopy('rr-tty');
+  const root = runningRoot('rr-tty-run');
+  const preload = join(mktemp('rr-tty-preload'), 'fake-tty.cjs');
+  writeFileSync(preload, "require('tty').isatty = function () { return true; };\n");
+  const { stdout, status } = runResolver(RESOLVER_JS, { home, stdin: root + '\n', preload });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot), 'stdin reported as a terminal must not be read');
+  // Control: the same piped root without the seam is taken, so the seam is what changed.
+  const control = runResolver(RESOLVER_JS, { home, stdin: root + '\n' });
+  assert.equal(control.stdout, root);
+});
+
+test('running root: the JS checks for a terminal before it reads stdin', () => {
+  const ttyAt = RESOLVER_JS.indexOf("require('tty').isatty(0)");
+  assert.notEqual(ttyAt, -1, 'the resolver must test stdin with tty.isatty(0)');
+  assert.ok(ttyAt < RESOLVER_JS.indexOf('readFileSync(0,'), 'the terminal check must come before the stdin read');
 });
 
 test('running root: no stdin at all (an empty, closed pipe) falls through to the existing chain', () => {
