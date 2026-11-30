@@ -25,6 +25,7 @@ All runs were on the maintainer's Windows machine on 2026-11-30, with `claude --
 3. **GREEN: the new resolver picks the running copy.** The same probe, using the new line, loaded with `--plugin-dir <worktree>`, returned `RESOLVED=[<worktree>]`. The command the model ran ended `-- "<worktree>"`, which shows the substitution also happens inside a fenced code block.
 4. **GREEN through the Skill tool.** Asking the model to invoke the probe with the Skill tool, the route `nfs-start` uses, rather than a slash command gave the same `RESOLVED=[<worktree>]`.
 5. **GREEN with a space and an apostrophe.** A copy at `<tmp>/ns root O'probe/plug` returned `RESOLVED=[<tmp>/ns root O'probe/plug]`.
+6. **Simulated backslash value, through the model and the Bash tool.** `--plugin-dir` always substitutes forward slashes, so this run is a simulation. A probe skill had its tail written by hand as `-- "E:\tmp\ns-bs\nonfiction-studio\0.2.4"`, pointing at a real folder with `bin/ns-stylometry`. It returned `RESOLVED=[E:\tmp\ns-bs\nonfiction-studio\0.2.4]`, so the `\n` and `\0` segments reached node unchanged.
 
 ## Decision
 
@@ -42,13 +43,14 @@ The criterion is that no realistic path may produce a shell syntax error. A fall
 | Path with a space | exact | exact |
 | Apostrophe (an `O'Brien` profile folder) | **syntax error** | exact |
 | `$name` inside the path | exact | altered, falls through |
+| `$(command)` inside the path | exact | **the shell runs the command**, then the altered path falls through |
 | Backtick inside the path | exact | **syntax error** |
 | Trailing backslash | exact | **syntax error** |
 | UNC `\\server` prefix | altered, falls through | altered, falls through |
 | Empty value | exact | exact |
 | The unreplaced token text | passed as text, falls through | expands to the shell variable, which is unset, so empty, falls through |
 
-Single quotes fail on an apostrophe, and Windows profile folders can carry one. Double quotes fail on a backtick, which is rare in a folder name, and on a trailing backslash. Claude Code normalizes the plugin directory it substitutes, so it supplies no trailing backslash (evidence item 1). Double quotes therefore win. On a surface that does not substitute, the unreplaced token expands to an empty string, or, if a future surface ever exports the variable, to the real root. Either result is safe.
+Single quotes fail on an apostrophe, and Windows profile folders can carry one. Double quotes fail on a backtick, which is rare in a folder name, and on a trailing backslash. Claude Code normalizes the plugin directory it substitutes, so it supplies no trailing backslash (evidence item 1). Double quotes therefore win. The `$(command)` row is accepted rather than designed away. The probe ran `C:\Users\a$(echo HIJACK)\x` and node received `C:\Users\aHIJACK\x`, so the shell did run the text. But only the person who names the plugin directory can put a command into that path, and that person already controls the plugin's hooks and code, which run with the same rights. The row grants no new capability. On a surface that does not substitute, the unreplaced token expands to an empty string, or, if a future surface ever exports the variable, to the real root. Either result is safe.
 
 ### Verified like every other candidate
 

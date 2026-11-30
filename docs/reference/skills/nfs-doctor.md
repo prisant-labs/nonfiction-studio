@@ -204,9 +204,9 @@ Four steps, none of which invoke `bin/ns-doctor`:
 - **Step A - resolve the plugin root.** The same resolver as the `report`/`migrate`/`packs`
   flow's own Step 2, used here to compose the command string this mode proposes to install:
   `node "<plugin-root>/bin/ns-statusline"`. The `CLAUDE_PLUGIN_ROOT` plugin-system interpolation
-  placeholder is never used for this value: that token interpolates only inside a plugin's own manifest files
-  (`hooks/hooks.json`, this plugin's own `settings.json`), not inside the author's unrelated,
-  top-level `~/.claude/settings.json`.
+  placeholder is never used for this value: that token is replaced only inside a plugin's own files
+  (`hooks/hooks.json`, this plugin's own `settings.json`, its skill bodies), not inside the
+  author's unrelated, top-level `~/.claude/settings.json`.
 - **Step B - read the author's existing `~/.claude/settings.json`.** Absent is treated as `{}`.
   Present and valid JSON continues. Present and invalid JSON halts before anything is written,
   and directs the author to fix or back up the file, or to use the built-in `/statusline` command
