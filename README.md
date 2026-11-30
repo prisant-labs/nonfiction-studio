@@ -6,7 +6,7 @@
 
 **Turns Claude into a governed non-fiction book studio: specialist subagents draft, a plain-Markdown project bible (the book's own canonical files, all plain Markdown you own) holds the truth, and a deterministic quality gate decides what counts as done. For Claude Code.**
 
-Most AI writing tools generate plausible prose and leave the verification to you. Nonfiction Studio inverts that. The drafting agent anchors each factual assertion to a ledger entry or tags it `[UNVERIFIED]`, and a gate you can run yourself checks every marked claim against that ledger. Voice drift is measured against your own baseline rather than eyeballed, and no chapter reaches its terminal status until the gate passes it and you record an author attestation. The gate counts markers, not sentences: see [What the gate does not check](#what-the-gate-does-not-check). The author stays in charge throughout: the studio proposes, checks, and drafts; you accept, revise, or reject.
+Most AI writing tools generate plausible prose and leave the verification to you. Nonfiction Studio inverts that. The drafting agent anchors each factual assertion to a ledger entry or tags it `[UNVERIFIED]`, and a gate you can run yourself checks every marked claim against that ledger. Voice drift is measured against your own baseline rather than eyeballed, and no chapter reaches its terminal status until you record an author attestation. The gate informs that decision but does not grant it, so attest after the gate passes. The gate counts markers, not sentences: see [What the gate does not check](#what-the-gate-does-not-check). The author stays in charge throughout: the studio proposes, checks, and drafts; you accept, revise, or reject.
 
 <p>
   <a href="https://github.com/prisant-labs/nonfiction-studio/issues/new?labels=bug">Report a Bug</a>
@@ -160,7 +160,7 @@ flowchart LR
 |---|---|
 | `claim_coverage` | Does every claim marker in the chapter resolve to a `verified` or `interpretation` entry in the evidence ledger? |
 | `quote_fidelity` | Does every marked verbatim quote match its recorded source text exactly? It warns and never blocks. |
-| `stylometry` | Has the prose drifted from the author's measured voice baseline, and by how much? Below 2,200 scored words it gives advice rather than a verdict. |
+| `stylometry` | Has the prose drifted from the author's measured voice baseline, and by how much? With a book-scale baseline, below 2,200 scored words it gives advice rather than a verdict; a chapter-scale baseline scores each chapter on its own. |
 | `prompt_scrub` | Is there residue of AI instruction or scaffolding left in the manuscript? |
 | `continuity` | Is each name spelled and capitalized the same way across chapters? |
 | `state_coherence` | Do the recorded word counts and project state agree with what is actually on disk? |
@@ -299,6 +299,7 @@ Whether to move the CLIs so that Cowork and chat can install the plugin is an op
 
 - [`docs/README.md`](docs/README.md) - the documentation index: a reference page for every skill, subagent, and CLI the plugin ships.
 - [`docs/quickstart.md`](docs/quickstart.md) - the fuller walkthrough, from install to a first drafted chapter.
+- [`docs/guides/`](docs/guides/README.md) - step-by-step author guides: [start a new book](docs/guides/start-a-new-book.md), or [bring an existing book](docs/guides/bring-an-existing-book.md) into the studio in place.
 - [`docs/privacy.md`](docs/privacy.md) - what is stored, where, and how to delete it, including the AI-use log and chapter snapshots.
 - [`docs/formats/`](docs/formats/gate-report.md) - the file-format specs for the project bible: evidence log, sources, claim markers, gate report, decisions, style profile, and more.
 - [`docs/adr/`](docs/adr/ADR-0011-tranche-2-decisions.md) - architecture decision records behind the major engineering calls.

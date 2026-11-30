@@ -27,7 +27,9 @@ for the full documentation index.
   some shared library modules consumed by `scripts/check.mjs` (not every file there is a
   standalone check - see "How to verify a change" below).
 - `docs/` - reference material: `adr/` (decision records), `formats/` (file-format
-  contracts), `gates/` (internal build-phase records), `reference/` (per-component pages).
+  contracts), `gates/` (internal build-phase records), `guides/` (author walkthroughs for a new
+  book and an adopted one), `reference/` (per-component pages). A behavior change that an author
+  meets in a walkthrough also updates the matching guide.
 - `examples/` - `sample-book/` (the committed integration fixture), `fixtures/`, `spikes/`.
 - `templates/` - the two shipped `_nonfiction-studio/config.json` starting points plus scaffold and
   starter templates.
