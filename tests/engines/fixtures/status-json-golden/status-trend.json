@@ -1,0 +1,40 @@
+{
+  "chapters": [
+    {
+      "slug": "01-opening-moves",
+      "number": "01",
+      "title": "Opening Moves",
+      "status": "drafted",
+      "wordCount": 640,
+      "openClaimCount": 2,
+      "drift": null,
+      "threshold": null,
+      "gate": "skip",
+      "unmarked": false,
+      "reportPath": "_nonfiction-studio/gate/01-opening-moves.20260806T090000Z.json",
+      "highlighted": false
+    },
+    {
+      "slug": "02-second-wind",
+      "number": "02",
+      "title": "Second Wind",
+      "status": "outlined",
+      "wordCount": 0,
+      "openClaimCount": 0,
+      "drift": null,
+      "threshold": null,
+      "gate": null,
+      "unmarked": false,
+      "reportPath": null,
+      "highlighted": false
+    }
+  ],
+  "totals": {
+    "wordCount": 640,
+    "openClaimCount": 2,
+    "chaptersFinal": 0,
+    "chaptersTotal": 5,
+    "chaptersRemaining": 5
+  },
+  "wholeBookGate": "warn"
+}
