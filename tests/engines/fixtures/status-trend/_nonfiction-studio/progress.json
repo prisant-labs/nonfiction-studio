@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "updated": "2026-08-06T09:00:00Z",
+  "chapters": [
+    {
+      "slug": "01-opening-moves",
+      "title": "Opening Moves",
+      "status": "drafted",
+      "word_count": 640,
+      "drift_score": null,
+      "open_claim_count": 2,
+      "last_gate": null
+    },
+    {
+      "slug": "02-second-wind",
+      "title": "Second Wind",
+      "status": "outlined",
+      "word_count": 0,
+      "drift_score": null,
+      "open_claim_count": 0,
+      "last_gate": null
+    }
+  ],
+  "totals": {
+    "word_count": 640,
+    "open_claim_count": 2,
+    "chapters_final": 0,
+    "chapters_total": 5
+  }
+}

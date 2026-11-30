@@ -36,6 +36,7 @@ machine-state writes for hooks, not for a CLI a narrating skill can invoke mid-c
 |---|---|
 | `_nonfiction-studio/progress.json` | Per-chapter `slug`, `title`, `status`, `word_count`, `open_claim_count`; whole-book `totals` (`word_count`, `open_claim_count`, `chapters_final`, `chapters_total`) |
 | `_nonfiction-studio/gate/` (directory listing, then the newest report per chapter slug) | Gate verdict, drift statistic, and drift threshold per chapter |
+| `_nonfiction-studio/gate/` (every per-chapter report, human-readable board only) | The verdict and drift statistic of each report, for the Trend and History columns (see "History and trend") |
 
 **Gate verdict, drift statistic, and drift threshold come only from the newest report file per
 chapter slug under `_nonfiction-studio/gate/`, never from `progress.json`'s per-chapter `last_gate` field,
@@ -54,7 +55,7 @@ only (`wholeBookGate`), not any per-chapter cell.
 ## Invocation
 
 ```
-ns-status [--project=<dir>] [--json]
+ns-status [--project=<dir>] [--json] [--ascii]
 ```
 
 ## Windows invocation
@@ -64,7 +65,7 @@ Bare `ns-status` invocation fails in the Bash tool on Windows; the plugin system
 plugin root first, then invoke:
 
 ```
-node "<plugin-root>/bin/ns-status" [--project=<dir>] [--json]
+node "<plugin-root>/bin/ns-status" [--project=<dir>] [--json] [--ascii]
 ```
 
 where `<plugin-root>` is the resolved plugin installation path.
@@ -75,6 +76,7 @@ where `<plugin-root>` is the resolved plugin installation path.
 |---|---|---|
 | `--project=<dir>` | string | Override the book root to `<dir>`. If omitted, the tool walks up from the current directory looking for `_nonfiction-studio/meta.json`. |
 | `--json` | boolean | Emit the board as JSON to stdout instead of the human-readable Markdown board. |
+| `--ascii` | boolean | Draw every glyph the Markdown board adds (the Trend and History columns and the Final bar) in ASCII instead of Unicode. Accepted with `--json`, where it changes nothing. See "Glyphs and `--ascii`". |
 
 ## Exit taxonomy
 
@@ -88,29 +90,105 @@ where `<plugin-root>` is the resolved plugin installation path.
 ### Human-readable board (default)
 
 A Markdown table with columns `#`, `Title`, `Status`, `Words`, `Drift`, `Threshold`, `Open
-Claims`, `Gate`, one row per `progress.json` chapter entry in array order, followed by a
-**Totals** row. A highlighted row (drift statistic above THAT SAME row's own threshold, or a
+Claims`, `Gate`, `Trend`, `History`, one row per `progress.json` chapter entry in array order,
+followed by a **Totals** row. `Trend` and `History` are the last two columns; see "History and
+trend" below. A highlighted row (drift statistic above THAT SAME row's own threshold, or a
 `block` gate verdict) carries a leading `!` in its `#` cell. A chapter with no gate report on
 record shows `-` in the Drift, Threshold, and Gate cells. Since ADR-0012 (voice verdict scope)
 retired `thresholds.drift_score_max`, there is no board-wide threshold to state below the table:
 each row's own Threshold cell comes from that SAME chapter's own report,
 resolved from its calibration ladder at whatever word count it measured. Below the table, when
-`progress.json`'s totals carry a `chapters_total`, a chapters-remaining-to-final count.
+`progress.json`'s totals carry a `chapters_total`, a chapters-remaining-to-final count, followed
+by a `Final:` progress line when that total is above 0.
 
-Example, against the committed sample book (chapter 01's `Threshold` cell reads `-` here because
-its committed report, `01-listening-before-speaking.20260810T091000Z.json`, predates the
-structured `drift` field and is deliberately kept that way - it is the fixture that proves the
-legacy prose-detail fallback described under JSON below):
+Example, against the committed sample book, drawn with `--ascii` (chapter 01's `Threshold` cell
+reads `-` here because its committed report, `01-listening-before-speaking.20260810T091000Z.json`,
+predates the structured `drift` field and is deliberately kept that way - it is the fixture that
+proves the legacy prose-detail fallback described under JSON below):
 
 ```
-| # | Title | Status | Words | Drift | Threshold | Open Claims | Gate |
-|---|---|---|---|---|---|---|---|
-| 01 | Listening Before Speaking | drafted | 528 | 10.86 | - | 0 | pass |
-| 02 | Finding Your Network | drafted | 527 | - | - | 0 | - |
-| **Totals** | | | **1055** | | | **0** | **0 of 6 final** |
+| # | Title | Status | Words | Drift | Threshold | Open Claims | Gate | Trend | History |
+|---|---|---|---|---|---|---|---|---|---|
+| 01 | Listening Before Speaking | drafted | 528 | 10.86 | - | 0 | pass | `#` | `+` |
+| 02 | Finding Your Network | drafted | 527 | - | - | 0 | - | - | - |
+| **Totals** | | | **1055** | | | **0** | **0 of 6 final** | | |
 
 6 chapter(s) remaining to final.
+Final: [------] 0 of 6
 ```
+
+### History and trend
+
+The `Trend` and `History` cells describe every per-chapter gate report on disk for that chapter,
+not only the newest one. The gate keeps the last 10 reports per chapter slug, so a cell shows at
+most 10 glyphs. Both cells draw one glyph per report, oldest first. Reports are the dot-form
+`<slug>.<timestamp>.json` files; whole-book `all.<timestamp>.json` reports are excluded. Order is
+plain string comparison of the compact timestamp, the same rule used to pick the newest report. A
+chapter with no report on record shows a bare `-` in both cells. Every other Trend and History
+cell is wrapped in single backticks, in Unicode and in ASCII mode, so it renders as inline code:
+the ASCII glyphs include `*` and `~`, which GitHub Markdown would otherwise read as emphasis or
+strikethrough. No glyph is a backtick or a pipe.
+
+**History** shows each report's verdict. A report that cannot be read, or whose verdict is not
+`pass`, `warn`, `block`, or `skip`, shows `?`.
+
+**Trend** is a drift sparkline: one glyph per report on an eight-level ramp. The statistic is the
+one the Drift column uses (the structured `drift.statistic`, else the legacy prose figure). The
+level is chosen as follows:
+
+1. If that report has a threshold, the ratio is the statistic divided by that threshold.
+2. Otherwise the ratio is the statistic divided by the largest statistic among the chapter's
+   reports, or 0 when that largest statistic is 0 or less. A report written before the structured
+   `drift` field existed has no threshold, so it is scaled this way.
+3. The ratio is clamped to 0 through 1. The level is the ratio times 8, rounded down, and no
+   higher than 7.
+
+A report with no statistic (for example one whose stylometry check was skipped, or an unreadable
+report) shows a placeholder glyph. A threshold of 0 or less is treated as no threshold.
+
+**Final line.** `Final: <bar> <final> of <total>` follows the chapters-remaining line when the
+totals carry a `chapters_total` above 0. The bar has one cell per chapter when the total is 20 or
+fewer, and 20 cells above that, with the filled cells rounded down.
+
+### Glyphs and `--ascii`
+
+The glyphs are Unicode by default. `--ascii` switches every glyph the board adds to ASCII. The
+flag is the only switch: `ns-status` does not look at the terminal, the locale, or any environment
+variable, so the same command prints the same bytes on every platform. An author whose terminal
+cannot draw the Unicode glyphs adds `--ascii`.
+
+| Where | Meaning | Unicode | ASCII |
+|---|---|---|---|
+| History | pass | `U+25CF BLACK CIRCLE` | `+` |
+| History | warn | `U+25C6 BLACK DIAMOND` | `~` |
+| History | block | `U+2716 HEAVY MULTIPLICATION X` | `X` |
+| History | skip | `U+25CB WHITE CIRCLE` | `o` |
+| History | any other verdict, or an unreadable report | `?` | `?` |
+| Trend | level 0 (lowest) | `U+2581 LOWER ONE EIGHTH BLOCK` | `_` |
+| Trend | level 1 | `U+2582 LOWER ONE QUARTER BLOCK` | `.` |
+| Trend | level 2 | `U+2583 LOWER THREE EIGHTHS BLOCK` | `:` |
+| Trend | level 3 | `U+2584 LOWER HALF BLOCK` | `;` |
+| Trend | level 4 | `U+2585 LOWER FIVE EIGHTHS BLOCK` | `=` |
+| Trend | level 5 | `U+2586 LOWER THREE QUARTERS BLOCK` | `+` |
+| Trend | level 6 | `U+2587 LOWER SEVEN EIGHTHS BLOCK` | `*` |
+| Trend | level 7 (highest) | `U+2588 FULL BLOCK` | `#` |
+| Trend | a report with no statistic | `U+00B7 MIDDLE DOT` | `?` |
+| Final bar | a filled cell | `U+25B0 BLACK PARALLELOGRAM` | `#` |
+| Final bar | an empty cell | `U+25B1 WHITE PARALLELOGRAM` | `-` |
+
+In ASCII the Final bar is wrapped in square brackets, as in `[##---]`. The Unicode bar has no
+brackets. For a book whose chapter titles are ASCII, `--ascii` output contains no byte above
+0x7F. A chapter title that is not ASCII is printed as written.
+
+The glyphs are presentation only. They appear in the Markdown board and never in the JSON.
+
+### Cell escaping
+
+A chapter title, number, status, or gate value is user-supplied text, so the Markdown board makes
+each one safe inside a table cell: every `|` is written as `\|`, and every CR or LF is replaced
+by one space. A title such as `Part A | Part B` therefore stays in one cell, and a row always has
+the header's cell count. This applies to the Markdown board only; the JSON carries the values
+unchanged.
 
 ### JSON (`--json`)
 
@@ -159,14 +237,20 @@ no top-level `thresholds` object any more: `thresholds.drift_score_max` was reti
 ADR-0012 (voice verdict scope), and no single board-wide threshold replaced it. `chaptersTotal`
 and `chaptersRemaining` are both `null` when `progress.json`'s totals carry no `chapters_total`
 field. This JSON shape is the source a later task points the `nfs-status-dashboard` skill's
-narration at.
+narration at. The JSON carries no history, trend, or glyph field, and `--ascii` does not change
+it: the output is byte-identical with and without the flag. Because the `nfs-status-dashboard`
+skill renders from this JSON, it does not show the Trend, History, or Final visuals; that is a
+named follow-up recorded in
+[ADR-0023 (terminal micro-visuals)](../../adr/ADR-0023-terminal-micro-visuals.md).
 
 ## Determinism
 
 Running `ns-status` twice against unchanged project state produces byte-identical output, in
 either mode: no generation timestamp is stamped into the output, no number is formatted with a
 locale-aware method (`toLocaleString` or `Intl.NumberFormat`, both of which vary by OS locale), and
-every path emitted is book-root-relative. This follows `ns-statusline`'s own established
+every path emitted is book-root-relative. The glyph form follows from the `--ascii` flag alone,
+never from the terminal or the locale, so the Markdown board is also byte-identical across
+platforms for a given form. This follows `ns-statusline`'s own established
 convention, for the same reason: this repository's CI runs both an Ubuntu and a Windows leg, and
 the two must agree byte for byte.
 
@@ -233,3 +317,4 @@ on a non-zero exit.
 - [gate report format](../../formats/gate-report.md) - the normative shape of the files under `_nonfiction-studio/gate/`
 - [decision log format](../../formats/decisions.md) - the normative grammar for `context/decisions.md`, including the promotion attestation shape the ceremony above requires
 - [ADR-0009: apparatus CLI](../../adr/ADR-0009-apparatus-cli.md) - the standing growth-policy test this CLI passes
+- [ADR-0023: terminal micro-visuals](../../adr/ADR-0023-terminal-micro-visuals.md) - why the glyphs are presentation only and why `--ascii` is an explicit flag

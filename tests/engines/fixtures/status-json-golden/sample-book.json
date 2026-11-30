@@ -1,0 +1,40 @@
+{
+  "chapters": [
+    {
+      "slug": "01-listening-before-speaking",
+      "number": "01",
+      "title": "Listening Before Speaking",
+      "status": "drafted",
+      "wordCount": 528,
+      "openClaimCount": 0,
+      "drift": 10.86,
+      "threshold": null,
+      "gate": "pass",
+      "unmarked": false,
+      "reportPath": "_nonfiction-studio/gate/01-listening-before-speaking.20260810T091000Z.json",
+      "highlighted": false
+    },
+    {
+      "slug": "02-finding-your-network",
+      "number": "02",
+      "title": "Finding Your Network",
+      "status": "drafted",
+      "wordCount": 527,
+      "openClaimCount": 0,
+      "drift": null,
+      "threshold": null,
+      "gate": null,
+      "unmarked": false,
+      "reportPath": null,
+      "highlighted": false
+    }
+  ],
+  "totals": {
+    "wordCount": 1055,
+    "openClaimCount": 0,
+    "chaptersFinal": 0,
+    "chaptersTotal": 6,
+    "chaptersRemaining": 6
+  },
+  "wholeBookGate": null
+}

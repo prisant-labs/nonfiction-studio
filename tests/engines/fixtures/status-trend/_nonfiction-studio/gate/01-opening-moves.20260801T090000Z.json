@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "chapter": "01-opening-moves",
+  "ts": "2026-08-01T09:00:00Z",
+  "verdict": "pass",
+  "checks": [
+    {
+      "check": "claim_coverage",
+      "verdict": "pass",
+      "detail": "claim coverage 100%; no open markers",
+      "evidence": [],
+      "next": null
+    },
+    {
+      "check": "stylometry",
+      "verdict": "pass",
+      "detail": "drift score 2.5 within threshold 25",
+      "evidence": [],
+      "next": null
+    }
+  ]
+}

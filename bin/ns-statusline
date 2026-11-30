@@ -7,6 +7,8 @@
 //               behavior is unit-testable without a live Claude Code session, per S-07 section 4
 // usage:        ns-statusline            < statusLine-event.json           (main status line)
 //               ns-statusline --subagent < subagentStatusLine-event.json   (subagent rows)
+//               either form also accepts --ascii: ASCII glyphs for the final-chapters bar and
+//               three periods for the promise truncation marker (ADR-0023); no auto-detection
 //
 // ABSOLUTE FAIL-SAFE: this script always exits 0 and never writes to stderr. A status line
 // command runs on every assistant message (per docs/adr/ADR-0008-status-hud.md and the platform
@@ -34,7 +36,9 @@ try {
     event = {};
   }
 
-  const isSubagent = process.argv.slice(2).includes('--subagent');
+  const flags = process.argv.slice(2);
+  const isSubagent = flags.includes('--subagent');
+  const ascii = flags.includes('--ascii');
 
   if (isSubagent) {
     const lines = buildSubagentLines(event);
@@ -42,7 +46,7 @@ try {
       process.stdout.write(line + '\n');
     }
   } else {
-    const line = buildMainStatusLine(event);
+    const line = buildMainStatusLine(event, { ascii });
     if (line) {
       process.stdout.write(line);
     }

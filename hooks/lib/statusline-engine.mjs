@@ -19,11 +19,15 @@
 // PERFORMANCE INVARIANT: this module spawns no subprocesses and performs no network I/O. It reads
 // at most four small files total (meta.json and config.json via findBookRoot's own loadBible, plus
 // progress.json and last-gate.json read independently here) and does no directory walk beyond the
-// bounded upward walk findBookRoot already performs to locate the root itself.
+// bounded upward walk findBookRoot already performs to locate the root itself. Root discovery also
+// reads an adopted book's nonfiction-studio.json pointer, twice (ADR-0023 records the count); the
+// status line reuses the state folder discovery resolved (found.stateDir) rather than reading the
+// pointer again.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { findBookRoot, stateDirOf } from './bible.mjs';
+import { findBookRoot } from './bible.mjs';
+import { progressBar, isBarCount } from './glyphs.mjs';
 
 // Matches .claude-plugin/plugin.json's "name" field and the PLUGIN_NAMESPACE constant in
 // hooks/lib/agent-identity.mjs (ADR-0007, agent identity resolution). Duplicated as a literal
@@ -36,6 +40,10 @@ export const PLUGIN_NAMESPACE = 'nonfiction-studio';
 // single-line status bar. Applies only to the promise string; every other segment is already
 // bounded in practice (slugs, titles, and verdict tokens are short by construction).
 const PROMISE_MAX_CHARS = 60;
+
+// The widest the final-chapters bar is drawn, in cells (ADR-0023). A book with more chapters than
+// this scales the bar down.
+const FINAL_BAR_MAX_WIDTH = 10;
 
 /**
  * Resolves the directory the status line should treat as "current" from a parsed stdin event.
@@ -188,19 +196,22 @@ export function formatWords(wordCount, target) {
  *     read from the baseline's own calibration ladder, not a single fixed drift_score_max, and
  *     still emits one of those four verdict tokens either way).
  *
- * Both are null when lastGate is null, has no string top-level verdict, or (for driftBand only)
- * carries no stylometry entry in checks[].
+ * Each is derived independently. gateToken is null when lastGate is null or has no non-empty string
+ * top-level verdict; driftBand is null when lastGate is null or carries no stylometry entry with a
+ * non-empty string verdict in checks[]. One being null never nulls the other.
  *
  * @param {object|null} lastGate - parsed _nonfiction-studio/gate/last-gate.json, or null
  * @returns {{gateToken: string|null, driftBand: string|null}}
  */
 export function deriveGateInfo(lastGate) {
-  if (!lastGate || typeof lastGate.verdict !== 'string' || lastGate.verdict === '') {
-    return { gateToken: null, driftBand: null };
-  }
-  const gateToken = lastGate.verdict.toUpperCase();
+  // Each half is derived on its own, so a malformed top-level verdict cannot hide a valid
+  // stylometry band, and a missing stylometry entry cannot hide a valid verdict.
+  let gateToken = null;
   let driftBand = null;
-  if (Array.isArray(lastGate.checks)) {
+  if (lastGate && typeof lastGate.verdict === 'string' && lastGate.verdict !== '') {
+    gateToken = lastGate.verdict.toUpperCase();
+  }
+  if (lastGate && Array.isArray(lastGate.checks)) {
     const styloCheck = lastGate.checks.find(c => c && c.check === 'stylometry');
     if (styloCheck && typeof styloCheck.verdict === 'string' && styloCheck.verdict !== '') {
       driftBand = styloCheck.verdict.toLowerCase();
@@ -211,15 +222,19 @@ export function deriveGateInfo(lastGate) {
 
 /**
  * Truncates a string to at most maxChars, appending an ellipsis marker when truncated.
- * Defensive formatting only: never affects any comparison or verdict logic.
+ * Defensive formatting only: never affects any comparison or verdict logic. The marker is U+2026
+ * HORIZONTAL ELLIPSIS, or three ASCII periods when `ascii` is true (ADR-0023); either way the
+ * result is at most maxChars long.
  *
  * @param {string} s
  * @param {number} maxChars
+ * @param {boolean} [ascii]
  * @returns {string}
  */
-function truncate(s, maxChars) {
+function truncate(s, maxChars, ascii = false) {
   if (s.length <= maxChars) return s;
-  return s.slice(0, maxChars - 1) + '…'; // horizontal ellipsis, not three ASCII periods
+  if (ascii) return s.slice(0, maxChars - 3) + '...';
+  return s.slice(0, maxChars - 1) + '\u2026';
 }
 
 /**
@@ -235,9 +250,10 @@ function truncate(s, maxChars) {
  * a missing slug into the literal text "undefined" in the user's status bar.
  *
  * @param {object} chapter - a chapters[] entry, as returned by deriveActiveChapter
+ * @param {boolean} [ascii] - use the ASCII truncation marker (ADR-0023)
  * @returns {string|null}
  */
-function formatChapterSegment(chapter) {
+function formatChapterSegment(chapter, ascii = false) {
   if (typeof chapter.slug !== 'string' || chapter.slug === '') return null;
 
   let seg = chapter.slug;
@@ -245,9 +261,28 @@ function formatChapterSegment(chapter) {
     seg += ' (' + chapter.title + ')';
   }
   if (typeof chapter.promise === 'string' && chapter.promise.trim() !== '') {
-    seg += ': "' + truncate(chapter.promise.trim(), PROMISE_MAX_CHARS) + '"';
+    seg += ': "' + truncate(chapter.promise.trim(), PROMISE_MAX_CHARS, ascii) + '"';
   }
   return seg;
+}
+
+/**
+ * Formats the final-chapters segment: `final <bar> <chapters_final>/<chapters_total>`. Returns
+ * null unless totals carries an integer chapters_final of at least 0 and an integer chapters_total
+ * above 0, so a malformed totals field omits this one segment and nothing else (ADR-0023). It
+ * reads only the progress.json totals the caller already loaded: no extra file, per the
+ * PERFORMANCE INVARIANT above.
+ *
+ * @param {object|null} totals - progress.json's totals object, or null
+ * @param {boolean} [ascii]
+ * @returns {string|null}
+ */
+export function formatFinalSegment(totals, ascii = false) {
+  if (!totals || typeof totals !== 'object') return null;
+  const done = totals.chapters_final;
+  const total = totals.chapters_total;
+  if (!isBarCount(done, total)) return null;
+  return 'final ' + progressBar(done, total, FINAL_BAR_MAX_WIDTH, ascii) + ' ' + done + '/' + total;
 }
 
 /**
@@ -256,14 +291,15 @@ function formatChapterSegment(chapter) {
  * "omitted", never the whole line, and this function never throws (each field access is guarded).
  *
  * Segment order: book title | active chapter (+ title, + promise) | words (vs target) |
- * open claims | drift band | gate token. Segments are joined with " | "; an all-empty result is
+ * final chapters bar | open claims | drift band | gate token. Segments are joined with " | "; an all-empty result is
  * the empty string, which the CLI treats as "print nothing".
  *
- * @param {{meta: object|null, progress: object|null, config: object|null, lastGate: object|null}} ctx
+ * @param {{meta: object|null, progress: object|null, config: object|null, lastGate: object|null,
+ *          ascii?: boolean}} ctx - `ascii` selects the ASCII glyphs (ADR-0023)
  * @returns {string}
  */
 export function renderStatusLine(ctx) {
-  const { meta = null, progress = null, config = null, lastGate = null } = ctx || {};
+  const { meta = null, progress = null, config = null, lastGate = null, ascii = false } = ctx || {};
   const parts = [];
 
   try {
@@ -274,7 +310,7 @@ export function renderStatusLine(ctx) {
 
   try {
     const chapter = deriveActiveChapter(progress);
-    const chapterSeg = chapter ? formatChapterSegment(chapter) : null;
+    const chapterSeg = chapter ? formatChapterSegment(chapter, !!ascii) : null;
     if (chapterSeg) parts.push(chapterSeg);
   } catch { /* degrade this segment only */ }
 
@@ -283,6 +319,16 @@ export function renderStatusLine(ctx) {
     if (totals && typeof totals.word_count === 'number' && Number.isFinite(totals.word_count)) {
       parts.push(formatWords(totals.word_count, deriveWordTarget(config)));
     }
+  } catch { /* degrade this segment only */ }
+
+  try {
+    const totals = (progress && progress.totals && typeof progress.totals === 'object') ? progress.totals : null;
+    const finalSeg = formatFinalSegment(totals, !!ascii);
+    if (finalSeg) parts.push(finalSeg);
+  } catch { /* degrade this segment only */ }
+
+  try {
+    const totals = (progress && progress.totals && typeof progress.totals === 'object') ? progress.totals : null;
     if (totals && typeof totals.open_claim_count === 'number' && Number.isFinite(totals.open_claim_count)) {
       parts.push('claims:' + totals.open_claim_count);
     }
@@ -304,9 +350,10 @@ export function renderStatusLine(ctx) {
  * rendering); the CLI treats an empty string as "print nothing".
  *
  * @param {object} event - parsed status-line stdin JSON
+ * @param {{ascii?: boolean}} [options] - `ascii` selects the ASCII glyphs (ADR-0023)
  * @returns {string}
  */
-export function buildMainStatusLine(event) {
+export function buildMainStatusLine(event, options = {}) {
   const startDir = resolveProjectDir(event);
   if (!startDir) return '';
 
@@ -314,10 +361,12 @@ export function buildMainStatusLine(event) {
   if (!found) return '';
 
   try {
-    const { root, meta, config } = found;
-    const progress = readJsonSafe(join(stateDirOf(root), 'progress.json'));
-    const lastGate = readJsonSafe(join(stateDirOf(root), 'gate', 'last-gate.json'));
-    return renderStatusLine({ meta, progress, config, lastGate });
+    // found.stateDir is the state folder root discovery already resolved, so no second look at the
+    // adoption pointer file is needed here.
+    const { meta, config, stateDir } = found;
+    const progress = readJsonSafe(join(stateDir, 'progress.json'));
+    const lastGate = readJsonSafe(join(stateDir, 'gate', 'last-gate.json'));
+    return renderStatusLine({ meta, progress, config, lastGate, ascii: !!(options && options.ascii) });
   } catch {
     return '';
   }
@@ -365,8 +414,8 @@ export function buildSubagentLines(event) {
     if (!found) continue;
 
     try {
-      const progress = readJsonSafe(join(stateDirOf(found.root), 'progress.json'));
-      const lastGate = readJsonSafe(join(stateDirOf(found.root), 'gate', 'last-gate.json'));
+      const progress = readJsonSafe(join(found.stateDir, 'progress.json'));
+      const lastGate = readJsonSafe(join(found.stateDir, 'gate', 'last-gate.json'));
       const chapter = deriveActiveChapter(progress);
       const { gateToken } = deriveGateInfo(lastGate);
 

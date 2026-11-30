@@ -108,6 +108,12 @@ for a keyless run that spends nothing.
   code-unit (codepoint) comparison, never
   `localeCompare`: `localeCompare`'s ordering depends on the ICU data bundled with a given Node
   build, which is exactly the kind of platform difference the Windows CI leg exists to catch.
+- **Terminal glyphs are presentation, chosen by an explicit flag.** Per ADR-0023 (terminal
+  micro-visuals), `ns-status` and `ns-statusline` draw Unicode glyphs by default and ASCII under
+  `--ascii`. Never detect the terminal, locale, or an environment variable to choose: either would
+  make the two CI legs disagree. Write every non-ASCII glyph as a `\u` escape, keep glyphs out of
+  `--json`, and keep them in `hooks/lib/glyphs.mjs`. Every cell of the `ns-status` Markdown board goes
+  through that renderer's `cell()` helper, which escapes `|` and flattens line breaks.
 - **`hooks/lib/mini-yaml.mjs` is the only YAML reader reachable from hooks and CLIs.** It is a
   vendored, zero-dependency parser. Never `import` the `yaml` package (a `package.json`
   dependency, used elsewhere) from anything under `hooks/` or `bin/`: an installed plugin ships

@@ -16,12 +16,38 @@ This file is written from the commit history of the branch it ships from, not fr
   claims importer, and the claims-dependent skills stay unavailable until `claims` can be adopted. Both link from the
   documentation index, the quickstart, and the README.
 
+- **Terminal micro-visuals in `ns-status` and `ns-statusline`.** The `ns-status` Markdown board
+  has two new last columns. `History` shows one verdict glyph per gate report on disk for the
+  chapter, oldest first. `Trend` shows a drift sparkline over the same reports, each scaled
+  against its own threshold, or against the chapter's largest statistic when the report has none.
+  Both cells are written as inline code, so an ASCII glyph never renders as Markdown emphasis.
+  A `Final: <bar> <final> of <total>` line follows the chapters-remaining line. `ns-statusline`
+  gains one segment, `final <bar> <chapters_final>/<chapters_total>`, directly after the words
+  segment; it reads only `progress.json`, so the status line's performance invariant holds. Both
+  tools take a new `--ascii` flag that switches every glyph they add to ASCII, and in
+  `ns-statusline` also changes the promise truncation marker to three periods. Unicode is the
+  default; nothing detects the terminal or the locale, so output stays byte-identical across
+  platforms. The `ns-status --json` output is unchanged, byte for byte, with or without
+  `--ascii`; the `nfs-status-dashboard` skill reads that JSON and so does not show the new visuals.
+  The glyph tables and arithmetic live in the new `hooks/lib/glyphs.mjs`. Recorded in
+  ADR-0023 (terminal micro-visuals); tested in `tests/engines/status-visuals.test.mjs`,
+  `tests/engines/status-visuals-cli.test.mjs`, and `tests/engines/statusline-visuals.test.mjs`.
+
 ### Fixed
 
 - **The README no longer says a chapter needs a passing gate to reach `final`.** The promotion
   check requires only the author attestation; the gate informs that decision but does not grant it.
   The README's voice-check row now says the 2,200-word advice floor applies to a book-scale
   baseline, and that a chapter-scale baseline scores each chapter on its own.
+
+- **A `|` in a chapter title no longer breaks the `ns-status` Markdown board.** The title (and the
+  number, status, and gate cells) now escape `|` as `\|` and turn a CR or LF into a space, so a
+  row always has the header's cell count. `--json` is unchanged.
+- **`ns-statusline`: one malformed gate field no longer hides the other.** A non-string top-level
+  `verdict` in `last-gate.json` used to suppress a valid stylometry `drift:` segment as well. The
+  gate token and the drift band are now derived independently. The status line also reuses the
+  state folder that root discovery resolved, so an adopted book's pointer file is read twice
+  rather than four times; ADR-0023 (terminal micro-visuals) states the read count precisely.
 
 ## [0.2.4] - 2026-11-30
 

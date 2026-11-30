@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "chapter": "01-opening-moves",
+  "ts": "2026-08-03T09:00:00Z",
+  "verdict": "warn",
+  "checks": [
+    {
+      "check": "claim_coverage",
+      "verdict": "pass",
+      "detail": "claim coverage 100%; no open markers",
+      "evidence": [],
+      "next": null
+    },
+    {
+      "check": "stylometry",
+      "verdict": "warn",
+      "detail": "drift statistic 3.90 within threshold 4.00",
+      "evidence": [],
+      "next": null,
+      "drift": {
+        "regime": "chapter",
+        "statistic": 3.9,
+        "threshold": 4,
+        "worst_marker": "contraction_rate",
+        "worst_chapter": "chapters/01-opening-moves.md",
+        "per_chapter": [],
+        "skipped": []
+      }
+    }
+  ]
+}

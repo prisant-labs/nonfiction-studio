@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "chapter": "01-opening-moves",
+  "ts": "2026-08-06T09:00:00Z",
+  "verdict": "skip",
+  "checks": [
+    {
+      "check": "claim_coverage",
+      "verdict": "pass",
+      "detail": "claim coverage 100%; no open markers",
+      "evidence": [],
+      "next": null
+    },
+    {
+      "check": "stylometry",
+      "verdict": "skip",
+      "detail": "stylometry skipped: no baseline on file",
+      "evidence": [],
+      "next": null
+    }
+  ]
+}
