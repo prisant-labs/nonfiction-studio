@@ -55,7 +55,7 @@ For comparison, this is what the claim check does in a book the plugin created, 
 | Under 200 words and no claim markers | No warning. |
 | At least one marker | Coverage is the share of markers that resolve. One resolved marker in a long chapter still reads 100 percent. |
 
-An author who truly makes no factual claims in a chapter can clear that warning with a dated entry in `context/decisions.md`. The gate counts markers and not sentences, so a factual sentence without a marker is never counted.
+An author can clear that warning for a chapter that truly makes no factual claims. The author adds a dated entry to `context/decisions.md` with `actor: author`, the chapter's file in `links`, and the words "no factual claims" in the `decision` field. The gate counts markers and not sentences, so a factual sentence without a marker is never counted.
 
 ## Before you start
 
@@ -152,7 +152,7 @@ The skill shows which files the voice flow will create and asks for a yes. It th
 
 The flow creates `context/style-profile.md`, saves the samples under `context/samples/`, and writes the numeric baseline into `_nonfiction-studio/config.json`. The gate's `stylometry` check then runs.
 
-Treat this as a capture of how you write. It is not a ghostwriting detector. At chapter scale, the drift check cannot tell ghostwritten prose from your own. Under 2,200 scored words it gives advice and not a verdict.
+Treat this as a capture of how you write. It is not a ghostwriting detector. At chapter scale, the drift check cannot tell ghostwritten prose from your own. With a book-scale baseline, the check gives advice and not a verdict until the book reaches 2,200 scored words. With a chapter-scale baseline, each chapter of 50 words or more gets its own verdict.
 
 If `context/` already holds your own files, the skill tells you which file it will add there and asks once. It never touches your files in that folder.
 

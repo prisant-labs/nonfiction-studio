@@ -6,7 +6,7 @@
 
 **Turns Claude into a governed non-fiction book studio: specialist subagents draft, a plain-Markdown project bible (the book's own canonical files, all plain Markdown you own) holds the truth, and a deterministic quality gate decides what counts as done. For Claude Code.**
 
-Most AI writing tools generate plausible prose and leave the verification to you. Nonfiction Studio inverts that. The drafting agent anchors each factual assertion to a ledger entry or tags it `[UNVERIFIED]`, and a gate you can run yourself checks every marked claim against that ledger. Voice drift is measured against your own baseline rather than eyeballed, and no chapter reaches its terminal status until the gate passes it and you record an author attestation. The gate counts markers, not sentences: see [What the gate does not check](#what-the-gate-does-not-check). The author stays in charge throughout: the studio proposes, checks, and drafts; you accept, revise, or reject.
+Most AI writing tools generate plausible prose and leave the verification to you. Nonfiction Studio inverts that. The drafting agent anchors each factual assertion to a ledger entry or tags it `[UNVERIFIED]`, and a gate you can run yourself checks every marked claim against that ledger. Voice drift is measured against your own baseline rather than eyeballed, and no chapter reaches its terminal status until you record an author attestation. The gate informs that decision but does not grant it, so attest after the gate passes. The gate counts markers, not sentences: see [What the gate does not check](#what-the-gate-does-not-check). The author stays in charge throughout: the studio proposes, checks, and drafts; you accept, revise, or reject.
 
 <p>
   <a href="https://github.com/prisant-labs/nonfiction-studio/issues/new?labels=bug">Report a Bug</a>
@@ -160,7 +160,7 @@ flowchart LR
 |---|---|
 | `claim_coverage` | Does every claim marker in the chapter resolve to a `verified` or `interpretation` entry in the evidence ledger? |
 | `quote_fidelity` | Does every marked verbatim quote match its recorded source text exactly? It warns and never blocks. |
-| `stylometry` | Has the prose drifted from the author's measured voice baseline, and by how much? Below 2,200 scored words it gives advice rather than a verdict. |
+| `stylometry` | Has the prose drifted from the author's measured voice baseline, and by how much? With a book-scale baseline, below 2,200 scored words it gives advice rather than a verdict; a chapter-scale baseline scores each chapter on its own. |
 | `prompt_scrub` | Is there residue of AI instruction or scaffolding left in the manuscript? |
 | `continuity` | Is each name spelled and capitalized the same way across chapters? |
 | `state_coherence` | Do the recorded word counts and project state agree with what is actually on disk? |

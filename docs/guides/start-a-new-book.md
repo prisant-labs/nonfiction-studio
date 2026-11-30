@@ -177,9 +177,11 @@ Know these facts before you trust a green result:
 
 - The shipped setting is `warn`. A failing check reports a warning until you set `gate.mode` to `block` in `_nonfiction-studio/config.json`.
 - The gate counts markers, not sentences. A factual sentence with no marker is not counted.
-- Under 2,200 scored words, the voice check gives advice and not a verdict. A single early chapter may fall under that line.
+- The voice check's reach depends on your baseline. With a chapter-scale baseline, each chapter of 50 words or more gets its own verdict. With a book-scale baseline, the check gives advice and not a verdict until the book reaches 2,200 scored words. `nfs-capture-voice` tells you which scale your baseline supports.
 - If your voice baseline is missing or out of date, the gate runs the other checks and says the voice check was skipped.
-- The report is saved in `_nonfiction-studio/gate/`. Where hooks are available, as in Claude Code, the same gate also runs by itself when a session stops.
+- The report is saved in `_nonfiction-studio/gate/`. Where hooks are available, as in Claude Code, the same seven checks also run when a session stops, but only if a chapter was written during that session.
+
+The report also carries an informational `session_write_flag` entry. It records whether a chapter was written in the current session, and it never blocks.
 
 ## Step 11. See where the book stands
 

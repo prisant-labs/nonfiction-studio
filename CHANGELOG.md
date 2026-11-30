@@ -16,6 +16,13 @@ This file is written from the commit history of the branch it ships from, not fr
   claims importer, and the claims-dependent skills stay unavailable until `claims` can be adopted. Both link from the
   documentation index, the quickstart, and the README.
 
+### Fixed
+
+- **The README no longer says a chapter needs a passing gate to reach `final`.** The promotion
+  check requires only the author attestation; the gate informs that decision but does not grant it.
+  The README's voice-check row now says the 2,200-word advice floor applies to a book-scale
+  baseline, and that a chapter-scale baseline scores each chapter on its own.
+
 ## [0.2.4] - 2026-11-30
 
 ### Added
