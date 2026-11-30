@@ -6,10 +6,14 @@
 //               node [./]bin/ns-<name> (resolves against the caller's cwd, not the
 //               installed plugin, so it breaks for every marketplace-installed user),
 //               and (b) the literal string $CLAUDE_PLUGIN_ROOT or ${CLAUDE_PLUGIN_ROOT}
-//               anywhere in those files (that variable is a hooks.json-only
-//               interpolation mechanism; it is never set in a live Bash shell, per
-//               ADR-0005). Naming ADR-0005 in prose is fine; the literal variable
-//               string is not. hooks/, .github/, and templates/hook-starter
+//               anywhere in those files (the variable is never set in a live Bash
+//               shell, per ADR-0005). One exception, per ADR-0024 (running plugin
+//               root first): Claude Code replaces the braced token inline in a skill
+//               body when the skill loads, so the shared resolver line in a
+//               skills/**/SKILL.md may END with exactly -- "${CLAUDE_PLUGIN_ROOT}",
+//               once per file; see RESOLVER_TAIL below and the mutation tests in
+//               tests/checks/check-plugin-root.test.mjs. Naming ADR-0005 in prose is
+//               fine; any other literal variable string is not. hooks/, .github/, and templates/hook-starter
 //               legitimately use the braced form for real hooks.json command strings;
 //               they are never in scope here because the include globs below never
 //               match them. examples/ IS in scope (F7, scan-set blind spots: any
@@ -172,8 +176,22 @@ if (filesToScan.length === 0) {
 // quote is tolerated so a quoted-but-still-relative form is also caught.
 const RELATIVE_BIN_RE = /\bnode\s+["']?(?:\.\/)?bin\/ns-/;
 
-// (b) the literal hooks.json-only interpolation string, braced or unbraced.
+// (b) the literal plugin-root interpolation string, braced or unbraced.
 const ENV_VAR_RE = /\$\{?CLAUDE_PLUGIN_ROOT\}?/;
+
+// The one sanctioned exception to (b), per ADR-0024 (running plugin root first): the shared
+// resolver line in a skills/**/SKILL.md file may END with exactly this tail, which hands the
+// running plugin's own root - substituted by Claude Code into the skill body when the skill
+// loads - to the resolver as a double-quoted argument. Only a line that starts with the
+// resolver's own prefix qualifies, only the tail itself is exempt (the rest of the line is still
+// scanned, so the token can never sit inside the JS source), and only once per file. Any other
+// use anywhere in scope, including a second resolver-shaped line in the same file, still fails.
+const RESOLVER_PREFIX = "node -e \"(function(){ var fs=require('fs'),path=require('path'),os=require('os');";
+const RESOLVER_TAIL = ' -- "${CLAUDE_PLUGIN_ROOT}"';
+
+function isSkillFile(rel) {
+  return rel.startsWith('skills/') && rel.endsWith('/SKILL.md');
+}
 
 const findings = [];
 
@@ -188,8 +206,23 @@ for (const rel of filesToScan) {
   }
 
   const lines = text.split('\n');
+  let resolverTailUsed = false;
   for (let li = 0; li < lines.length; li++) {
     const line = lines[li];
+
+    // envScan is the text finding (b) inspects: the whole line, except that the first
+    // sanctioned resolver line in a SKILL.md has its exact tail removed first.
+    let envScan = line;
+    const trimmed = line.replace(/\r$/, '');
+    if (
+      resolverTailUsed === false &&
+      isSkillFile(rel) &&
+      trimmed.startsWith(RESOLVER_PREFIX) &&
+      trimmed.endsWith(RESOLVER_TAIL)
+    ) {
+      envScan = trimmed.slice(0, trimmed.length - RESOLVER_TAIL.length);
+      resolverTailUsed = true;
+    }
 
     const relMatch = line.match(RELATIVE_BIN_RE);
     if (relMatch) {
@@ -201,13 +234,14 @@ for (const rel of filesToScan) {
       );
     }
 
-    const envMatch = line.match(ENV_VAR_RE);
+    const envMatch = envScan.match(ENV_VAR_RE);
     if (envMatch && !isHooksJsonShaped(rel)) {
       findings.push(
         rel + ':' + (li + 1) + ': literal plugin-root environment-variable string "' +
-        envMatch[0] + '" - that variable interpolates only inside hooks.json command ' +
-        'strings and is never set in a live Bash shell (ADR-0005); use a resolved ' +
-        '<plugin-root> path instead'
+        envMatch[0] + '" - that variable is never set in a live Bash shell (ADR-0005), and ' +
+        'the only sanctioned use in a scanned file is the single argument tail ' +
+        RESOLVER_TAIL.trim() + ' ending the shared resolver line in a SKILL.md (ADR-0024); ' +
+        'use a resolved <plugin-root> path instead'
       );
     }
   }

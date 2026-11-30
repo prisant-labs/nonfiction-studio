@@ -56,7 +56,7 @@ Before its first step, the skill locates the state folder and the chapters folde
 
 The skill then runs three steps.
 
-1. **Resolve the plugin root.** Reads `installed_plugins.json` in the Claude config directory first (a marketplace install, verified by confirming `bin/ns-stylometry` exists under the candidate path; the newest installed version wins if more than one is present), then a local self-marketplace entry in `settings.json`, then a plugins-cache scan (versioned and legacy layouts), then the current working directory. The same resolver `nfs-new-book` and every other CLI-backed skill uses. If nothing resolves, the skill halts and names the config directory and the `installed_plugins.json` path it attempted.
+1. **Resolve the plugin root.** Tries the running copy's own root first (the path Claude Code writes into the resolver command when the skill loads, used only when `bin/ns-stylometry` exists under it), then reads `installed_plugins.json` in the Claude config directory (a marketplace install, verified by confirming `bin/ns-stylometry` exists under the candidate path; the newest installed version wins if more than one is present), then a local self-marketplace entry in `settings.json`, then a plugins-cache scan (versioned and legacy layouts), then the current working directory. The same resolver `nfs-new-book` and every other CLI-backed skill uses. If nothing resolves, the skill halts and names the config directory and the `installed_plugins.json` path it attempted.
 
 2. **Single Bash invocation.** Runs one Bash call: `node "<plugin-root>/bin/ns-notes" --project=. --json`. Captures the exit code, stdout (the JSON report), and stderr. No individual sub-steps; the engine composes the read, compute, and write internally.
 

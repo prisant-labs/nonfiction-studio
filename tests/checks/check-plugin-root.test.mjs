@@ -44,6 +44,7 @@ after(() => {
 
 const WATCHED_LIVE_PATHS = [
   'skills/nfs-draft/SKILL.md',
+  'skills/nfs-tour/SKILL.md',
   'agents/voice-capture.md',
   'README.md',
   'docs/formats/decisions.md',
@@ -207,4 +208,114 @@ test('clean clone: an unmodified temp clone (widened scope included) still exits
   } finally {
     cleanup();
   }
+});
+
+// ---------------------------------------------------------------------------
+// ADR-0024 (running plugin root first): the shared resolver line in each
+// skills/**/SKILL.md may end with exactly one argument tail carrying the braced
+// token, so Claude Code can substitute the running plugin's root into it. These
+// tests are the mutation proof that the exemption is that narrow and no wider:
+// the clean-clone test above proves the nine sanctioned tails pass, and each
+// test below plants one near-miss that must still fail.
+// ---------------------------------------------------------------------------
+
+const TOKEN = '$' + '{CLAUDE_PLUGIN_ROOT}';
+const TAIL = ' -- "' + TOKEN + '"';
+
+/** Returns the resolver line (no newline) of skills/<name>/SKILL.md inside a clone. */
+function resolverLineOf(root, name) {
+  const text = readFileSync(join(root, 'skills', name, 'SKILL.md'), 'utf8');
+  const m = /^node -e "\(function\(\)\{ var fs=require.*$/m.exec(text);
+  assert.ok(m, 'fixture assumption: skills/' + name + '/SKILL.md carries the resolver line');
+  assert.ok(m[0].endsWith(TAIL), 'fixture assumption: the resolver line ends with the sanctioned tail');
+  return m[0];
+}
+
+function plantAndRun(label, mutate) {
+  const { root, cleanup } = cloneRepoToTemp(label);
+  try {
+    mutate(root);
+    return runClonedChecker(root, SCRIPT);
+  } finally {
+    cleanup();
+  }
+}
+
+test('ADR-0024: the braced token in SKILL.md prose (not the resolver tail) is still caught', () => {
+  const result = plantAndRun('pr-skill-prose', (root) => {
+    appendFileSync(join(root, 'skills', 'nfs-tour', 'SKILL.md'), '\nPlanted: run node "' + TOKEN + '/bin/ns-status" directly.\n');
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /skills\/nfs-tour\/SKILL\.md/);
+  assert.match(result.combined, /literal plugin-root environment-variable string/);
+});
+
+test('ADR-0024: the unbraced $CLAUDE_PLUGIN_ROOT form in a SKILL.md is still caught', () => {
+  const result = plantAndRun('pr-skill-unbraced', (root) => {
+    appendFileSync(join(root, 'skills', 'nfs-tour', 'SKILL.md'), '\nPlanted: node "$' + 'CLAUDE_PLUGIN_ROOT/bin/ns-status"\n');
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /literal plugin-root environment-variable string "\$CLAUDE_PLUGIN_ROOT"/);
+});
+
+test('ADR-0024: a second resolver line with the tail in the same SKILL.md is caught (once per file)', () => {
+  const result = plantAndRun('pr-skill-second', (root) => {
+    const line = resolverLineOf(root, 'nfs-tour');
+    appendFileSync(join(root, 'skills', 'nfs-tour', 'SKILL.md'), '\n```\n' + line + '\n```\n');
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /skills\/nfs-tour\/SKILL\.md/);
+  assert.match(result.combined, /literal plugin-root environment-variable string/);
+});
+
+test('ADR-0024: the token placed inside the resolver JS source is caught even when the tail is intact', () => {
+  const result = plantAndRun('pr-skill-in-js', (root) => {
+    const file = join(root, 'skills', 'nfs-tour', 'SKILL.md');
+    const text = readFileSync(file, 'utf8');
+    const line = resolverLineOf(root, 'nfs-tour');
+    const mutated = line.replace(' var cfg=', " var x='" + TOKEN + "'; var cfg=");
+    writeFileSync(file, text.replace(line, mutated));
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /skills\/nfs-tour\/SKILL\.md/);
+});
+
+test('ADR-0024: a single-quoted tail is not the sanctioned form and is caught', () => {
+  const result = plantAndRun('pr-skill-single', (root) => {
+    const file = join(root, 'skills', 'nfs-tour', 'SKILL.md');
+    const text = readFileSync(file, 'utf8');
+    const line = resolverLineOf(root, 'nfs-tour');
+    writeFileSync(file, text.replace(line, line.slice(0, line.length - TAIL.length) + " -- '" + TOKEN + "'"));
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /skills\/nfs-tour\/SKILL\.md/);
+});
+
+test('ADR-0024: a non-resolver line in a SKILL.md that merely ends with the tail is caught', () => {
+  // Planted in nfs-draft, which carries no resolver line of its own, so the once-per-file
+  // allowance is still unspent there: only the resolver-prefix requirement can catch this.
+  const result = plantAndRun('pr-skill-notresolver', (root) => {
+    appendFileSync(join(root, 'skills', 'nfs-draft', 'SKILL.md'), '\nnode "/some/where/bin/ns-status"' + TAIL + '\n');
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /skills\/nfs-draft\/SKILL\.md/);
+});
+
+test('ADR-0024: the full resolver line with its tail copied into README.md is caught (skills only)', () => {
+  const result = plantAndRun('pr-readme-resolver', (root) => {
+    const line = resolverLineOf(root, 'nfs-tour');
+    appendFileSync(join(root, 'README.md'), '\n```\n' + line + '\n```\n');
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /README\.md/);
+  assert.match(result.combined, /literal plugin-root environment-variable string/);
+});
+
+test('ADR-0024: a relative "node bin/ns-*" call is still caught in a SKILL.md that carries the sanctioned tail', () => {
+  const result = plantAndRun('pr-skill-relbin', (root) => {
+    resolverLineOf(root, 'nfs-tour');
+    appendFileSync(join(root, 'skills', 'nfs-tour', 'SKILL.md'), '\nPlanted: run `node bin/ns-status --project=.` directly.\n');
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /relative bin invocation/);
 });

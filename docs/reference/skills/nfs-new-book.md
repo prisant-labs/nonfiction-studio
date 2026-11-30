@@ -157,7 +157,7 @@ Before its first step, the skill locates the state folder and the chapters folde
 
 ## Failure behavior
 
-**Plugin root unresolved.** If the resolver (`installed_plugins.json`, then `settings.json`, then a plugins-cache scan, then the working directory) finds nothing, the skill halts before writing any file. It reports the config directory and the `installed_plugins.json` path it tried and asks the author how to proceed.
+**Plugin root unresolved.** If the resolver (the running copy's own root, then `installed_plugins.json`, then `settings.json`, then a plugins-cache scan, then the working directory) finds nothing, the skill halts before writing any file. It reports the config directory and the `installed_plugins.json` path it tried and asks the author how to proceed.
 
 **Read or write error.** On any file operation failure the skill stops immediately, names the exact path and operation that failed, and does not continue writing remaining files.
 
