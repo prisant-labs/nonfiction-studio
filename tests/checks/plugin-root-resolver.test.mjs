@@ -30,15 +30,24 @@
 //               then falls through to the local self-marketplace (settings.json) and cache-scan
 //               tiers. A not-found result also prints the config directory it checked, on
 //               stderr, so a halting skill can report it without a second resolver call.
+//               ADR-0024 (running plugin root first) adds one tier AHEAD of all of that: the
+//               command line passes the running plugin's own root - the value Claude Code
+//               substitutes into the skill body when the skill loads - as a double-quoted
+//               argument after "--", and the resolver takes it when it is absolute and carries
+//               bin/ns-stylometry. Without that tier, `claude --plugin-dir <checkout>` on a
+//               machine with an installed copy ran the installed copy's CLIs. The value never
+//               enters the JS source, so a backslash path cannot become a JS escape; the
+//               shell-level tests at the end of this file run the full command line through a
+//               real Git Bash (never WSL's bash) with the value substituted as text.
 // runner:       node --test "tests/checks/*.test.mjs" (picked up by scripts/test-engines.mjs's
 //               tests/checks/*.test.mjs glob - no registration needed elsewhere)
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, realpathSync, rmSync, readdirSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
@@ -62,14 +71,19 @@ const SKILLS = [
 // plugin root" alike; step numbers legitimately differ between skills (not part of the parity
 // guard), only the resolver line itself must match.
 const HEADING_RE = /^## Step \S+ - (?:Resolve|Find) the plugin root\s*$/m;
-const FENCE_LINE_RE = /^node -e "(.*)"\s*$/m;
+// Group 1 is the JS source (it never contains a double quote - see the shell-safety tests);
+// group 2 is everything after the JS's closing quote: the argument tail that hands the running
+// plugin's substituted root to the resolver (ADR-0024, running plugin root first).
+const FENCE_LINE_RE = /^node -e "([^"]*)"([^\r\n]*?)\s*$/m;
 
 /**
  * Reads skills/<name>/SKILL.md, finds the plugin-root-resolution heading, and returns the
- * first `node -e "..."` fenced line after it (the JS source only, unescaped from its
- * surrounding node -e "..." shell wrapper), or null if the heading or the line is absent.
+ * first `node -e "..."` fenced line after it as { js, tail, full } - js is the JS source only,
+ * unescaped from its surrounding node -e "..." shell wrapper; tail is the text after the
+ * wrapper's closing quote; full is the whole command line - or null if the heading or the
+ * line is absent.
  */
-function extractResolverLine(skillName) {
+function extractResolverParts(skillName) {
   const path = join(REPO_ROOT, 'skills', skillName, 'SKILL.md');
   const text = readFileSync(path, 'utf8');
   const headingMatch = HEADING_RE.exec(text);
@@ -81,7 +95,13 @@ function extractResolverLine(skillName) {
   const scoped = nextHeadingIdx === -1 ? after : after.slice(0, nextHeadingIdx + 1);
   const fenceMatch = FENCE_LINE_RE.exec(scoped);
   if (!fenceMatch) return null;
-  return fenceMatch[1];
+  return { js: fenceMatch[1], tail: fenceMatch[2], full: fenceMatch[0].replace(/\s+$/, '') };
+}
+
+/** The resolver's JS source only (see extractResolverParts), or null. */
+function extractResolverLine(skillName) {
+  const parts = extractResolverParts(skillName);
+  return parts === null ? null : parts.js;
 }
 
 // ---------------------------------------------------------------------------
@@ -97,7 +117,12 @@ test('parity: every one of the 8 CLI-backed skills carries the resolver line', (
 });
 
 test('parity: the resolver line is byte-identical across all 8 CLI-backed skills', () => {
-  const lines = SKILLS.map((name) => ({ name, line: extractResolverLine(name) }));
+  // The whole command line, JS source and argument tail together, so a skill that drops or
+  // alters the running-root argument (ADR-0024) is caught as well as one that edits the JS.
+  const lines = SKILLS.map((name) => {
+    const parts = extractResolverParts(name);
+    return { name, line: parts === null ? null : parts.full };
+  });
   const present = lines.filter((l) => l.line !== null);
   assert.ok(present.length > 0, 'no skill carried a resolver line at all; run the parity presence test first');
   const reference = present[0].line;
@@ -159,7 +184,7 @@ function touchStylometry(root) {
  * only one silently leaks the real machine's home directory into the test on the other
  * platform). CLAUDE_CONFIG_DIR is deleted unless the case passes one explicitly.
  */
-function runResolver(js, { cwd, home, configDir } = {}) {
+function runResolver(js, { cwd, home, configDir, args } = {}) {
   const env = { ...process.env };
   if (home !== undefined) {
     env.HOME = home;
@@ -172,7 +197,10 @@ function runResolver(js, { cwd, home, configDir } = {}) {
   } else {
     env.CLAUDE_CONFIG_DIR = configDir;
   }
-  const result = spawnSync(process.execPath, ['-e', js], {
+  // args, when given, follow the JS exactly as the shipped command line passes them (after a
+  // "--" separator), so process.argv[1] inside the resolver is the first of them.
+  const argv = args === undefined ? ['-e', js] : ['-e', js, '--', ...args];
+  const result = spawnSync(process.execPath, argv, {
     cwd: cwd ?? home,
     env,
     encoding: 'utf8',
@@ -662,4 +690,238 @@ test('regression proof: the OLD cache-fallback shape (maxdepth 3, first match) r
   const { stdout, status } = runResolver(RESOLVER_JS, { home });
   assert.equal(status, 0);
   assert.equal(real(stdout), real(installRoot), 'GREEN: the new resolver finds the real install root the old one missed');
+});
+
+// ---------------------------------------------------------------------------
+// ADR-0024 (running plugin root first): the running plugin's own root, substituted by Claude
+// Code into the skill body when the skill loads, is the resolver's FIRST candidate, verified
+// exactly like every other tier (absolute, and bin/ns-stylometry exists under it). It reaches
+// the resolver as a command-line argument read from process.argv, never as JS source. Every
+// case that is not a verified plugin root - an empty value, the unsubstituted token text on a
+// surface that does not substitute, a real directory that is not a plugin root - falls through
+// to the unchanged installed_plugins.json-first chain above.
+// ---------------------------------------------------------------------------
+
+// The token Claude Code substitutes inline in a plugin skill's Markdown body.
+const ROOT_TOKEN = '${CLAUDE_PLUGIN_ROOT}';
+// The exact argument tail every skill's resolver line must end with: a "--" separator (a value
+// starting with "-" would otherwise be parsed as a node option) and the token inside double
+// quotes. Double, not single, quotes: a single-quoted value dies with a shell syntax error on
+// any path holding an apostrophe (a profile folder such as O'Brien), which would kill the
+// resolver outright; inside double quotes a backslash before an ordinary character stays
+// literal, so a Windows path such as ...\nonfiction-studio\0.2.4 reaches node byte-for-byte.
+// The remaining double-quote hazards ("$", a backtick, a trailing backslash) are recorded in
+// ADR-0024; the realistic ones degrade to a fall-through rather than a crash.
+const EXPECTED_TAIL = ' -- "' + ROOT_TOKEN + '"';
+
+/**
+ * A fixture home whose installed_plugins.json carries one verified user-scope install, so
+ * "fell through to the existing chain" is observable as "resolved to this install".
+ */
+function homeWithInstalledCopy(label) {
+  const home = mktemp(label);
+  const cfg = join(home, '.claude');
+  const installRoot = join(cfg, 'plugins', 'cache', 'prisant-labs', 'nonfiction-studio', '0.2.4');
+  touchStylometry(installRoot);
+  mkdirSync(join(cfg, 'plugins'), { recursive: true });
+  writeFileSync(join(cfg, 'plugins', 'installed_plugins.json'), JSON.stringify({
+    version: 2,
+    plugins: { 'nonfiction-studio@prisant-labs': [{ scope: 'user', installPath: installRoot, version: '0.2.4' }] },
+  }));
+  return { home, installRoot };
+}
+
+/**
+ * A running plugin root whose path carries the JS-escape hazards the design must survive: a
+ * segment starting with "n" (backslash-n on Windows), one starting with "0" (backslash-zero),
+ * and a space. Built with the platform's own separator, so on win32 the returned string is a
+ * genuine backslash path.
+ */
+function runningRoot(label) {
+  const base = mktemp(label);
+  const root = join(base, 'my plugins', 'nonfiction-studio', '0.2.5');
+  touchStylometry(root);
+  return root;
+}
+
+test('running root: the tail is exactly -- "<token>" in every skill, and the token never enters the JS source', () => {
+  const bad = [];
+  for (const name of SKILLS) {
+    const parts = extractResolverParts(name);
+    if (parts === null) { bad.push(name + ' (no resolver line)'); continue; }
+    if (parts.tail !== EXPECTED_TAIL) bad.push(name + ' (tail ' + JSON.stringify(parts.tail) + ')');
+    if (parts.js.indexOf('CLAUDE_PLUGIN_ROOT') !== -1) bad.push(name + ' (token inside the JS source)');
+  }
+  assert.deepEqual(bad, [], 'every resolver line must end with ' + JSON.stringify(EXPECTED_TAIL) + ' and keep the token out of the JS');
+});
+
+test('running root: a valid substituted root is preferred over an installed copy', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-preferred');
+  const root = runningRoot('rr-preferred-run');
+  const { stdout, status } = runResolver(RESOLVER_JS, { home, args: [root] });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(root));
+  assert.notEqual(real(stdout), real(installRoot));
+});
+
+test('running root: a backslash path with \\n and \\0 segments resolves byte-for-byte (win32 native form)', { skip: process.platform !== 'win32' && 'backslash is not a separator on this platform; the POSIX case below covers literal backslashes' }, () => {
+  const { home } = homeWithInstalledCopy('rr-backslash');
+  const root = runningRoot('rr-backslash-run');
+  const backslashed = root.split('/').join('\\');
+  assert.match(backslashed, /\\nonfiction-studio\\0\.2\.5$/, 'fixture must carry the \\n and \\0 segments it claims to');
+  const { stdout, status } = runResolver(RESOLVER_JS, { home, args: [backslashed] });
+  assert.equal(status, 0);
+  assert.equal(stdout, backslashed, 'the resolver must print the value it was given, unaltered');
+});
+
+test('running root: on POSIX, a directory name containing literal backslashes still resolves', { skip: process.platform === 'win32' && 'backslash is the separator on win32; the case above covers it' }, () => {
+  const { home } = homeWithInstalledCopy('rr-posix-backslash');
+  const base = mktemp('rr-posix-backslash-run');
+  const root = join(base, 'odd\\nonfiction-studio\\0.2.5');
+  touchStylometry(root);
+  const { stdout, status } = runResolver(RESOLVER_JS, { home, args: [root] });
+  assert.equal(status, 0);
+  assert.equal(stdout, root);
+});
+
+test('running root: a path with a space resolves', () => {
+  const { home } = homeWithInstalledCopy('rr-space');
+  const root = runningRoot('rr space run');
+  assert.match(root, / /);
+  const { stdout, status } = runResolver(RESOLVER_JS, { home, args: [root] });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(root));
+});
+
+test('running root: an empty value falls through to the existing chain', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-empty');
+  const { stdout, status } = runResolver(RESOLVER_JS, { home, args: [''] });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: an empty value is not mistaken for the cwd when the cwd is itself a plugin root', () => {
+  // has('') checks bin/ns-stylometry relative to the cwd, so a resolver that accepted an empty
+  // value on has() alone would print an empty line from inside a dev checkout. The absolute-
+  // path gate is what stops that; the existing chain (installed copy first) must still win.
+  const { home, installRoot } = homeWithInstalledCopy('rr-empty-devcwd');
+  const cwd = mktemp('rr-empty-devcwd-cwd');
+  touchStylometry(cwd);
+  const { stdout, status } = runResolver(RESOLVER_JS, { home, cwd, args: [''] });
+  assert.equal(status, 0);
+  assert.notEqual(stdout, '', 'an empty value must never be printed as the plugin root');
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: the unsubstituted token text falls through to the existing chain', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-literal');
+  const { stdout, status } = runResolver(RESOLVER_JS, { home, args: [ROOT_TOKEN] });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: a real directory that is not a plugin root falls through to the existing chain', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-nonplugin');
+  const notPlugin = mktemp('rr-nonplugin-dir');
+  const { stdout, status } = runResolver(RESOLVER_JS, { home, args: [notPlugin] });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: a non-plugin value with nothing else installed still ends in not-found, never a throw', () => {
+  const home = mktemp('rr-nothing');
+  const cwd = mktemp('rr-nothing-cwd');
+  const { stdout, status } = runResolver(RESOLVER_JS, { home, cwd, args: [join(home, 'does-not-exist')] });
+  assert.equal(status, 0);
+  assert.equal(stdout, 'not-found');
+});
+
+// ---------------------------------------------------------------------------
+// Shell level: the hazard ADR-0024 designs around is the shell, not node, so these cases take
+// the skill's full command line, replace the token with a value as plain text (what Claude
+// Code's substitution does to the Markdown body), and run the result through a real bash. On
+// win32 that must be Git Bash - the shell Claude Code's Bash tool runs - never WSL's bash.exe,
+// which plain "bash" on PATH can resolve to; resolveGitBash() below is the same lookup
+// tests/checks/new-book-existence-check.test.mjs uses. Skipped, with the reason, only when no
+// Git Bash can be found.
+// ---------------------------------------------------------------------------
+
+function resolveGitBash() {
+  if (process.platform !== 'win32') return { bash: 'bash', usrBin: null };
+  const override = process.env.NFS_TEST_GIT_BASH;
+  if (override) return { bash: existsSync(override) ? override : null, usrBin: null };
+  let execPath;
+  try {
+    execPath = execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim();
+  } catch {
+    return { bash: null, usrBin: null };
+  }
+  if (!execPath) return { bash: null, usrBin: null };
+  let root = execPath;
+  for (let i = 0; i < 3; i++) root = dirname(root);
+  const usrBin = join(root, 'usr', 'bin');
+  for (const rel of [['bin', 'bash.exe'], ['usr', 'bin', 'bash.exe']]) {
+    const candidate = join(root, ...rel);
+    if (existsSync(candidate)) return { bash: candidate, usrBin };
+  }
+  return { bash: null, usrBin: null };
+}
+
+const { bash: BASH, usrBin: USR_BIN } = resolveGitBash();
+const NEEDS_BASH = {
+  skip: BASH === null && 'no Git Bash found (checked NFS_TEST_GIT_BASH and the git --exec-path walk); refusing to fall back to WSL bash',
+};
+
+/** The full shipped command line, with node replaced by this process's own node binary. */
+const RESOLVER_FULL = (extractResolverParts('nfs-tour') || { full: '' }).full;
+
+function runResolverViaBash(value, { home, cwd } = {}) {
+  assert.ok(RESOLVER_FULL.startsWith('node -e "'), 'the resolver line must start with node -e "');
+  const nodeForBash = process.execPath.split('\\').join('/');
+  const substituted = RESOLVER_FULL.split(ROOT_TOKEN).join(value);
+  const command = '"' + nodeForBash + '"' + substituted.slice('node'.length);
+  const env = { ...process.env, HOME: home, USERPROFILE: home, HOMEDRIVE: '', HOMEPATH: '' };
+  delete env.CLAUDE_CONFIG_DIR;
+  delete env.CLAUDE_PLUGIN_ROOT;
+  if (USR_BIN) {
+    const pathKey = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
+    env[pathKey] = USR_BIN + ';' + (env[pathKey] || '');
+  }
+  const result = spawnSync(BASH, ['-c', command], { cwd: cwd ?? home, env, encoding: 'utf8' });
+  return { stdout: (result.stdout ?? '').trim(), status: result.status, stderr: result.stderr ?? '' };
+}
+
+test('shell: a substituted backslash/space path survives the real shell and wins', NEEDS_BASH, () => {
+  const { home, installRoot } = homeWithInstalledCopy('sh-path');
+  const root = runningRoot('sh-path-run');
+  const value = process.platform === 'win32' ? root.split('/').join('\\') : root;
+  const { stdout, status, stderr } = runResolverViaBash(value, { home });
+  assert.equal(status, 0, 'the shell must not reject the command; stderr: ' + stderr);
+  assert.equal(stdout, value);
+  assert.notEqual(real(stdout), real(installRoot));
+});
+
+test('shell: a path holding an apostrophe does not become a shell syntax error', NEEDS_BASH, () => {
+  const { home } = homeWithInstalledCopy('sh-apostrophe');
+  const base = mktemp('sh-apostrophe-run');
+  const root = join(base, "O'Brien", 'nonfiction-studio', '0.2.5');
+  touchStylometry(root);
+  const value = process.platform === 'win32' ? root.split('/').join('\\') : root;
+  const { stdout, status, stderr } = runResolverViaBash(value, { home });
+  assert.equal(status, 0, 'an apostrophe in the path must not kill the resolver; stderr: ' + stderr);
+  assert.equal(stdout, value);
+});
+
+test('shell: the unsubstituted token text falls through to the existing chain', NEEDS_BASH, () => {
+  const { home, installRoot } = homeWithInstalledCopy('sh-literal');
+  const { stdout, status, stderr } = runResolverViaBash(ROOT_TOKEN, { home });
+  assert.equal(status, 0, 'stderr: ' + stderr);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('shell: an empty substituted value falls through to the existing chain', NEEDS_BASH, () => {
+  const { home, installRoot } = homeWithInstalledCopy('sh-empty');
+  const { stdout, status, stderr } = runResolverViaBash('', { home });
+  assert.equal(status, 0, 'stderr: ' + stderr);
+  assert.equal(real(stdout), real(installRoot));
 });
