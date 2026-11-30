@@ -50,6 +50,8 @@ Choose "Start a new book," or run `/nonfiction-studio:nfs-new-book` directly. Th
 ## Explore further
 
 - [docs/README.md](README.md) - the full documentation index
+- [docs/guides/start-a-new-book.md](guides/start-a-new-book.md) - the step-by-step guide from an idea to a first gated chapter
+- [docs/guides/bring-an-existing-book.md](guides/bring-an-existing-book.md) - the guide for an author who already has a manuscript
 - [examples/sample-book/](../examples/sample-book/) - the complete two-chapter project the tour walks through, browsable directly
 - [docs/reference/skills/nfs-quick-scan.md](reference/skills/nfs-quick-scan.md) and [docs/reference/skills/nfs-tour.md](reference/skills/nfs-tour.md) - the full contract for each skill used above
 - [docs/reference/skills/nfs-start.md](reference/skills/nfs-start.md) - the guided front door that routes to everything else

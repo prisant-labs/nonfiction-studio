@@ -299,6 +299,7 @@ Whether to move the CLIs so that Cowork and chat can install the plugin is an op
 
 - [`docs/README.md`](docs/README.md) - the documentation index: a reference page for every skill, subagent, and CLI the plugin ships.
 - [`docs/quickstart.md`](docs/quickstart.md) - the fuller walkthrough, from install to a first drafted chapter.
+- [`docs/guides/`](docs/guides/README.md) - step-by-step author guides: [start a new book](docs/guides/start-a-new-book.md), or [bring an existing book](docs/guides/bring-an-existing-book.md) into the studio in place.
 - [`docs/privacy.md`](docs/privacy.md) - what is stored, where, and how to delete it, including the AI-use log and chapter snapshots.
 - [`docs/formats/`](docs/formats/gate-report.md) - the file-format specs for the project bible: evidence log, sources, claim markers, gate report, decisions, style profile, and more.
 - [`docs/adr/`](docs/adr/ADR-0011-tranche-2-decisions.md) - architecture decision records behind the major engineering calls.

@@ -6,6 +6,16 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+### Added
+
+- **Two author guides under `docs/guides/`.** `start-a-new-book.md` takes an author with an idea and
+  no files from install through the intake interview, voice capture, outline, research, a first
+  drafted chapter, fact-checking, the gate, and what `final` requires, and ends with a normal writing
+  session. `bring-an-existing-book.md` covers `nfs-adopt` and its read-only plan, what adoption writes
+  and never touches, and what an adopted book does not get yet: claim coverage is skipped, there is no
+  claims importer, and the claims-dependent skills stay unavailable until `claims` can be adopted. Both link from the
+  documentation index, the quickstart, and the README.
+
 ## [0.2.4] - 2026-11-30
 
 ### Added
