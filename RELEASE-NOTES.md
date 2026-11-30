@@ -2,7 +2,7 @@
 
 Curated, author-facing highlights of each Nonfiction Studio release, newest first: what a release means for someone writing a book with the plugin. For the complete, chronological record of every change, see [CHANGELOG.md](https://github.com/prisant-labs/nonfiction-studio/blob/main/CHANGELOG.md).
 
-## 0.2.4 - 2026-11-26
+## 0.2.4 - 2026-11-30
 
 A fix release about claims and their sources. The gate now notices a claim whose source record is gone, a corrected source stops reopening its claims at every session, and the README says plainly what a verified claim does not survive.
 
