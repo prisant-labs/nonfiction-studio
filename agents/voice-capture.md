@@ -87,20 +87,36 @@ it, not merely by silently taking the time.
   `stylometry.baseline` to the object described under "Config write contract"
   below, then write the whole file back without stripping any other top-level
   fields (`gate`, `thresholds`, `dod`, `models`, or anything else already present).
-- **Bash** - resolve the plugin root before invoking the engine, using the same
-  resolver every CLI-backed skill uses (see `skills/nfs-build-apparatus/SKILL.md`
-  Step 1): read `installed_plugins.json` in the Claude config directory first (a
-  marketplace install, verified by confirming `bin/ns-stylometry` exists under
-  the candidate path), then a local self-marketplace entry in `settings.json`,
+- **Bash** - resolve the plugin root before invoking the engine, with the same
+  resolver every CLI-backed skill carries (ADR-0024, running plugin root first).
+  An agent gets no substitution of the running root, so `nfs-capture-voice`
+  resolves it and puts it in your dispatch brief as a `plugin-root:` line. Run
+  this command via the Bash tool, replacing the middle line with that path exactly
+  as the brief gives it, or with nothing at all when the brief has no
+  `plugin-root:` line. Keep the first and last lines unchanged; the quoted
+  heredoc passes the middle line to node without any shell expansion:
+
+  ```
+  node -e "(function(){ var fs=require('fs'),path=require('path'),os=require('os'); function rj(p){try{return JSON.parse(fs.readFileSync(p,'utf8'));}catch(e){return null;}} function has(p){try{return fs.existsSync(path.join(p,'bin','ns-stylometry'));}catch(e){return false;}} function ld(p){try{return fs.readdirSync(p,{withFileTypes:true}).filter(function(e){return e.isDirectory();}).map(function(e){return e.name;}).sort();}catch(e){return [];}} function cmp(a,b){var pa=String(a).split('.').map(function(n){return parseInt(n,10)||0;});var pb=String(b).split('.').map(function(n){return parseInt(n,10)||0;});for(var i=0;i<3;i++){var d=(pa[i]||0)-(pb[i]||0);if(d)return d;}return 0;} function norm(x){var s=path.resolve(x);return process.platform==='win32'?s.toLowerCase():s;} function inProj(pp){if(pp==null||pp==='')return true;var a=norm(pp);var c=norm(process.cwd());return c===a||c.indexOf(a+path.sep)===0;} var BS=String.fromCharCode(92),NL=String.fromCharCode(10),CR=String.fromCharCode(13); function fq(p){if((typeof p==='string')===false)return false; if(process.platform==='win32'){var q=p.split(BS).join('/'); return /^[A-Za-z]:[/]/.test(q)||/^[/][/][^/]+[/][^/]+/.test(q);} return p.charAt(0)==='/';} function isf(p){try{return fs.statSync(p).isFile();}catch(e){return false;}} function okr(p){if(fq(p)===false)return false; if(isf(path.join(p,'bin','ns-stylometry'))===false)return false; var m=rj(path.join(p,'.claude-plugin','plugin.json')); return m!==null&&typeof m==='object'&&m.name==='nonfiction-studio';} var ra=''; try{ra=fs.readFileSync(0,'utf8');}catch(e){ra='';} if(ra.slice(-1)===NL){ra=ra.slice(0,-1); if(ra.slice(-1)===CR){ra=ra.slice(0,-1);}} if(okr(ra)){console.log(ra);process.exit(0);} var cfg=process.env.CLAUDE_CONFIG_DIR||path.join(os.homedir(),'.claude'); var ip=rj(path.join(cfg,'plugins','installed_plugins.json')); if(ip!=null&&ip.plugins){ var best=null; var keys=Object.keys(ip.plugins).sort(); for(var i=0;i<keys.length;i++){ var key=keys[i]; if(key.indexOf('nonfiction-studio@')!==0)continue; var arr=Array.isArray(ip.plugins[key])?ip.plugins[key]:[]; for(var j=0;j<arr.length;j++){ var entry=arr[j]; var p=entry&&entry.installPath; if(p==null||has(p)===false)continue; var scope=(entry&&entry.scope)||''; if((scope==='project'||scope==='local')&&inProj(entry&&entry.projectPath)===false)continue; var v=(entry&&entry.version)||'0.0.0'; var better=best===null||cmp(v,best.v)>0||(cmp(v,best.v)===0&&best.scope!=='user'&&scope==='user'); if(better){best={root:p,v:v,scope:scope};} } } if(best!==null){console.log(best.root);process.exit(0);} } var st=rj(path.join(cfg,'settings.json')); if(st!=null&&st.extraKnownMarketplaces&&st.extraKnownMarketplaces['nonfiction-studio']){ var src=st.extraKnownMarketplaces['nonfiction-studio'].source; var sp=src&&src.path; if(sp&&has(sp)){console.log(sp);process.exit(0);} } var cacheRoot=path.join(cfg,'plugins','cache'); var bestC=null; var mps=ld(cacheRoot); for(var m=0;m<mps.length;m++){ var nsDir=path.join(cacheRoot,mps[m],'nonfiction-studio'); var vers=ld(nsDir); for(var k=0;k<vers.length;k++){ var root=path.join(nsDir,vers[k]); if(has(root)){ if(bestC===null||cmp(vers[k],bestC.v)>0){bestC={root:root,v:vers[k]};} } } } if(bestC!==null){console.log(bestC.root);process.exit(0);} for(var n=0;n<mps.length;n++){ if(mps[n].indexOf('nonfiction-studio')===0){ var lroot=path.join(cacheRoot,mps[n]); if(has(lroot)){console.log(lroot);process.exit(0);} } } if(has(process.cwd())){console.log(process.cwd());process.exit(0);} console.error(cfg); console.log('not-found'); })();" <<'NS_PLUGIN_ROOT'
+  <the plugin-root: path from the brief, or nothing>
+  NS_PLUGIN_ROOT
+  ```
+
+  It prints the given root when that is a fully qualified path, `bin/ns-stylometry`
+  under it is a file, and its `.claude-plugin/plugin.json` names
+  `nonfiction-studio`. Otherwise it runs the chain every skill falls back to:
+  `installed_plugins.json` in the Claude config directory (verified by
+  `bin/ns-stylometry`), then a local self-marketplace entry in `settings.json`,
   then a scan of the plugins cache (versioned and legacy layouts), then the
-  current working directory; halt and ask the author to verify the plugin
-  installation if none resolves. The hooks.json plugin-root variable is not set
-  in a live Bash shell - ADR-0005 (bin PATH on Windows) is why this resolution
-  step exists. Once resolved, invoke the stylometry engine via
+  current working directory. It prints `not-found` when none resolves; then halt
+  and ask the author to verify the plugin installation. The hooks.json
+  plugin-root variable is not set in a live Bash shell - ADR-0005 (bin PATH on
+  Windows) is why this resolution step exists. Once resolved, invoke the
+  stylometry engine via
   `node "<plugin-root>/bin/ns-stylometry" --calibrate=<comma-separated-paths>`
   against the samples already persisted under `context/samples/` (never against
   pasted text directly - persist first, per "Persist before calibrating" below).
-  The only other Bash invocation this agent makes is `node "<plugin-root>/bin/
+  Besides the resolver command, the only other Bash invocation this agent makes is `node "<plugin-root>/bin/
   ns-stylometry" --measure=<bucket-file-paths>`, one call per eligible register
   bucket, per "Register capture" below - no other Bash command is permitted. The
   current UTC timestamp for `captured` is stated directly (the same convention

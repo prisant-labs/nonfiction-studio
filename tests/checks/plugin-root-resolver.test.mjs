@@ -161,6 +161,29 @@ test('parity: the stanza in each of the ' + SKILL_COUNT_LABEL + ' is byte-identi
   assert.deepEqual(mismatched, [], 'resolver stanza differs from scripts/checks/plugin-root-stanza.txt in: ' + mismatched.join(', '));
 });
 
+// ADR-0024: an agent gets no substitution, so the voice-capture agent cannot learn the running
+// root on its own. nfs-capture-voice resolves it with the stanza above and passes it in the
+// dispatch brief; the agent runs the same JS with that root written on the heredoc's value line
+// (or that line left empty), so a given root is verified exactly like a substituted one and the
+// chain runs only when it fails.
+test('voice-capture agent: carries the canonical resolver JS in the heredoc form, with a placeholder value line', () => {
+  assert.ok(CANONICAL, 'scripts/checks/plugin-root-stanza.txt must exist');
+  const text = readFileSync(join(REPO_ROOT, 'agents', 'voice-capture.md'), 'utf8').replace(/\r\n/g, '\n');
+  const lines = text.split('\n');
+  const i = lines.findIndex((l) => l.trim().startsWith('node -e "(function(){'));
+  assert.notEqual(i, -1, 'agents/voice-capture.md must carry the resolver command');
+  assert.equal(lines[i].trim(), CANONICAL.split('\n')[0], 'the agent runs the canonical JS, heredoc included');
+  assert.equal(lines[i + 2].trim(), 'NS_PLUGIN_ROOT', 'the heredoc closes two lines later');
+  assert.equal(lines[i + 1].indexOf('CLAUDE_PLUGIN_ROOT'), -1, 'an agent file never carries the token');
+  assert.match(text, /plugin-root:/, 'the agent reads the plugin-root: line of its dispatch brief');
+});
+
+test('nfs-capture-voice: the dispatch brief passes the resolved plugin root to the agent', () => {
+  const text = readFileSync(join(REPO_ROOT, 'skills', 'nfs-capture-voice', 'SKILL.md'), 'utf8');
+  const step = text.slice(text.indexOf('## Step 3 - '));
+  assert.match(step.slice(0, step.indexOf('\n## ', 5)), /`plugin-root: <plugin-root>`/, 'Step 3 must hand the agent its plugin-root: line');
+});
+
 // The resolver line lives inside a `node -e "..."` bash double-quoted string in every SKILL.md,
 // so it must never itself contain a double quote, a backtick, or a backslash (a backslash would
 // either escape the closing quote or need doubling, and this repo's ASCII/no-em-dash rule plus

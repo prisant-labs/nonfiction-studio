@@ -150,7 +150,10 @@ becomes available.
   book-scale verdicts) and why. The agent carries both verbatim into its
   completion report; it does not rephrase or recompute the regime call.
 - **CLI via ADR-0005 (bin PATH on Windows).** The agent resolves the plugin
-  root first (the variable hooks.json uses is not set in a live Bash shell),
+  root first (the variable hooks.json uses is not set in a live Bash shell). It
+  takes the `plugin-root:` line from its dispatch brief when that root passes the
+  same checks every skill applies, and otherwise falls back to the shared lookup
+  (ADR-0024, running plugin root first),
   then invokes the engine as `node "<plugin-root>/bin/ns-stylometry"
   --calibrate=<paths>` via Bash; bare CLI invocation fails on Windows.
 
