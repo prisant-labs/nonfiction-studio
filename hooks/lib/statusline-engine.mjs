@@ -19,12 +19,15 @@
 // PERFORMANCE INVARIANT: this module spawns no subprocesses and performs no network I/O. It reads
 // at most four small files total (meta.json and config.json via findBookRoot's own loadBible, plus
 // progress.json and last-gate.json read independently here) and does no directory walk beyond the
-// bounded upward walk findBookRoot already performs to locate the root itself.
+// bounded upward walk findBookRoot already performs to locate the root itself. Root discovery also
+// reads an adopted book's nonfiction-studio.json pointer, twice (ADR-0023 records the count); the
+// status line reuses the state folder discovery resolved (found.stateDir) rather than reading the
+// pointer again.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { findBookRoot, stateDirOf } from './bible.mjs';
-import { progressBar } from './glyphs.mjs';
+import { findBookRoot } from './bible.mjs';
+import { progressBar, isBarCount } from './glyphs.mjs';
 
 // Matches .claude-plugin/plugin.json's "name" field and the PLUGIN_NAMESPACE constant in
 // hooks/lib/agent-identity.mjs (ADR-0007, agent identity resolution). Duplicated as a literal
@@ -193,19 +196,22 @@ export function formatWords(wordCount, target) {
  *     read from the baseline's own calibration ladder, not a single fixed drift_score_max, and
  *     still emits one of those four verdict tokens either way).
  *
- * Both are null when lastGate is null, has no string top-level verdict, or (for driftBand only)
- * carries no stylometry entry in checks[].
+ * Each is derived independently. gateToken is null when lastGate is null or has no non-empty string
+ * top-level verdict; driftBand is null when lastGate is null or carries no stylometry entry with a
+ * non-empty string verdict in checks[]. One being null never nulls the other.
  *
  * @param {object|null} lastGate - parsed _nonfiction-studio/gate/last-gate.json, or null
  * @returns {{gateToken: string|null, driftBand: string|null}}
  */
 export function deriveGateInfo(lastGate) {
-  if (!lastGate || typeof lastGate.verdict !== 'string' || lastGate.verdict === '') {
-    return { gateToken: null, driftBand: null };
-  }
-  const gateToken = lastGate.verdict.toUpperCase();
+  // Each half is derived on its own, so a malformed top-level verdict cannot hide a valid
+  // stylometry band, and a missing stylometry entry cannot hide a valid verdict.
+  let gateToken = null;
   let driftBand = null;
-  if (Array.isArray(lastGate.checks)) {
+  if (lastGate && typeof lastGate.verdict === 'string' && lastGate.verdict !== '') {
+    gateToken = lastGate.verdict.toUpperCase();
+  }
+  if (lastGate && Array.isArray(lastGate.checks)) {
     const styloCheck = lastGate.checks.find(c => c && c.check === 'stylometry');
     if (styloCheck && typeof styloCheck.verdict === 'string' && styloCheck.verdict !== '') {
       driftBand = styloCheck.verdict.toLowerCase();
@@ -275,8 +281,7 @@ export function formatFinalSegment(totals, ascii = false) {
   if (!totals || typeof totals !== 'object') return null;
   const done = totals.chapters_final;
   const total = totals.chapters_total;
-  if (!Number.isInteger(done) || done < 0) return null;
-  if (!Number.isInteger(total) || total <= 0) return null;
+  if (!isBarCount(done, total)) return null;
   return 'final ' + progressBar(done, total, FINAL_BAR_MAX_WIDTH, ascii) + ' ' + done + '/' + total;
 }
 
@@ -356,9 +361,11 @@ export function buildMainStatusLine(event, options = {}) {
   if (!found) return '';
 
   try {
-    const { root, meta, config } = found;
-    const progress = readJsonSafe(join(stateDirOf(root), 'progress.json'));
-    const lastGate = readJsonSafe(join(stateDirOf(root), 'gate', 'last-gate.json'));
+    // found.stateDir is the state folder root discovery already resolved, so no second look at the
+    // adoption pointer file is needed here.
+    const { meta, config, stateDir } = found;
+    const progress = readJsonSafe(join(stateDir, 'progress.json'));
+    const lastGate = readJsonSafe(join(stateDir, 'gate', 'last-gate.json'));
     return renderStatusLine({ meta, progress, config, lastGate, ascii: !!(options && options.ascii) });
   } catch {
     return '';
@@ -407,8 +414,8 @@ export function buildSubagentLines(event) {
     if (!found) continue;
 
     try {
-      const progress = readJsonSafe(join(stateDirOf(found.root), 'progress.json'));
-      const lastGate = readJsonSafe(join(stateDirOf(found.root), 'gate', 'last-gate.json'));
+      const progress = readJsonSafe(join(found.stateDir, 'progress.json'));
+      const lastGate = readJsonSafe(join(found.stateDir, 'gate', 'last-gate.json'));
       const chapter = deriveActiveChapter(progress);
       const { gateToken } = deriveGateInfo(lastGate);
 

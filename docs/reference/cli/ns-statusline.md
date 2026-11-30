@@ -22,7 +22,11 @@ directory: the platform's statusLine and subagentStatusLine features pipe a JSON
 every invocation, and this CLI reads the project directory out of that event
 (`workspace.current_dir` or `cwd`), never from `process.cwd()`. It reads at most four small files
 (`_nonfiction-studio/meta.json`, `_nonfiction-studio/config.json`, `_nonfiction-studio/progress.json`,
-`_nonfiction-studio/gate/last-gate.json`) and spawns no subprocess. Not being inside a book project is a
+`_nonfiction-studio/gate/last-gate.json`) and spawns no subprocess. An adopted book (ADR-0016) has
+one more read on top of that: root discovery reads its `nonfiction-studio.json` pointer file twice
+(once to probe for adoption, once to parse it), and the status line reuses the state folder that
+discovery resolved instead of reading the pointer again. A standard-layout book with a pointer
+file reads it once; a book with no pointer file reads none. Not being inside a book project is a
 normal state, not an error: outside a book project, or on any malformed `_nonfiction-studio/` file, the
 command prints nothing and exits 0. It never prints a stack trace or an error string.
 
@@ -78,8 +82,8 @@ Every other field is ignored.
 | Words vs. target | `_nonfiction-studio/progress.json` `totals.word_count`; target from `_nonfiction-studio/config.json` `targets.word_count` | word_count unreadable |
 | Final chapters | `_nonfiction-studio/progress.json` `totals.chapters_final` and `totals.chapters_total`, drawn as `final <bar> <chapters_final>/<chapters_total>` | either field is not an integer, `chapters_final` is below 0, or `chapters_total` is not above 0 |
 | Open claims | `_nonfiction-studio/progress.json` `totals.open_claim_count` | value unreadable |
-| Drift band | `_nonfiction-studio/gate/last-gate.json` `checks[]` entry where `check` is `stylometry`, its `verdict` | no last-gate.json, or no stylometry entry in it |
-| Gate token | `_nonfiction-studio/gate/last-gate.json` top-level `verdict`, upper-cased | no last-gate.json |
+| Drift band | `_nonfiction-studio/gate/last-gate.json` `checks[]` entry where `check` is `stylometry`, its `verdict` | no last-gate.json, or no stylometry entry in it (independent of the Gate token) |
+| Gate token | `_nonfiction-studio/gate/last-gate.json` top-level `verdict`, upper-cased | no last-gate.json, or its top-level `verdict` is not a non-empty string (independent of the Drift band) |
 
 Outside a book project, or when any of these files is missing or fails to parse, the affected
 segment (or, outside a book project, the whole line) is silently omitted. Exit code is always 0.
@@ -87,8 +91,8 @@ segment (or, outside a book project, the whole line) is silently omitted. Exit c
 The final-chapters segment is the only visual the status line draws. It sits directly after the
 words segment. Its bar has one cell per chapter when `chapters_total` is 10 or fewer, and 10 cells
 above that, with the filled cells rounded down. It reads only `progress.json`, which the status
-line already loads, so it adds no file read. A malformed totals field omits this one segment and
-no other. Gate history and the drift trend are deliberately not drawn here; see
+line already loads, so this feature adds zero file reads. A malformed totals field omits this one
+segment and no other. Gate history and the drift trend are deliberately not drawn here; see
 [ADR-0023 (terminal micro-visuals)](../../adr/ADR-0023-terminal-micro-visuals.md).
 
 Example, a book mid-chapter with a recent warn-mode gate run, drawn with `--ascii` (here two of

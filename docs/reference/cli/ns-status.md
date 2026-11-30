@@ -109,7 +109,7 @@ proves the legacy prose-detail fallback described under JSON below):
 ```
 | # | Title | Status | Words | Drift | Threshold | Open Claims | Gate | Trend | History |
 |---|---|---|---|---|---|---|---|---|---|
-| 01 | Listening Before Speaking | drafted | 528 | 10.86 | - | 0 | pass | # | + |
+| 01 | Listening Before Speaking | drafted | 528 | 10.86 | - | 0 | pass | `#` | `+` |
 | 02 | Finding Your Network | drafted | 527 | - | - | 0 | - | - | - |
 | **Totals** | | | **1055** | | | **0** | **0 of 6 final** | | |
 
@@ -124,7 +124,10 @@ not only the newest one. The gate keeps the last 10 reports per chapter slug, so
 most 10 glyphs. Both cells draw one glyph per report, oldest first. Reports are the dot-form
 `<slug>.<timestamp>.json` files; whole-book `all.<timestamp>.json` reports are excluded. Order is
 plain string comparison of the compact timestamp, the same rule used to pick the newest report. A
-chapter with no report on record shows `-` in both cells.
+chapter with no report on record shows a bare `-` in both cells. Every other Trend and History
+cell is wrapped in single backticks, in Unicode and in ASCII mode, so it renders as inline code:
+the ASCII glyphs include `*` and `~`, which GitHub Markdown would otherwise read as emphasis or
+strikethrough. No glyph is a backtick or a pipe.
 
 **History** shows each report's verdict. A report that cannot be read, or whose verdict is not
 `pass`, `warn`, `block`, or `skip`, shows `?`.
@@ -178,6 +181,14 @@ brackets. For a book whose chapter titles are ASCII, `--ascii` output contains n
 0x7F. A chapter title that is not ASCII is printed as written.
 
 The glyphs are presentation only. They appear in the Markdown board and never in the JSON.
+
+### Cell escaping
+
+A chapter title, number, status, or gate value is user-supplied text, so the Markdown board makes
+each one safe inside a table cell: every `|` is written as `\|`, and every CR or LF is replaced
+by one space. A title such as `Part A | Part B` therefore stays in one cell, and a row always has
+the header's cell count. This applies to the Markdown board only; the JSON carries the values
+unchanged.
 
 ### JSON (`--json`)
 

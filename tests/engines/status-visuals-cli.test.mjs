@@ -86,7 +86,7 @@ test('--json --ascii is accepted and changes nothing, in either flag order', () 
 const ASCII_BOARD = [
   '| # | Title | Status | Words | Drift | Threshold | Open Claims | Gate | Trend | History |',
   '|---|---|---|---|---|---|---|---|---|---|',
-  '| 01 | Opening Moves | drafted | 640 | - | - | 2 | skip | :=##?? | ++~X?o |',
+  '| 01 | Opening Moves | drafted | 640 | - | - | 2 | skip | `:=##??` | `++~X?o` |',
   '| 02 | Second Wind | outlined | 0 | - | - | 0 | - | - | - |',
   '| **Totals** | | | **640** | | | **2** | **0 of 5 final** (whole-book gate: warn) | | |',
   '',
@@ -110,7 +110,7 @@ test('default board uses Unicode glyphs written as the named code points', () =>
     const lines = result.stdout.split('\n');
     assert.equal(
       lines[2],
-      '| 01 | Opening Moves | drafted | 640 | - | - | 2 | skip | \u2583\u2585\u2588\u2588\u00B7\u00B7 | \u25CF\u25CF\u25C6\u2716?\u25CB |',
+      '| 01 | Opening Moves | drafted | 640 | - | - | 2 | skip | `\u2583\u2585\u2588\u2588\u00B7\u00B7` | `\u25CF\u25CF\u25C6\u2716?\u25CB` |',
     );
     assert.equal(lines[7], 'Final: \u25B1\u25B1\u25B1\u25B1\u25B1 0 of 5');
   });
@@ -141,7 +141,7 @@ test('a chapter with no reports shows "-" in both new cells, on the sample book 
     assert.equal(lines[3], '| 02 | Finding Your Network | drafted | 527 | - | - | 0 | - | - | - |');
     // Chapter 01's single committed report is a legacy prose-only pass: one glyph each, and the
     // lone statistic is the row maximum, so its trend level is the top one.
-    assert.equal(lines[2], '| 01 | Listening Before Speaking | drafted | 528 | 10.86 | - | 0 | pass | # | + |');
+    assert.equal(lines[2], '| 01 | Listening Before Speaking | drafted | 528 | 10.86 | - | 0 | pass | `#` | `+` |');
     assert.equal(lines[7], 'Final: [------] 0 of 6');
   });
 });
@@ -180,7 +180,7 @@ test('the history reads every report on disk: a report newer than the rest becom
       'utf8',
     );
     const lines = run(dir, ['--ascii']).stdout.split('\n');
-    assert.ok(lines[2].endsWith('| ++~X?o+ |'), 'got: ' + lines[2]);
+    assert.ok(lines[2].endsWith('| `++~X?o+` |'), 'got: ' + lines[2]);
   });
 });
 

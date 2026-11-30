@@ -39,6 +39,20 @@ This file is written from the commit history of the branch it ships from, not fr
   The README's voice-check row now says the 2,200-word advice floor applies to a book-scale
   baseline, and that a chapter-scale baseline scores each chapter on its own.
 
+- **`ns-status` Markdown board: glyphs and titles can no longer break the table.** The Trend and
+  History cells are written as inline code in both Unicode and ASCII modes, so the ASCII glyphs
+  `*` and `~` cannot render as emphasis or strikethrough. A `|` in a chapter title (or number,
+  status, or gate value) is escaped as `\|`, and a CR or LF becomes a space, so a row always has
+  the header's cell count. The title pipe bug predates the visuals; `--json` is unchanged.
+- **`ns-statusline`: one malformed gate field no longer hides the other.** A non-string top-level
+  `verdict` in `last-gate.json` used to suppress a valid stylometry `drift:` segment as well. The
+  gate token and the drift band are now derived independently. The status line also reuses the
+  state folder that root discovery resolved, so an adopted book's pointer file is read twice
+  rather than four times; ADR-0023 states the read count precisely.
+- **Final bar overflow.** The filled count is computed as `floor((done / total) * width)`, so a
+  huge count (2e307 of 1e308) no longer overflows to a full bar. Both tools now accept the same
+  counts: finite integers, `done` at least 0, `total` above 0.
+
 ## [0.2.4] - 2026-11-30
 
 ### Added

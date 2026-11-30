@@ -8,7 +8,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, cpSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, cpSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -164,7 +164,7 @@ test('renderBoardMarkdown (ascii): Trend and History are the last two columns, i
   const lines = engine.renderBoardMarkdown(board, { ascii: true, histories }).split('\n');
   assert.equal(lines[0], '| # | Title | Status | Words | Drift | Threshold | Open Claims | Gate | Trend | History |');
   assert.equal(lines[1], '|---|---|---|---|---|---|---|---|---|---|');
-  assert.equal(lines[2], '| 01 | Opening Moves | drafted | 640 | - | - | 2 | skip | :=##?? | ++~X?o |');
+  assert.equal(lines[2], '| 01 | Opening Moves | drafted | 640 | - | - | 2 | skip | `:=##??` | `++~X?o` |');
   assert.equal(lines[3], '| 02 | Second Wind | outlined | 0 | - | - | 0 | - | - | - |');
   assert.equal(lines[4], '| **Totals** | | | **640** | | | **2** | **0 of 5 final** (whole-book gate: warn) | | |');
 });
@@ -179,7 +179,7 @@ test('renderBoardMarkdown (unicode, the default): glyphs are the named code poin
   const { board, histories } = fixtureBoardAndHistories();
   const md = engine.renderBoardMarkdown(board, { histories });
   const row = md.split('\n')[2];
-  assert.ok(row.endsWith('| \u2583\u2585\u2588\u2588\u00B7\u00B7 | \u25CF\u25CF\u25C6\u2716?\u25CB |'), 'got: ' + row);
+  assert.ok(row.endsWith('| `\u2583\u2585\u2588\u2588\u00B7\u00B7` | `\u25CF\u25CF\u25C6\u2716?\u25CB` |'), 'got: ' + row);
   assert.ok(md.endsWith('Final: \u25B1\u25B1\u25B1\u25B1\u25B1 0 of 5'), 'got:\n' + md);
 });
 
@@ -228,4 +228,113 @@ test('computeStatusBoard: the board object carries no history, trend, or glyph f
       'threshold', 'title', 'unmarked', 'wordCount',
     ]);
   }
+});
+
+// ---- review findings: Markdown-safe cells, pipe escaping, bar overflow, history guards ----------
+
+test('glyph tables: no glyph is a backtick or a pipe (the cell wrapper and the column separator)', () => {
+  for (const ascii of [false, true]) {
+    const all = [];
+    for (const verdict of ['pass', 'warn', 'block', 'skip', 'mystery', null]) all.push(glyphs.historyGlyph(verdict, ascii));
+    const points = [];
+    for (let i = 0; i < 8; i += 1) points.push({ statistic: i / 8 + 0.01, threshold: 1 });
+    points.push({ statistic: null, threshold: null });
+    for (const point of points) all.push(glyphs.trendGlyphs([point], ascii));
+    all.push(glyphs.progressBar(1, 2, 20, ascii));
+    for (const glyph of all) {
+      assert.ok(!glyph.includes('`'), 'glyph output contains a backtick: ' + glyph);
+      assert.ok(!glyph.includes('|'), 'glyph output contains a pipe: ' + glyph);
+    }
+  }
+});
+
+test('renderBoardMarkdown: Trend and History cells are inline code in both modes; the sentinel stays bare', () => {
+  const { board, histories } = fixtureBoardAndHistories();
+  for (const ascii of [true, false]) {
+    const lines = engine.renderBoardMarkdown(board, { ascii, histories }).split('\n');
+    const cells = lines[2].split(' | ');
+    const trend = cells[cells.length - 2];
+    const history = cells[cells.length - 1].replace(/ \|$/, '');
+    assert.ok(/^`[^`]+`$/.test(trend), 'Trend cell must be inline code; got: ' + trend);
+    assert.ok(/^`[^`]+`$/.test(history), 'History cell must be inline code; got: ' + history);
+    assert.ok(lines[3].endsWith('| - | - |'), 'the no-report sentinel stays a bare "-"; got: ' + lines[3]);
+  }
+});
+
+test('renderBoardMarkdown: ASCII glyphs that are Markdown emphasis characters cannot render as formatting', () => {
+  // A Trend of level 6 is "*" and a verdict run of "~~" would be strikethrough.
+  const { board } = fixtureBoardAndHistories();
+  const histories = new Map([['01-opening-moves', [
+    { verdict: 'warn', statistic: 6.5, threshold: 8 },
+    { verdict: 'warn', statistic: 6.5, threshold: 8 },
+  ]]]);
+  const row = engine.renderBoardMarkdown(board, { ascii: true, histories }).split('\n')[2];
+  assert.ok(row.includes('| `**` | `~~` |'), 'got: ' + row);
+});
+
+function unescapedPipes(line) {
+  return (line.match(/(?<!\\)\|/g) || []).length;
+}
+
+test('renderBoardMarkdown: a pipe in a title is escaped and the row keeps the header\'s cell count', () => {
+  const { board, histories } = fixtureBoardAndHistories();
+  const b = { ...board, chapters: board.chapters.map((c, i) => (i === 0 ? { ...c, title: 'Part A | Part B' } : c)) };
+  const lines = engine.renderBoardMarkdown(b, { ascii: true, histories }).split('\n');
+  assert.ok(lines[2].includes('| Part A \\| Part B |'), 'got: ' + lines[2]);
+  assert.equal(unescapedPipes(lines[2]), unescapedPipes(lines[0]));
+});
+
+test('renderBoardMarkdown: a CR or LF in a title becomes a single space and the table stays one row per chapter', () => {
+  const { board, histories } = fixtureBoardAndHistories();
+  const b = { ...board, chapters: board.chapters.map((c, i) => (i === 0 ? { ...c, title: 'Line one\r\nLine two\nthree' } : c)) };
+  const md = engine.renderBoardMarkdown(b, { ascii: true, histories });
+  const lines = md.split('\n');
+  assert.ok(lines[2].includes('| Line one Line two three |'), 'got: ' + lines[2]);
+  assert.equal(unescapedPipes(lines[2]), unescapedPipes(lines[0]));
+  assert.ok(!md.includes('\r'));
+});
+
+test('renderBoardMarkdown: a pipe or newline in the status, number, or gate cell is neutralized too', () => {
+  const { board, histories } = fixtureBoardAndHistories();
+  const b = {
+    ...board,
+    chapters: board.chapters.map((c, i) => (i === 0 ? { ...c, number: '0|1', status: 'dra|fted\n', gate: 'sk|ip' } : c)),
+  };
+  const lines = engine.renderBoardMarkdown(b, { ascii: true, histories }).split('\n');
+  assert.equal(unescapedPipes(lines[2]), unescapedPipes(lines[0]), 'got: ' + lines[2]);
+  assert.ok(lines[2].startsWith('| 0\\|1 | Opening Moves | dra\\|fted  | 640 |'), 'got: ' + lines[2]);
+});
+
+test('progressBar: a huge done and total do not overflow the multiplication (2e307 of 1e308 is not full)', () => {
+  const bar = glyphs.progressBar(2e307, 1e308, 20, true);
+  assert.equal(bar, '[###-----------------]', '2e307 / 1e308 is 0.19999999999999998 in doubles, so 3 cells fill');
+  assert.equal(glyphs.progressBar(1e308, 1e308, 20, true), '[####################]');
+  assert.equal(glyphs.progressBar(10, 30, 20, true), '[######--------------]', 'a normal case is unchanged');
+});
+
+test('renderBoardMarkdown: the Final line needs finite integer counts, done >= 0 and total > 0', () => {
+  const { board, histories } = fixtureBoardAndHistories();
+  const bad = [[0, 2.5], [-1, 5], [Infinity, 5], [1.5, 5], [NaN, 5], [0, Infinity], [0, -3]];
+  for (const [done, total] of bad) {
+    const b = { ...board, totals: { ...board.totals, chaptersFinal: done, chaptersTotal: total } };
+    const md = engine.renderBoardMarkdown(b, { ascii: true, histories });
+    assert.ok(!md.includes('Final:'), 'done ' + done + ' total ' + total + ' must not draw a bar; got:\n' + md);
+  }
+  const huge = { ...board, totals: { ...board.totals, chaptersFinal: 2e307, chaptersTotal: 1e308 } };
+  assert.ok(engine.renderBoardMarkdown(huge, { ascii: true, histories }).includes('Final: [###-----------------]'));
+});
+
+test('computeGateHistories: all.* reports never appear and a slug that prefixes another never steals its reports', () => {
+  const root = cloneFixture();
+  const gate = join(root, '_nonfiction-studio', 'gate');
+  const write = (name, verdict) => writeFileSync(join(gate, name), JSON.stringify({ verdict }), 'utf8');
+  write('ch01.20260810T090000Z.json', 'pass');
+  write('ch01.20260811T090000Z.json', 'warn');
+  write('ch01.x.20260812T090000Z.json', 'block');
+  write('all.20260813T090000Z.json', 'block');
+  write('all.20260814T090000Z.json', 'skip');
+  const histories = engine.computeGateHistories(root, [{ slug: 'ch01' }, { slug: 'ch01.x' }, { slug: 'all' }]);
+  assert.deepEqual(histories.get('ch01').map((e) => e.verdict), ['pass', 'warn'], 'ch01 must not take ch01.x reports');
+  assert.deepEqual(histories.get('ch01.x').map((e) => e.verdict), ['block'], 'ch01.x must keep its own report');
+  assert.equal(histories.has('all'), false, 'a chapter slugged "all" never gets whole-book reports');
 });

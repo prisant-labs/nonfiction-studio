@@ -108,9 +108,24 @@ export function trendGlyphs(points, ascii = false) {
 }
 
 /**
+ * Whether `done` and `total` are counts a progress bar can draw: both finite integers, `done` at
+ * least 0, `total` above 0. Both callers (the Markdown board's Final line and the status line's
+ * final segment) gate on this one predicate, so they accept and reject the same inputs.
+ *
+ * @param {unknown} done
+ * @param {unknown} total
+ * @returns {boolean}
+ */
+export function isBarCount(done, total) {
+  return Number.isInteger(done) && done >= 0 && Number.isInteger(total) && total > 0;
+}
+
+/**
  * A progress bar. When `total` is at most `maxWidth`, the bar has one cell per unit of `total`.
- * Otherwise it has `maxWidth` cells and floor(done * maxWidth / total) of them are filled. A
- * `done` below 0 or above the bar's width is clamped. The ASCII form is wrapped in brackets.
+ * Otherwise it has `maxWidth` cells and floor((done / total) * maxWidth) of them are filled. The
+ * division comes first so a huge `done` and `total` (for example 2e307 of 1e308) cannot overflow
+ * the product to Infinity and draw a full bar. A `done` below 0 or above the bar's width is
+ * clamped. The ASCII form is wrapped in brackets. Callers check isBarCount first.
  *
  * @param {number} done
  * @param {number} total - above zero
@@ -121,7 +136,7 @@ export function trendGlyphs(points, ascii = false) {
 export function progressBar(done, total, maxWidth, ascii = false) {
   const bar = tableFor(ascii).bar;
   const width = total <= maxWidth ? Math.floor(total) : maxWidth;
-  const rawFilled = total <= maxWidth ? Math.floor(done) : Math.floor((done * maxWidth) / total);
+  const rawFilled = total <= maxWidth ? Math.floor(done) : Math.floor((done / total) * maxWidth);
   const filled = Math.max(0, Math.min(width, rawFilled));
   return bar.open + bar.filled.repeat(filled) + bar.empty.repeat(width - filled) + bar.close;
 }

@@ -55,7 +55,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { stateDirOf } from './bible.mjs';
-import { historyGlyph, trendGlyphs, progressBar } from './glyphs.mjs';
+import { historyGlyph, trendGlyphs, progressBar, isBarCount } from './glyphs.mjs';
 
 /**
  * Parses a _nonfiction-studio/gate/ filename against the two significant patterns documented in
@@ -446,6 +446,18 @@ export function computeGateHistories(root, chapters) {
 }
 
 /**
+ * Makes one user-supplied value safe inside a Markdown table cell: each pipe becomes an escaped
+ * pipe so it cannot start a new column, and each CR, LF, or CRLF run becomes a single space so it
+ * cannot end the row. Applied by renderBoardMarkdown only; the JSON output never passes through it.
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
+function cell(value) {
+  return String(value).replace(/\r\n|\r|\n/g, ' ').replace(/\|/g, '\\|');
+}
+
+/**
  * Renders a computeStatusBoard() result as a Markdown table (columns: #, Title, Status, Words,
  * Drift, Threshold, Open Claims, Gate, Trend, History - the first eight are the same column set
  * skills/nfs-status-dashboard/SKILL.md's JSON-driven render also uses) plus the chapters-remaining-to-final count when progress.json's
@@ -487,18 +499,21 @@ export function renderBoardMarkdown(board, options = {}) {
     const claims = row.unmarked && row.openClaimCount === 0 ? 'unmarked' : String(row.openClaimCount);
     const history = histories && row.slug !== null ? histories.get(row.slug) : null;
     const hasHistory = Array.isArray(history) && history.length > 0;
-    const trend = hasHistory ? trendGlyphs(history, ascii) : '-';
-    const verdicts = hasHistory ? history.map((entry) => historyGlyph(entry.verdict, ascii)).join('') : '-';
+    // A glyph run is inline code in both modes: the ASCII ramp and verdict glyphs include "*" and
+    // "~", which GitHub Markdown would otherwise read as emphasis or strikethrough. No glyph is a
+    // backtick or a pipe. The no-report sentinel stays a bare "-".
+    const trend = hasHistory ? '`' + trendGlyphs(history, ascii) + '`' : '-';
+    const verdicts = hasHistory ? '`' + history.map((entry) => historyGlyph(entry.verdict, ascii)).join('') + '`' : '-';
     lines.push(
-      '| ' + numCell + ' | ' + row.title + ' | ' + (row.status || '-') + ' | ' + row.wordCount +
-      ' | ' + drift + ' | ' + threshold + ' | ' + claims + ' | ' + gate + ' | ' + trend + ' | ' + verdicts + ' |'
+      '| ' + cell(numCell) + ' | ' + cell(row.title) + ' | ' + cell(row.status || '-') + ' | ' + row.wordCount +
+      ' | ' + drift + ' | ' + threshold + ' | ' + claims + ' | ' + cell(gate) + ' | ' + trend + ' | ' + verdicts + ' |'
     );
   }
 
   const chaptersFinalCell = board.totals.chaptersTotal !== null
     ? board.totals.chaptersFinal + ' of ' + board.totals.chaptersTotal + ' final'
     : board.totals.chaptersFinal + ' final';
-  const wholeBookAnnotation = board.wholeBookGate ? ' (whole-book gate: ' + board.wholeBookGate + ')' : '';
+  const wholeBookAnnotation = board.wholeBookGate ? ' (whole-book gate: ' + cell(board.wholeBookGate) + ')' : '';
   lines.push(
     '| **Totals** | | | **' + board.totals.wordCount + '** | | | **' + board.totals.openClaimCount +
     '** | **' + chaptersFinalCell + '**' + wholeBookAnnotation + ' | | |'
@@ -511,9 +526,10 @@ export function renderBoardMarkdown(board, options = {}) {
   }
 
   const total = board.totals.chaptersTotal;
-  if (typeof total === 'number' && total > 0) {
-    lines.push('Final: ' + progressBar(board.totals.chaptersFinal, total, FINAL_BAR_MAX_WIDTH, ascii) +
-      ' ' + board.totals.chaptersFinal + ' of ' + total);
+  const finalCount = board.totals.chaptersFinal;
+  if (isBarCount(finalCount, total)) {
+    lines.push('Final: ' + progressBar(finalCount, total, FINAL_BAR_MAX_WIDTH, ascii) +
+      ' ' + finalCount + ' of ' + total);
   }
 
   return lines.join('\n');

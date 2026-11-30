@@ -15,7 +15,11 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 
-import { renderStatusLine } from '../../hooks/lib/statusline-engine.mjs';
+import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+
+import { renderStatusLine, deriveGateInfo, buildSubagentLines, buildMainStatusLine } from '../../hooks/lib/statusline-engine.mjs';
+import { adoptFixture } from '../lib/adopted-books.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..', '..');
@@ -204,5 +208,80 @@ test('two runs over unchanged state are byte-identical', () => {
   withClone((dir) => {
     assert.equal(statusline(dir, ['--ascii']).stdout, statusline(dir, ['--ascii']).stdout);
     assert.equal(statusline(dir, []).stdout, statusline(dir, []).stdout);
+  });
+});
+
+// ---- review findings: per-segment gate degradation, and the read count -----------------------
+
+test('degradation: a non-string top-level verdict drops only the gate segment, not a valid drift band', () => {
+  const lastGate = { verdict: 17, checks: [{ check: 'stylometry', verdict: 'pass' }] };
+  assert.deepEqual(deriveGateInfo(lastGate), { gateToken: null, driftBand: 'pass' });
+  const line = renderStatusLine({ meta: { book_title: 'T' }, progress: null, config: null, lastGate });
+  assert.equal(line, 'T | drift:pass');
+  assert.ok(!line.includes('gate:'));
+});
+
+test('degradation: a valid verdict with no stylometry entry still gives the gate segment alone', () => {
+  assert.deepEqual(deriveGateInfo({ verdict: 'block', checks: [] }), { gateToken: 'BLOCK', driftBand: null });
+  assert.deepEqual(deriveGateInfo({ verdict: '', checks: [{ check: 'stylometry', verdict: 'warn' }] }), { gateToken: null, driftBand: 'warn' });
+  assert.deepEqual(deriveGateInfo(null), { gateToken: null, driftBand: null });
+});
+
+test('degradation: the subagent row for a non-string verdict carries no gate token and still renders', () => {
+  withClone((dir) => {
+    const p = join(dir, '_nonfiction-studio', 'gate', 'last-gate.json');
+    writeFileSync(p, JSON.stringify({ verdict: 17, checks: [{ check: 'stylometry', verdict: 'pass' }] }), 'utf8');
+    const event = { columns: 80, tasks: [{ id: 't1', type: 'nonfiction-studio:drafting-partner', cwd: dir }] };
+    const lines = buildSubagentLines(event);
+    assert.equal(lines.length, 1);
+    assert.ok(!JSON.parse(lines[0]).content.includes('gate:'), lines[0]);
+  });
+});
+
+function countPointerReads(fn) {
+  const original = fs.readFileSync;
+  let reads = 0;
+  fs.readFileSync = function patched(path, ...rest) {
+    if (typeof path === 'string' && path.endsWith('nonfiction-studio.json')) reads += 1;
+    return original.call(this, path, ...rest);
+  };
+  syncBuiltinESMExports();
+  try {
+    fn();
+  } finally {
+    fs.readFileSync = original;
+    syncBuiltinESMExports();
+  }
+  return reads;
+}
+
+test('reads: the status line computes the state directory once; an adopted book reads its pointer only during root discovery', () => {
+  const root = adoptFixture('statusline-reads');
+  try {
+    let line = '';
+    const reads = countPointerReads(() => { line = buildMainStatusLine({ cwd: root }); });
+    assert.ok(line.length > 0, 'precondition: the adopted book renders a line');
+    // Root discovery reads the pointer twice (the adoption probe, then the full pointer parse).
+    // The status line itself adds none: it reuses the state directory discovery already resolved.
+    assert.equal(reads, 2, 'pointer reads');
+  } finally {
+    rmSync(dirname(root), { recursive: true, force: true });
+  }
+});
+
+test('reads: a book with no pointer file reads no pointer', () => {
+  withClone((dir) => {
+    const reads = countPointerReads(() => { buildMainStatusLine({ cwd: dir }); });
+    assert.equal(reads, 0);
+  });
+});
+
+test('reads: a standard-layout book that has a pointer file reads it once, during root discovery', () => {
+  withClone((dir) => {
+    writeFileSync(join(dir, 'nonfiction-studio.json'), JSON.stringify({ state_dir: '_nonfiction-studio' }), 'utf8');
+    let line = '';
+    const reads = countPointerReads(() => { line = buildMainStatusLine({ cwd: dir }); });
+    assert.ok(line.length > 0, 'precondition: the book renders a line');
+    assert.equal(reads, 1);
   });
 });

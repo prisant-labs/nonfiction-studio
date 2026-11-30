@@ -35,17 +35,21 @@ The glyph tables are in the CLI pages, each Unicode glyph named by its code poin
 
 **History.** One glyph per gate report on disk for the chapter, oldest first, from the report's verdict. Reports are the dot-form `<slug>.<timestamp>.json` files; whole-book `all.<timestamp>.json` reports are excluded. Order is plain string comparison of the timestamp, the rule `selectNewestGateFilenames` already uses. A report that cannot be read, or whose verdict is not one of the four, shows `?`.
 
+The Markdown board writes every non-empty Trend and History cell as inline code, in Unicode and in ASCII mode. Some ASCII glyphs (`*`, `~`) are Markdown emphasis characters, and a run such as `~~` would render as strikethrough. The no-report sentinel stays a bare `-`. No glyph is a backtick or a pipe, and a test asserts it. The renderer also escapes a `|` in a title, number, status, or gate value as `\|` and turns a CR or LF into a space, so a user-supplied value cannot add a column or end a row.
+
 **Trend.** One glyph per report, oldest first, on an eight-level ramp. A report with a threshold is scaled against that threshold. A report without one, which includes every report written before the structured `drift` field existed, is scaled against the largest statistic in the chapter's row, or against nothing when that is 0. The ratio is clamped to 0 through 1, and the level is the ratio times 8, rounded down and capped at 7. A report with no statistic shows a placeholder glyph. No ASCII level is `-`, because a chapter with one report has a one-glyph Trend cell, and a `-` there would read like the board's `-` for a chapter with no report at all. The statistic is the one `ns-status` already shows in the Drift column, so a legacy report's prose is read the same way.
 
 A threshold of 0 or less is treated as no threshold, because dividing by it has no meaning. The gate does not write one, so this guard covers only a hand-edited report.
 
-**Final bar.** The board draws `Final: <bar> <final> of <total>` when the totals carry a chapter total above 0. The bar has one cell per chapter up to 20 chapters, and 20 cells above that, with the filled cells rounded down. The status line draws the same bar with a width of 10.
+**Final bar.** The board draws `Final: <bar> <final> of <total>` when the totals carry a chapter total above 0. The bar has one cell per chapter up to 20 chapters, and 20 cells above that, with the filled cells rounded down. The filled count is floor((done / total) * width): the division comes first, so a huge count (2e307 of 1e308) cannot overflow the product to Infinity and draw a full bar. Both tools draw a bar only when `hooks/lib/glyphs.mjs`'s `isBarCount` accepts the counts: finite integers, the final count at least 0, the total above 0. The status line draws the same bar with a width of 10.
 
 ### 4. The status line gets only the final-chapters bar
 
 ADR-0008 fixes the status line's cost: at most four small file reads, no directory walk, and no subprocess, on every assistant message. Gate history needs a directory listing and a read of up to ten files per chapter. That breaks the invariant, so the status line draws no history and no trend.
 
 The final-chapters bar needs only `progress.json`, which the status line already reads. It adds one segment, `final <bar> <final>/<total>`, directly after the words segment. It appears only when both totals fields are integers, with the final count at least 0 and the total above 0. A malformed totals field omits this one segment and nothing else, and the status line still never throws and always exits 0.
+
+This feature adds zero file reads. One clarification of ADR-0008's count, which this record does not change: ADR-0008 counts four small files, but root discovery also reads an adopted book's `nonfiction-studio.json` pointer file, so an adopted book's status line already took more than four reads before this record. Root discovery reads that pointer twice (once to probe for adoption, once to parse it). The status line formerly read it two more times, because it asked for the state folder twice after discovery had resolved it. It now reuses the state folder discovery returned, so an adopted book's status line reads the pointer exactly twice. A standard-layout book with a pointer file reads it once, and a book with no pointer file reads none.
 
 ### 5. No words-against-target bar
 
