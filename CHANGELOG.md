@@ -35,6 +35,18 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ### Fixed
 
+- **A `--plugin-dir` session now runs its own copy's CLIs, not an installed copy's.** The shared
+  plugin-root resolver in the nine CLI-backed skills never looked at the running plugin, so on a
+  machine with an installed copy, `claude --plugin-dir <checkout>` ran the installed copy's `bin/`
+  CLIs. The resolver line now ends with a double-quoted argument that Claude Code fills with the
+  running plugin's root when the skill loads. The resolver tries that root first, but only when
+  it is an absolute path carrying `bin/ns-stylometry`. An empty or unreplaced argument falls
+  through to the existing chain, which is unchanged. The value is passed as an argument rather
+  than written into the JS source, so a Windows backslash path cannot turn into a JS escape.
+  `check-plugin-root` allows exactly that one argument per skill and still fails every other use
+  of the variable. Each of the nine skills moves one PATCH version. See ADR-0024 (running plugin
+  root first).
+
 - **The README no longer says a chapter needs a passing gate to reach `final`.** The promotion
   check requires only the author attestation; the gate informs that decision but does not grant it.
   The README's voice-check row now says the 2,200-word advice floor applies to a book-scale
