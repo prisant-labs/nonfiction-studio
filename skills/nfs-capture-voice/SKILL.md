@@ -7,8 +7,8 @@ when_to_use: "Use when the author says 'capture my voice', 'set my writing style
 chain:
   - voice-capture
 metadata:
-  version: "0.2.1"
-  updated: 2026-10-16
+  version: "0.2.2"
+  updated: 2026-11-30
 ---
 
 This skill is the voice-capture front door. It orients the author to the profile's purpose, collects writing samples, assesses their word count against the calibration floor, discloses the calibration cost before delegating, delegates all computation and file writes to the `voice-capture` agent, confirms the output files via Read checks, relays the agent's regime disclosure, and previews selected baseline marker values in plain language. The `voice-capture` agent performs all computation and all writes.
@@ -62,12 +62,36 @@ Ask the author to paste two to five writing samples in their own prose voice, ta
 
 After the author responds, branch immediately:
 
-**No samples submitted:** state that a bootstrapped baseline carries lower initial confidence than one derived from the author's own prose. Ask the author to confirm they want to proceed with the three-candidate bootstrap path. On confirmation, continue to Step 3 with the Path B signal; skip the word count assessment entirely.
+**No samples submitted:** state that a bootstrapped baseline carries lower initial confidence than one derived from the author's own prose. Ask the author to confirm they want to proceed with the three-candidate bootstrap path. On confirmation, continue to Step 2b with the Path B signal; skip the word count assessment entirely.
 
 **Samples submitted:** use the Bash tool to count the total words in the submitted text. Branch on the count:
 - **Under 2,200 words**: state the exact count returned by the tool. Explain, in one plain sentence, that the calibrated baseline needs at least 2,200 words of usable prose to measure natural same-voice variation. Request more samples before proceeding. Do not delegate to the agent. The author may paste additional text; re-count and re-assess on each addition.
-- **2,200 words or more, under roughly 3,000**: state the count and continue to Step 3, adding this note: "Confidence in the calibrated baseline improves with more sample text; consider re-running capture-voice after writing a few chapters to strengthen it further."
-- **Roughly 3,000 words or more**: state the count and continue to Step 3. The count alone is sufficient and no additional note is needed.
+- **2,200 words or more, under roughly 3,000**: state the count and continue to Step 2b, adding this note: "Confidence in the calibrated baseline improves with more sample text; consider re-running capture-voice after writing a few chapters to strengthen it further."
+- **Roughly 3,000 words or more**: state the count and continue to Step 2b. The count alone is sufficient and no additional note is needed.
+
+## Step 2b - Resolve the plugin root
+
+The voice-capture agent runs `bin/ns-stylometry`, and an agent cannot learn which copy of the
+plugin is running: Claude Code substitutes the running root into a skill body, never into an
+agent. So resolve it here and hand it over. Use the Bash tool to run the resolver:
+```
+node -e "(function(){ var fs=require('fs'),path=require('path'),os=require('os'); function rj(p){try{return JSON.parse(fs.readFileSync(p,'utf8'));}catch(e){return null;}} function has(p){try{return fs.existsSync(path.join(p,'bin','ns-stylometry'));}catch(e){return false;}} function ld(p){try{return fs.readdirSync(p,{withFileTypes:true}).filter(function(e){return e.isDirectory();}).map(function(e){return e.name;}).sort();}catch(e){return [];}} function cmp(a,b){var pa=String(a).split('.').map(function(n){return parseInt(n,10)||0;});var pb=String(b).split('.').map(function(n){return parseInt(n,10)||0;});for(var i=0;i<3;i++){var d=(pa[i]||0)-(pb[i]||0);if(d)return d;}return 0;} function norm(x){var s=path.resolve(x);return process.platform==='win32'?s.toLowerCase():s;} function inProj(pp){if(pp==null||pp==='')return true;var a=norm(pp);var c=norm(process.cwd());return c===a||c.indexOf(a+path.sep)===0;} var BS=String.fromCharCode(92),NL=String.fromCharCode(10),CR=String.fromCharCode(13); function fq(p){if((typeof p==='string')===false)return false; if(process.platform==='win32'){var q=p.split(BS).join('/'); return /^[A-Za-z]:[/]/.test(q)||/^[/][/][^/]+[/][^/]+/.test(q);} return p.charAt(0)==='/';} function isf(p){try{return fs.statSync(p).isFile();}catch(e){return false;}} function okr(p){if(fq(p)===false)return false; if(isf(path.join(p,'bin','ns-stylometry'))===false)return false; var m=rj(path.join(p,'.claude-plugin','plugin.json')); return m!==null&&typeof m==='object'&&m.name==='nonfiction-studio';} var ra=''; try{if(require('tty').isatty(0)){ra='';}else{ra=fs.readFileSync(0,'utf8');}}catch(e){ra='';} if(ra.slice(-1)===NL){ra=ra.slice(0,-1); if(ra.slice(-1)===CR){ra=ra.slice(0,-1);}} if(okr(ra)){console.log(ra);process.exit(0);} var cfg=process.env.CLAUDE_CONFIG_DIR||path.join(os.homedir(),'.claude'); var ip=rj(path.join(cfg,'plugins','installed_plugins.json')); if(ip!=null&&ip.plugins){ var best=null; var keys=Object.keys(ip.plugins).sort(); for(var i=0;i<keys.length;i++){ var key=keys[i]; if(key.indexOf('nonfiction-studio@')!==0)continue; var arr=Array.isArray(ip.plugins[key])?ip.plugins[key]:[]; for(var j=0;j<arr.length;j++){ var entry=arr[j]; var p=entry&&entry.installPath; if(p==null||has(p)===false)continue; var scope=(entry&&entry.scope)||''; if((scope==='project'||scope==='local')&&inProj(entry&&entry.projectPath)===false)continue; var v=(entry&&entry.version)||'0.0.0'; var better=best===null||cmp(v,best.v)>0||(cmp(v,best.v)===0&&best.scope!=='user'&&scope==='user'); if(better){best={root:p,v:v,scope:scope};} } } if(best!==null){console.log(best.root);process.exit(0);} } var st=rj(path.join(cfg,'settings.json')); if(st!=null&&st.extraKnownMarketplaces&&st.extraKnownMarketplaces['nonfiction-studio']){ var src=st.extraKnownMarketplaces['nonfiction-studio'].source; var sp=src&&src.path; if(sp&&has(sp)){console.log(sp);process.exit(0);} } var cacheRoot=path.join(cfg,'plugins','cache'); var bestC=null; var mps=ld(cacheRoot); for(var m=0;m<mps.length;m++){ var nsDir=path.join(cacheRoot,mps[m],'nonfiction-studio'); var vers=ld(nsDir); for(var k=0;k<vers.length;k++){ var root=path.join(nsDir,vers[k]); if(has(root)){ if(bestC===null||cmp(vers[k],bestC.v)>0){bestC={root:root,v:vers[k]};} } } } if(bestC!==null){console.log(bestC.root);process.exit(0);} for(var n=0;n<mps.length;n++){ if(mps[n].indexOf('nonfiction-studio')===0){ var lroot=path.join(cacheRoot,mps[n]); if(has(lroot)){console.log(lroot);process.exit(0);} } } if(has(process.cwd())){console.log(process.cwd());process.exit(0);} console.error(cfg); console.log('not-found'); })();" <<'NS_PLUGIN_ROOT'
+${CLAUDE_PLUGIN_ROOT}
+NS_PLUGIN_ROOT
+```
+
+The output is `<plugin-root>` on stdout, or the literal string `not-found`. The resolver is the
+same command every CLI-backed skill carries, and it checks the same tiers in the same order:
+the running plugin's own root first, then `installed_plugins.json`, a `settings.json`
+self-marketplace entry, a plugins-cache scan, and the current working directory.
+
+If the output is `not-found`, do not halt here: pass no plugin root in Step 3, and the agent's
+own resolution and its own halt-and-ask behavior apply. Otherwise carry the path forward as
+`<plugin-root>` for Step 3. Continue to Step 3.
+
+**Shared plugin-root convention.** This resolver is the same command as `skills/nfs-new-book/SKILL.md` Step 4 and every other CLI-backed skill; `tests/checks/plugin-root-resolver.test.mjs` guards byte-for-byte parity with `scripts/checks/plugin-root-stanza.txt` (ADR-0024, running plugin root first).
+
+---
 
 ## Step 3 - Load brief context and delegate to the voice-capture agent
 
@@ -81,6 +105,8 @@ Spawn the `voice-capture` agent via the `nfs-capture-voice -> voice-capture` cha
 - All submitted samples (pasted text or the paths if already on disk), or the Path B instruction if no samples were provided
 - The content of `context/brief.md` (or a note that it is absent)
 - The word count from Step 2, or the Path B signal
+- The line `plugin-root: <plugin-root>`, with the path Step 2b resolved, so the agent runs this
+  session's own copy of `bin/ns-stylometry`; omitted when Step 2b printed `not-found`
 - The eligible register-label groupings identified above, when they qualify (a name plus its member samples per group); omitted entirely, with no question asked, when they do not qualify
 
 The agent handles all computation and all file writes:

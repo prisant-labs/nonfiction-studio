@@ -30,15 +30,29 @@
 //               then falls through to the local self-marketplace (settings.json) and cache-scan
 //               tiers. A not-found result also prints the config directory it checked, on
 //               stderr, so a halting skill can report it without a second resolver call.
+//               ADR-0024 (running plugin root first) adds one tier AHEAD of all of that. The
+//               stanza is three lines - the node -e line, then the running plugin's own root
+//               (the value Claude Code substitutes into the skill body when the skill loads),
+//               then a closing delimiter - so the root reaches node on stdin through a QUOTED
+//               heredoc, which bash never expands. The resolver trims exactly one trailing LF
+//               (and a CR before it) and takes the value only when it is a fully qualified
+//               path, bin/ns-stylometry under it is a regular file, and
+//               .claude-plugin/plugin.json names nonfiction-studio. Without that tier,
+//               `claude --plugin-dir <checkout>` on a machine with an installed copy ran the
+//               installed copy's CLIs. The canonical stanza lives in one file,
+//               scripts/checks/plugin-root-stanza.txt, which this suite and
+//               scripts/checks/check-plugin-root.mjs both read. The shell-level tests at the
+//               end of this file run the full stanza through a real bash (Git Bash on win32,
+//               never WSL's bash.exe) from a script file, with the value substituted as text.
 // runner:       node --test "tests/checks/*.test.mjs" (picked up by scripts/test-engines.mjs's
 //               tests/checks/*.test.mjs glob - no registration needed elsewhere)
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, realpathSync, rmSync, readdirSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
@@ -56,22 +70,46 @@ const SKILLS = [
   'nfs-status-dashboard',
   'nfs-tour',
   'nfs-adopt',
+  // ADR-0024 (running plugin root first): nfs-capture-voice resolves the root itself and hands
+  // it to the voice-capture agent, which gets no substitution of its own.
+  'nfs-capture-voice',
 ];
+const SKILL_COUNT_LABEL = SKILLS.length + ' resolver-carrying skills';
+
+// The one canonical stanza (three lines, LF-joined, no trailing newline), shared with
+// scripts/checks/check-plugin-root.mjs. Null when the file is missing, so a missing file fails
+// the tests that need it rather than the whole module at load time.
+const STANZA_FILE = join(REPO_ROOT, 'scripts', 'checks', 'plugin-root-stanza.txt');
+function readCanonicalStanza() {
+  if (existsSync(STANZA_FILE) === false) return null;
+  return readFileSync(STANZA_FILE, 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '');
+}
+const CANONICAL = readCanonicalStanza();
+// The token Claude Code substitutes inline in a plugin skill's Markdown body.
+const ROOT_TOKEN = '${CLAUDE_PLUGIN_ROOT}';
 
 // Matches "## Step 4 - Resolve the plugin root" and nfs-new-book's "## Step 4 - Find the
 // plugin root" alike; step numbers legitimately differ between skills (not part of the parity
 // guard), only the resolver line itself must match.
 const HEADING_RE = /^## Step \S+ - (?:Resolve|Find) the plugin root\s*$/m;
-const FENCE_LINE_RE = /^node -e "(.*)"\s*$/m;
+// Group 1 is the JS source (it never contains a double quote - see the shell-safety tests);
+// group 2 is everything after the JS's closing quote on the same line.
+const FENCE_LINE_RE = /^node -e "([^"]*)"([^\r\n]*?)[ \t]*$/m;
 
 /**
  * Reads skills/<name>/SKILL.md, finds the plugin-root-resolution heading, and returns the
- * first `node -e "..."` fenced line after it (the JS source only, unescaped from its
- * surrounding node -e "..." shell wrapper), or null if the heading or the line is absent.
+ * first `node -e "..."` fenced line after it as { js, tail, block } - js is the JS source only,
+ * unescaped from its surrounding node -e "..." shell wrapper; tail is the text after the
+ * wrapper's closing quote; block is that line plus the two lines after it (the heredoc value
+ * line and delimiter of ADR-0024), LF-joined - or null if the heading or the line is absent.
  */
-function extractResolverLine(skillName) {
+function extractResolverParts(skillName) {
   const path = join(REPO_ROOT, 'skills', skillName, 'SKILL.md');
-  const text = readFileSync(path, 'utf8');
+  return extractResolverPartsFromText(readFileSync(path, 'utf8'));
+}
+
+function extractResolverPartsFromText(rawText) {
+  const text = rawText.replace(/\r\n/g, '\n');
   const headingMatch = HEADING_RE.exec(text);
   if (!headingMatch) return null;
   const after = text.slice(headingMatch.index);
@@ -81,14 +119,21 @@ function extractResolverLine(skillName) {
   const scoped = nextHeadingIdx === -1 ? after : after.slice(0, nextHeadingIdx + 1);
   const fenceMatch = FENCE_LINE_RE.exec(scoped);
   if (!fenceMatch) return null;
-  return fenceMatch[1];
+  const rest = scoped.slice(fenceMatch.index).split('\n');
+  return { js: fenceMatch[1], tail: fenceMatch[2], block: rest.slice(0, 3).join('\n') };
+}
+
+/** The resolver's JS source only (see extractResolverParts), or null. */
+function extractResolverLine(skillName) {
+  const parts = extractResolverParts(skillName);
+  return parts === null ? null : parts.js;
 }
 
 // ---------------------------------------------------------------------------
 // Parity guard
 // ---------------------------------------------------------------------------
 
-test('parity: every one of the 8 CLI-backed skills carries the resolver line', () => {
+test('parity: every one of the ' + SKILL_COUNT_LABEL + ' carries the resolver line', () => {
   const missing = [];
   for (const name of SKILLS) {
     if (extractResolverLine(name) === null) missing.push(name);
@@ -96,13 +141,47 @@ test('parity: every one of the 8 CLI-backed skills carries the resolver line', (
   assert.deepEqual(missing, [], 'skill(s) missing the "node -e" resolver line under a "Resolve/Find the plugin root" step: ' + missing.join(', '));
 });
 
-test('parity: the resolver line is byte-identical across all 8 CLI-backed skills', () => {
-  const lines = SKILLS.map((name) => ({ name, line: extractResolverLine(name) }));
-  const present = lines.filter((l) => l.line !== null);
-  assert.ok(present.length > 0, 'no skill carried a resolver line at all; run the parity presence test first');
-  const reference = present[0].line;
-  const mismatched = present.filter((l) => l.line !== reference).map((l) => l.name);
-  assert.deepEqual(mismatched, [], 'resolver line differs from ' + present[0].name + ' in: ' + mismatched.join(', '));
+test('parity: the canonical stanza file exists and is the three-line heredoc form', () => {
+  assert.ok(CANONICAL, 'scripts/checks/plugin-root-stanza.txt must exist');
+  const lines = CANONICAL.split('\n');
+  assert.equal(lines.length, 3, 'the stanza is exactly three lines');
+  assert.match(lines[0], /^node -e "[^"]*" <<'NS_PLUGIN_ROOT'$/, 'line 1 ends by opening a QUOTED heredoc');
+  assert.equal(lines[1], ROOT_TOKEN, 'line 2 is the substitution token alone');
+  assert.equal(lines[2], 'NS_PLUGIN_ROOT', 'line 3 closes the heredoc');
+});
+
+test('parity: the stanza in each of the ' + SKILL_COUNT_LABEL + ' is byte-identical to the canonical file', () => {
+  // The whole three-line block, so a skill that edits the JS, drops the heredoc, or alters the
+  // value line (ADR-0024) is caught.
+  assert.ok(CANONICAL, 'scripts/checks/plugin-root-stanza.txt must exist');
+  const mismatched = SKILLS.filter((name) => {
+    const parts = extractResolverParts(name);
+    return parts === null || parts.block !== CANONICAL;
+  });
+  assert.deepEqual(mismatched, [], 'resolver stanza differs from scripts/checks/plugin-root-stanza.txt in: ' + mismatched.join(', '));
+});
+
+// ADR-0024: an agent gets no substitution, so the voice-capture agent cannot learn the running
+// root on its own. nfs-capture-voice resolves it with the stanza above and passes it in the
+// dispatch brief; the agent runs the same JS with that root written on the heredoc's value line
+// (or that line left empty), so a given root is verified exactly like a substituted one and the
+// chain runs only when it fails.
+test('voice-capture agent: carries the canonical resolver JS in the heredoc form, with a placeholder value line', () => {
+  assert.ok(CANONICAL, 'scripts/checks/plugin-root-stanza.txt must exist');
+  const text = readFileSync(join(REPO_ROOT, 'agents', 'voice-capture.md'), 'utf8').replace(/\r\n/g, '\n');
+  const lines = text.split('\n');
+  const i = lines.findIndex((l) => l.trim().startsWith('node -e "(function(){'));
+  assert.notEqual(i, -1, 'agents/voice-capture.md must carry the resolver command');
+  assert.equal(lines[i].trim(), CANONICAL.split('\n')[0], 'the agent runs the canonical JS, heredoc included');
+  assert.equal(lines[i + 2].trim(), 'NS_PLUGIN_ROOT', 'the heredoc closes two lines later');
+  assert.equal(lines[i + 1].indexOf('CLAUDE_PLUGIN_ROOT'), -1, 'an agent file never carries the token');
+  assert.match(text, /plugin-root:/, 'the agent reads the plugin-root: line of its dispatch brief');
+});
+
+test('nfs-capture-voice: the dispatch brief passes the resolved plugin root to the agent', () => {
+  const text = readFileSync(join(REPO_ROOT, 'skills', 'nfs-capture-voice', 'SKILL.md'), 'utf8');
+  const step = text.slice(text.indexOf('## Step 3 - '));
+  assert.match(step.slice(0, step.indexOf('\n## ', 5)), /`plugin-root: <plugin-root>`/, 'Step 3 must hand the agent its plugin-root: line');
 });
 
 // The resolver line lives inside a `node -e "..."` bash double-quoted string in every SKILL.md,
@@ -159,7 +238,7 @@ function touchStylometry(root) {
  * only one silently leaks the real machine's home directory into the test on the other
  * platform). CLAUDE_CONFIG_DIR is deleted unless the case passes one explicitly.
  */
-function runResolver(js, { cwd, home, configDir } = {}) {
+function runResolver(js, { cwd, home, configDir, stdin, preload } = {}) {
   const env = { ...process.env };
   if (home !== undefined) {
     env.HOME = home;
@@ -172,10 +251,17 @@ function runResolver(js, { cwd, home, configDir } = {}) {
   } else {
     env.CLAUDE_CONFIG_DIR = configDir;
   }
-  const result = spawnSync(process.execPath, ['-e', js], {
+  // stdin, when given, is exactly what the heredoc of ADR-0024 feeds the resolver: the value
+  // line plus its newline. Without it, stdin is an empty, closed pipe.
+  // preload, when given, is a module path run before the JS (node -r), the seam the TTY test
+  // uses to make stdin look like a terminal.
+  const nodeArgs = preload === undefined ? ['-e', js] : ['-r', preload, '-e', js];
+  const result = spawnSync(process.execPath, nodeArgs, {
     cwd: cwd ?? home,
     env,
     encoding: 'utf8',
+    input: stdin ?? '',
+    timeout: 30000,
   });
   return {
     stdout: (result.stdout ?? '').trim(),
@@ -195,8 +281,9 @@ test.after(() => {
   }
 });
 
-// One resolver line, read once, reused by every execution test below.
-const RESOLVER_JS = extractResolverLine('nfs-tour');
+// One resolver JS source, read once from the canonical stanza (falling back to nfs-tour's copy
+// while the canonical file is absent), reused by every execution test below.
+const RESOLVER_JS = CANONICAL === null ? extractResolverLine('nfs-tour') : extractResolverPartsFromText('## Step 1 - Resolve the plugin root\n' + CANONICAL).js;
 
 test('fixture: marketplace install via installed_plugins.json (version subfolder) resolves to the install path', () => {
   assert.ok(RESOLVER_JS, 'resolver line must be present before running fixture tests (see the parity tests above)');
@@ -662,4 +749,429 @@ test('regression proof: the OLD cache-fallback shape (maxdepth 3, first match) r
   const { stdout, status } = runResolver(RESOLVER_JS, { home });
   assert.equal(status, 0);
   assert.equal(real(stdout), real(installRoot), 'GREEN: the new resolver finds the real install root the old one missed');
+});
+
+// ---------------------------------------------------------------------------
+// ADR-0024 (running plugin root first): the running plugin's own root, substituted by Claude
+// Code into the skill body when the skill loads, is the resolver's FIRST candidate. It reaches
+// node on stdin through a quoted heredoc, never as shell or JS source. The resolver trims exactly
+// one trailing LF (and one CR before it) and takes the value only when (1) it is a fully
+// qualified path - on win32 a drive path such as C:\x or C:/x, or a UNC path \\server\share\x,
+// never a drive-relative \x or C:x; on POSIX it starts with "/" - (2) bin/ns-stylometry under it
+// is a regular file, and (3) .claude-plugin/plugin.json under it parses and names
+// nonfiction-studio. Anything else falls through to the unchanged chain above.
+// ---------------------------------------------------------------------------
+
+/** Makes `root` a complete candidate: bin/ns-stylometry as a file, plus a matching manifest. */
+function touchPluginRoot(root, name = 'nonfiction-studio') {
+  touchStylometry(root);
+  mkdirSync(join(root, '.claude-plugin'), { recursive: true });
+  writeFileSync(join(root, '.claude-plugin', 'plugin.json'), JSON.stringify({ name, version: '0.2.5' }));
+}
+
+/**
+ * A fixture home whose installed_plugins.json carries one verified user-scope install, so
+ * "fell through to the existing chain" is observable as "resolved to this install".
+ */
+function homeWithInstalledCopy(label) {
+  const home = mktemp(label);
+  const cfg = join(home, '.claude');
+  const installRoot = join(cfg, 'plugins', 'cache', 'prisant-labs', 'nonfiction-studio', '0.2.4');
+  touchStylometry(installRoot);
+  mkdirSync(join(cfg, 'plugins'), { recursive: true });
+  writeFileSync(join(cfg, 'plugins', 'installed_plugins.json'), JSON.stringify({
+    version: 2,
+    plugins: { 'nonfiction-studio@prisant-labs': [{ scope: 'user', installPath: installRoot, version: '0.2.4' }] },
+  }));
+  return { home, installRoot };
+}
+
+/**
+ * A running plugin root whose path carries the JS-escape hazards: a segment starting with "n"
+ * (backslash-n on Windows), one starting with "0" (backslash-zero), and a space.
+ */
+function runningRoot(label) {
+  const base = mktemp(label);
+  const root = join(base, 'my plugins', 'nonfiction-studio', '0.2.5');
+  touchPluginRoot(root);
+  return root;
+}
+
+/** Runs the resolver with `value` fed on stdin exactly as the heredoc feeds it (value + LF). */
+function runWithValue(value, opts) {
+  return runResolver(RESOLVER_JS, { ...opts, stdin: value + '\n' });
+}
+
+test('running root: the token never enters the JS source, and the JS reads stdin', () => {
+  assert.ok(CANONICAL, 'scripts/checks/plugin-root-stanza.txt must exist');
+  assert.equal(RESOLVER_JS.indexOf('CLAUDE_PLUGIN_ROOT'), -1, 'the token must not appear inside the JS');
+  assert.match(RESOLVER_JS, /readFileSync\(0,/, 'the running root is read from stdin');
+});
+
+test('running root: a valid root on stdin is preferred over an installed copy', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-preferred');
+  const root = runningRoot('rr-preferred-run');
+  const { stdout, status } = runWithValue(root, { home });
+  assert.equal(status, 0);
+  assert.equal(stdout, root);
+  assert.notEqual(real(stdout), real(installRoot));
+});
+
+test('running root: a native backslash path with \\n and \\0 segments is printed byte-for-byte', { skip: process.platform !== 'win32' && 'backslash is not a separator on this platform; the POSIX case below covers literal backslashes' }, () => {
+  const { home } = homeWithInstalledCopy('rr-backslash');
+  const root = runningRoot('rr-backslash-run');
+  assert.match(root, /\\nonfiction-studio\\0\.2\.5$/, 'fixture must carry the \\n and \\0 segments it claims to');
+  const { stdout, status } = runWithValue(root, { home });
+  assert.equal(status, 0);
+  assert.equal(stdout, root);
+});
+
+test('running root: a forward-slash drive path (as --plugin-dir substitutes it on win32) is accepted', { skip: process.platform !== 'win32' && 'drive paths exist only on win32' }, () => {
+  const { home } = homeWithInstalledCopy('rr-fwd');
+  const root = runningRoot('rr-fwd-run').split('\\').join('/');
+  const { stdout, status } = runWithValue(root, { home });
+  assert.equal(status, 0);
+  assert.equal(stdout, root);
+});
+
+test('running root: on POSIX, a directory name containing literal backslashes resolves', { skip: process.platform === 'win32' && 'backslash is the separator on win32; the case above covers it' }, () => {
+  const { home } = homeWithInstalledCopy('rr-posix-backslash');
+  const root = join(mktemp('rr-posix-backslash-run'), 'odd\\nonfiction-studio\\0.2.5');
+  touchPluginRoot(root);
+  const { stdout, status } = runWithValue(root, { home });
+  assert.equal(status, 0);
+  assert.equal(stdout, root);
+});
+
+test('running root: a path with a space resolves', () => {
+  const { home } = homeWithInstalledCopy('rr-space');
+  const root = runningRoot('rr space run');
+  const { stdout, status } = runWithValue(root, { home });
+  assert.equal(status, 0);
+  assert.equal(stdout, root);
+});
+
+test('running root: a CRLF line ending (one CR before the LF) is trimmed', () => {
+  const { home } = homeWithInstalledCopy('rr-crlf');
+  const root = runningRoot('rr-crlf-run');
+  const { stdout, status } = runResolver(RESOLVER_JS, { home, stdin: root + '\r\n' });
+  assert.equal(status, 0);
+  assert.equal(stdout, root);
+});
+
+test('running root: only one trailing newline is trimmed - a second one is part of the value, so it falls through', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-two-lf');
+  const root = runningRoot('rr-two-lf-run');
+  const { stdout, status } = runResolver(RESOLVER_JS, { home, stdin: root + '\n\n' });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: an empty value falls through to the existing chain', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-empty');
+  const { stdout, status } = runWithValue('', { home });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: a terminal on stdin (the heredoc dropped in an interactive shell) is never read, so the chain answers', () => {
+  // A real TTY cannot be attached to a spawned child portably, so this uses a seam: a preload
+  // makes tty.isatty(0) report a terminal, and a VALID root is still piped in. A resolver that
+  // honors the guard never reads it (an interactive read would block until end-of-file) and
+  // falls through to the installed copy; one that reads stdin anyway takes the piped root.
+  const { home, installRoot } = homeWithInstalledCopy('rr-tty');
+  const root = runningRoot('rr-tty-run');
+  const preload = join(mktemp('rr-tty-preload'), 'fake-tty.cjs');
+  writeFileSync(preload, "require('tty').isatty = function () { return true; };\n");
+  const { stdout, status } = runResolver(RESOLVER_JS, { home, stdin: root + '\n', preload });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot), 'stdin reported as a terminal must not be read');
+  // Control: the same piped root without the seam is taken, so the seam is what changed.
+  const control = runResolver(RESOLVER_JS, { home, stdin: root + '\n' });
+  assert.equal(control.stdout, root);
+});
+
+test('running root: the JS checks for a terminal before it reads stdin', () => {
+  const ttyAt = RESOLVER_JS.indexOf("require('tty').isatty(0)");
+  assert.notEqual(ttyAt, -1, 'the resolver must test stdin with tty.isatty(0)');
+  assert.ok(ttyAt < RESOLVER_JS.indexOf('readFileSync(0,'), 'the terminal check must come before the stdin read');
+});
+
+test('running root: no stdin at all (an empty, closed pipe) falls through to the existing chain', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-nostdin');
+  const { stdout, status } = runResolver(RESOLVER_JS, { home });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: an empty value is never taken for the cwd when the cwd is itself a plugin root', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-empty-devcwd');
+  const cwd = mktemp('rr-empty-devcwd-cwd');
+  touchPluginRoot(cwd);
+  const { stdout, status } = runWithValue('', { home, cwd });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: the unsubstituted token text falls through to the existing chain', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-literal');
+  const { stdout, status } = runWithValue(ROOT_TOKEN, { home });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: a real directory that is not a plugin root falls through to the existing chain', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-nonplugin');
+  const { stdout, status } = runWithValue(mktemp('rr-nonplugin-dir'), { home });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: bin/ns-stylometry present as a DIRECTORY is rejected', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-bin-dir');
+  const root = join(mktemp('rr-bin-dir-run'), 'plug');
+  mkdirSync(join(root, 'bin', 'ns-stylometry'), { recursive: true });
+  mkdirSync(join(root, '.claude-plugin'), { recursive: true });
+  writeFileSync(join(root, '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'nonfiction-studio' }));
+  const { stdout, status } = runWithValue(root, { home });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: a missing .claude-plugin/plugin.json is rejected', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-no-manifest');
+  const root = join(mktemp('rr-no-manifest-run'), 'plug');
+  touchStylometry(root);
+  const { stdout, status } = runWithValue(root, { home });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: a plugin.json naming another plugin is rejected', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-other-name');
+  const root = join(mktemp('rr-other-name-run'), 'plug');
+  touchPluginRoot(root, 'some-other-plugin');
+  const { stdout, status } = runWithValue(root, { home });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: a malformed plugin.json is rejected, never a throw', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-bad-manifest');
+  const root = join(mktemp('rr-bad-manifest-run'), 'plug');
+  touchStylometry(root);
+  mkdirSync(join(root, '.claude-plugin'), { recursive: true });
+  writeFileSync(join(root, '.claude-plugin', 'plugin.json'), '{not json');
+  const { stdout, status } = runWithValue(root, { home });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: a relative path is rejected even when it names a real plugin root under the cwd', () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-relative');
+  const cwd = mktemp('rr-relative-cwd');
+  touchPluginRoot(join(cwd, 'plug'));
+  const { stdout, status } = runWithValue('plug', { home, cwd });
+  assert.equal(status, 0);
+  assert.equal(real(stdout), real(installRoot));
+});
+
+test('running root: win32 drive-relative forms (\\x and C:x) are rejected even when they name a real plugin root', { skip: process.platform !== 'win32' && 'drive-relative paths exist only on win32' }, () => {
+  const { home, installRoot } = homeWithInstalledCopy('rr-driverel');
+  const cwd = mktemp('rr-driverel-cwd');
+  const root = join(cwd, 'plug');
+  touchPluginRoot(root);
+  const rooted = root.slice(2); // "\Users\...\plug": rooted on the current drive, no drive letter
+  const driveRelative = root.slice(0, 2) + 'plug'; // "C:plug": relative to the cwd of drive C
+  // Fixture proof, run from the same cwd the resolver gets (this test process may sit on a
+  // different drive): both forms really do reach the plugin root there, so only the
+  // fully-qualified check can be what rejects them.
+  for (const value of [rooted, driveRelative]) {
+    const probe = spawnSync(process.execPath, ['-e', 'process.stdout.write(String(require("fs").existsSync(require("path").join(process.argv[1],"bin","ns-stylometry"))))', value], { cwd, encoding: 'utf8' });
+    assert.equal(probe.stdout, 'true', 'fixture: ' + JSON.stringify(value) + ' must reach the real root from the cwd');
+  }
+  for (const value of [rooted, driveRelative]) {
+    const { stdout, status } = runWithValue(value, { home, cwd });
+    assert.equal(status, 0);
+    assert.equal(real(stdout), real(installRoot), JSON.stringify(value) + ' must be rejected');
+  }
+});
+
+test('running root: a UNC path is accepted when the share is reachable', { skip: process.platform !== 'win32' && 'UNC paths exist only on win32' }, (t) => {
+  const { home } = homeWithInstalledCopy('rr-unc');
+  const root = runningRoot('rr-unc-run');
+  const unc = '\\\\localhost\\' + root.charAt(0) + '$' + root.slice(2);
+  if (existsSync(join(unc, 'bin', 'ns-stylometry')) === false) {
+    t.skip('the administrative share for ' + root.charAt(0) + ': is not reachable here');
+    return;
+  }
+  const { stdout, status } = runWithValue(unc, { home });
+  assert.equal(status, 0);
+  assert.equal(stdout, unc);
+});
+
+test('running root: a value naming nothing, with nothing else installed, still ends in not-found', () => {
+  const home = mktemp('rr-nothing');
+  const cwd = mktemp('rr-nothing-cwd');
+  const { stdout, status } = runWithValue(join(home, 'does-not-exist'), { home, cwd });
+  assert.equal(status, 0);
+  assert.equal(stdout, 'not-found');
+});
+
+test('nfs-new-book Step 4b describes the cwd check by equality, not as an exhausted fallback chain', () => {
+  // With --plugin-dir . the running root can equal the cwd while an installed copy exists, so
+  // "root equals cwd" no longer means no installed_plugins.json entry, settings.json entry, or
+  // cache match was found.
+  const text = readFileSync(join(REPO_ROOT, 'skills', 'nfs-new-book', 'SKILL.md'), 'utf8');
+  assert.doesNotMatch(text, /meaning no `installed_plugins\.json` entry, `settings\.json` self-marketplace entry, or cache\s+match was found/);
+  assert.match(text, /--plugin-dir \./, 'Step 4b names the --plugin-dir . case');
+});
+
+// ---------------------------------------------------------------------------
+// Shell level. The hazard ADR-0024 designs around is the shell, so these cases take the
+// canonical three-line stanza, replace the token with a value as plain text (what Claude Code's
+// substitution does to the Markdown body), write the result to a script file, and run that file
+// with a real bash. A script file, not `bash -c`, because on win32 the MSYS runtime's own parsing
+// of a -c argument collapses a leading "\\" before bash ever sees it. On win32 the bash is Git
+// Bash - the shell Claude Code's Bash tool runs - never WSL's bash.exe, which plain "bash" on
+// PATH can resolve to; resolveGitBash() is the same lookup
+// tests/checks/new-book-existence-check.test.mjs uses. Skipped, with the reason, only when no
+// Git Bash can be found.
+// ---------------------------------------------------------------------------
+
+function resolveGitBash() {
+  if (process.platform !== 'win32') return { bash: 'bash', usrBin: null };
+  const override = process.env.NFS_TEST_GIT_BASH;
+  if (override) return { bash: existsSync(override) ? override : null, usrBin: null };
+  let execPath;
+  try {
+    execPath = execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim();
+  } catch {
+    return { bash: null, usrBin: null };
+  }
+  if (!execPath) return { bash: null, usrBin: null };
+  let root = execPath;
+  for (let i = 0; i < 3; i++) root = dirname(root);
+  const usrBin = join(root, 'usr', 'bin');
+  for (const rel of [['bin', 'bash.exe'], ['usr', 'bin', 'bash.exe']]) {
+    const candidate = join(root, ...rel);
+    if (existsSync(candidate)) return { bash: candidate, usrBin };
+  }
+  return { bash: null, usrBin: null };
+}
+
+const { bash: BASH, usrBin: USR_BIN } = resolveGitBash();
+const NEEDS_BASH = {
+  skip: BASH === null && 'no Git Bash found (checked NFS_TEST_GIT_BASH and the git --exec-path walk); refusing to fall back to WSL bash',
+};
+
+/**
+ * Runs the canonical stanza through bash with `value` substituted for the token as text.
+ * flags go before the script path (for example ['-u'] for nounset). Returns stdout, status,
+ * stderr, and the cwd it ran in, so a caller can check that no command substitution created a
+ * file there.
+ */
+function runStanzaViaBash(value, { home, cwd, flags = [] } = {}) {
+  assert.ok(CANONICAL, 'scripts/checks/plugin-root-stanza.txt must exist');
+  const nodeForBash = process.execPath.split('\\').join('/');
+  const substituted = CANONICAL.split(ROOT_TOKEN).join(value);
+  const script = "'" + nodeForBash.split("'").join("'\\''") + "'" + substituted.slice('node'.length) + '\n';
+  const scriptDir = mktemp('sh-script');
+  const scriptFile = join(scriptDir, 'stanza.sh');
+  writeFileSync(scriptFile, script);
+  const env = { ...process.env, HOME: home, USERPROFILE: home, HOMEDRIVE: '', HOMEPATH: '' };
+  delete env.CLAUDE_CONFIG_DIR;
+  delete env.CLAUDE_PLUGIN_ROOT;
+  if (USR_BIN) {
+    const pathKey = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
+    env[pathKey] = USR_BIN + ';' + (env[pathKey] || '');
+  }
+  const runCwd = cwd ?? mktemp('sh-cwd');
+  const result = spawnSync(BASH, [...flags, scriptFile], { cwd: runCwd, env, encoding: 'utf8', timeout: 30000 });
+  return { stdout: (result.stdout ?? '').replace(/\r?\n$/, ''), status: result.status, stderr: result.stderr ?? '', cwd: runCwd };
+}
+
+// A directory name built from shell metacharacters that are all legal in a Windows file name:
+// a variable reference, a command substitution, a backtick pair, an apostrophe, and a history
+// reference. A double quote is legal only on POSIX, so it is added there.
+const META_NAME = 'm $HOME $(touch PWNED1) `touch PWNED2` O\'Brien !draft' + (process.platform === 'win32' ? '' : ' dq"uote');
+
+test('shell: a root whose path is full of shell metacharacters arrives byte-exact and runs nothing', NEEDS_BASH, () => {
+  const { home, installRoot } = homeWithInstalledCopy('sh-meta');
+  const root = join(mktemp('sh-meta-run'), META_NAME, 'nonfiction-studio', '0.2.5');
+  touchPluginRoot(root);
+  const r = runStanzaViaBash(root, { home });
+  assert.equal(r.status, 0, 'stderr: ' + r.stderr);
+  assert.equal(r.stdout, root, 'the value must reach node unchanged');
+  assert.notEqual(real(r.stdout), real(installRoot));
+  assert.equal(existsSync(join(r.cwd, 'PWNED1')), false, '$(...) must not run');
+  assert.equal(existsSync(join(r.cwd, 'PWNED2')), false, 'a backtick pair must not run');
+});
+
+test('shell: the same metacharacter root under bash -u (nounset) is unaffected', NEEDS_BASH, () => {
+  const { home } = homeWithInstalledCopy('sh-meta-u');
+  const root = join(mktemp('sh-meta-u-run'), META_NAME, 'nonfiction-studio', '0.2.5');
+  touchPluginRoot(root);
+  const r = runStanzaViaBash(root, { home, flags: ['-u'] });
+  assert.equal(r.status, 0, 'stderr: ' + r.stderr);
+  assert.equal(r.stdout, root);
+});
+
+test('shell: a trailing separator on the root arrives byte-exact', NEEDS_BASH, () => {
+  const { home } = homeWithInstalledCopy('sh-trailing');
+  const root = runningRoot('sh-trailing-run') + (process.platform === 'win32' ? '\\' : '/');
+  const r = runStanzaViaBash(root, { home });
+  assert.equal(r.status, 0, 'stderr: ' + r.stderr);
+  assert.equal(r.stdout, root);
+});
+
+test('shell: values that cannot be a real folder here (a lone backtick, a double quote, a lone "$(") do not break the shell and fall through', NEEDS_BASH, () => {
+  const { home, installRoot } = homeWithInstalledCopy('sh-unbalanced');
+  for (const value of ['C:\\x\\lone`tick', 'C:\\x\\dq"uote', '/x/open $(paren', 'C:\\trailing\\']) {
+    const r = runStanzaViaBash(value, { home });
+    assert.equal(r.status, 0, JSON.stringify(value) + ' stderr: ' + r.stderr);
+    assert.equal(real(r.stdout), real(installRoot), JSON.stringify(value));
+  }
+});
+
+test('shell: an absolute path that literally contains the token text is resolved literally, not expanded (also under -u)', NEEDS_BASH, () => {
+  // If bash expanded the token, the value would lose that segment and name a folder that does
+  // not exist; under -u it would abort before node runs.
+  const { home } = homeWithInstalledCopy('sh-token-literal');
+  const root = join(mktemp('sh-token-literal-run'), ROOT_TOKEN, 'plug');
+  touchPluginRoot(root);
+  for (const flags of [[], ['-u']]) {
+    const r = runStanzaViaBash(root, { home, flags });
+    assert.equal(r.status, 0, flags.join(' ') + ' stderr: ' + r.stderr);
+    assert.equal(r.stdout, root);
+  }
+});
+
+test('shell: the unsubstituted token falls through to the existing chain, also under bash -u', NEEDS_BASH, () => {
+  const { home, installRoot } = homeWithInstalledCopy('sh-literal');
+  for (const flags of [[], ['-u']]) {
+    const r = runStanzaViaBash(ROOT_TOKEN, { home, flags });
+    assert.equal(r.status, 0, flags.join(' ') + ' stderr: ' + r.stderr);
+    assert.equal(real(r.stdout), real(installRoot));
+  }
+});
+
+test('shell: an empty substituted value falls through to the existing chain', NEEDS_BASH, () => {
+  const { home, installRoot } = homeWithInstalledCopy('sh-empty');
+  const r = runStanzaViaBash('', { home });
+  assert.equal(r.status, 0, 'stderr: ' + r.stderr);
+  assert.equal(real(r.stdout), real(installRoot));
+});
+
+test('shell: a UNC value keeps both leading backslashes through bash (accepted when reachable, otherwise falls through)', { ...NEEDS_BASH, skip: NEEDS_BASH.skip || (process.platform !== 'win32' && 'UNC paths exist only on win32') }, () => {
+  const { home, installRoot } = homeWithInstalledCopy('sh-unc');
+  const root = runningRoot('sh-unc-run');
+  const unc = '\\\\localhost\\' + root.charAt(0) + '$' + root.slice(2);
+  const r = runStanzaViaBash(unc, { home });
+  assert.equal(r.status, 0, 'stderr: ' + r.stderr);
+  if (existsSync(join(unc, 'bin', 'ns-stylometry'))) {
+    assert.equal(r.stdout, unc, 'a reachable UNC root must arrive with both leading backslashes');
+  } else {
+    assert.equal(real(r.stdout), real(installRoot));
+  }
 });

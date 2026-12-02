@@ -6,10 +6,15 @@
 //               node [./]bin/ns-<name> (resolves against the caller's cwd, not the
 //               installed plugin, so it breaks for every marketplace-installed user),
 //               and (b) the literal string $CLAUDE_PLUGIN_ROOT or ${CLAUDE_PLUGIN_ROOT}
-//               anywhere in those files (that variable is a hooks.json-only
-//               interpolation mechanism; it is never set in a live Bash shell, per
-//               ADR-0005). Naming ADR-0005 in prose is fine; the literal variable
-//               string is not. hooks/, .github/, and templates/hook-starter
+//               anywhere in those files (the variable is never set in a live Bash
+//               shell, per ADR-0005). One exception, per ADR-0024 (running plugin
+//               root first): Claude Code replaces the braced token inline in a skill
+//               body when the skill loads, so a skills/**/SKILL.md may carry the
+//               canonical resolver stanza (scripts/checks/plugin-root-stanza.txt),
+//               whose middle line is that token, once per file; see
+//               sanctionedTokenLine below and the mutation tests in
+//               tests/checks/check-plugin-root.test.mjs. Naming ADR-0005 in prose is
+//               fine; any other literal variable string is not. hooks/, .github/, and templates/hook-starter
 //               legitimately use the braced form for real hooks.json command strings;
 //               they are never in scope here because the include globs below never
 //               match them. examples/ IS in scope (F7, scan-set blind spots: any
@@ -172,8 +177,42 @@ if (filesToScan.length === 0) {
 // quote is tolerated so a quoted-but-still-relative form is also caught.
 const RELATIVE_BIN_RE = /\bnode\s+["']?(?:\.\/)?bin\/ns-/;
 
-// (b) the literal hooks.json-only interpolation string, braced or unbraced.
+// (b) the literal plugin-root interpolation string, braced or unbraced.
 const ENV_VAR_RE = /\$\{?CLAUDE_PLUGIN_ROOT\}?/;
+
+// The one sanctioned exception to (b), per ADR-0024 (running plugin root first): a
+// skills/**/SKILL.md file may carry the canonical three-line resolver stanza, read from
+// scripts/checks/plugin-root-stanza.txt (the same file tests/checks/plugin-root-resolver.test.mjs
+// reads). Its middle line is the braced token alone, which Claude Code replaces with the running
+// plugin's own root when the skill loads, and which a quoted heredoc then hands to node with no
+// shell expansion. Only an EXACT, whole-line match of all three lines qualifies, so a look-alike
+// that merely shares the stanza's prefix or heredoc is still caught; only that one middle line is
+// exempt; and only the first such stanza per file. Any other use anywhere in scope, including a
+// second copy of the stanza in the same file, still fails.
+const STANZA_FILE = join(REPO_ROOT, 'scripts', 'checks', 'plugin-root-stanza.txt');
+let STANZA_LINES;
+try {
+  STANZA_LINES = readFileSync(STANZA_FILE, 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
+} catch (err) {
+  process.stderr.write('[check-plugin-root] FATAL: cannot read the canonical resolver stanza ' + STANZA_FILE + ': ' + err.message + '\n');
+  process.exit(2);
+}
+if (STANZA_LINES.length !== 3 || ENV_VAR_RE.test(STANZA_LINES[1]) === false) {
+  process.stderr.write('[check-plugin-root] FATAL: ' + STANZA_FILE + ' is not the three-line stanza with the token on its middle line\n');
+  process.exit(2);
+}
+
+/** Index of the middle (token) line of the first exact canonical stanza in lines, or -1. */
+function sanctionedTokenLine(lines) {
+  for (let i = 0; i + 2 < lines.length; i++) {
+    if (lines[i] === STANZA_LINES[0] && lines[i + 1] === STANZA_LINES[1] && lines[i + 2] === STANZA_LINES[2]) return i + 1;
+  }
+  return -1;
+}
+
+function isSkillFile(rel) {
+  return rel.startsWith('skills/') && rel.endsWith('/SKILL.md');
+}
 
 const findings = [];
 
@@ -188,8 +227,12 @@ for (const rel of filesToScan) {
   }
 
   const lines = text.split('\n');
+  // The one line finding (b) skips: the token line of the first exact canonical stanza in a
+  // SKILL.md. Every other line, including the stanza's own first and last lines, is scanned.
+  const exemptLine = isSkillFile(rel) ? sanctionedTokenLine(lines.map((l) => l.replace(/\r$/, ''))) : -1;
   for (let li = 0; li < lines.length; li++) {
     const line = lines[li];
+    const envScan = li === exemptLine ? '' : line;
 
     const relMatch = line.match(RELATIVE_BIN_RE);
     if (relMatch) {
@@ -201,13 +244,14 @@ for (const rel of filesToScan) {
       );
     }
 
-    const envMatch = line.match(ENV_VAR_RE);
+    const envMatch = envScan.match(ENV_VAR_RE);
     if (envMatch && !isHooksJsonShaped(rel)) {
       findings.push(
         rel + ':' + (li + 1) + ': literal plugin-root environment-variable string "' +
-        envMatch[0] + '" - that variable interpolates only inside hooks.json command ' +
-        'strings and is never set in a live Bash shell (ADR-0005); use a resolved ' +
-        '<plugin-root> path instead'
+        envMatch[0] + '" - that variable is never set in a live Bash shell (ADR-0005), and ' +
+        'the only sanctioned use in a scanned file is the middle line of the canonical resolver ' +
+        'stanza (scripts/checks/plugin-root-stanza.txt) in a SKILL.md, once (ADR-0024); ' +
+        'use a resolved <plugin-root> path instead'
       );
     }
   }

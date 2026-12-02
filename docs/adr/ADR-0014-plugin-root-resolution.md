@@ -6,6 +6,7 @@
 - Date: 2026-09-24
 - Supersedes: the pre-0.1.1 three-tier lookup (`settings.json` local self-marketplace, then a `find <cache> -maxdepth 3 -name "nonfiction-studio*" | head -1` cache scan, then a dev-mode cwd check) that this hotfix replaced
 - Related: ADR-0005 (bin PATH on Windows) explains why a resolved absolute path is required at all (the plugin system does not add `bin/` to PATH); this ADR is the design for computing that path, not a restatement of ADR-0005
+- Amended by: [ADR-0024 (running plugin root first)](ADR-0024-running-plugin-root-first.md), which puts the running plugin's own root ahead of this chain and keeps the chain unchanged as the fallback
 - Decision: `installed_plugins.json` FIRST, VERIFIED BY `bin/ns-stylometry`, THEN self-marketplace, THEN cache scan, THEN cwd; PROJECT/LOCAL-SCOPE ENTRIES SCOPED BY `projectPath`; a RESTRICTED CHARACTER SET for the shared resolver line
 
 ---

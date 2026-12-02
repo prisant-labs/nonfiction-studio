@@ -16,7 +16,7 @@
 
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, appendFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 
 import { cloneRepoToTemp, runClonedChecker, cleanupGoldenClone, snapshotPaths, diffPathSnapshots } from './clone-helper.mjs';
@@ -44,6 +44,7 @@ after(() => {
 
 const WATCHED_LIVE_PATHS = [
   'skills/nfs-draft/SKILL.md',
+  'skills/nfs-tour/SKILL.md',
   'agents/voice-capture.md',
   'README.md',
   'docs/formats/decisions.md',
@@ -204,6 +205,124 @@ test('clean clone: an unmodified temp clone (widened scope included) still exits
     const result = runClonedChecker(root, SCRIPT);
 
     assert.equal(result.status, 0, 'must exit 0 on a clean clone; got: ' + result.combined);
+  } finally {
+    cleanup();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// ADR-0024 (running plugin root first): each skills/**/SKILL.md may carry the
+// canonical three-line resolver stanza from scripts/checks/plugin-root-stanza.txt,
+// whose middle line is the braced token on its own, so Claude Code can substitute
+// the running plugin's root there. These tests are the mutation proof that the
+// exemption is that narrow: the clean-clone test above proves the sanctioned
+// stanzas pass, and each test below plants one near-miss that must still fail.
+// ---------------------------------------------------------------------------
+
+const TOKEN = '$' + '{CLAUDE_PLUGIN_ROOT}';
+
+/** The canonical stanza inside a clone (three lines, LF-joined, no trailing newline). */
+function canonicalOf(root) {
+  return readFileSync(join(root, 'scripts', 'checks', 'plugin-root-stanza.txt'), 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '');
+}
+
+function plantAndRun(label, mutate) {
+  const { root, cleanup } = cloneRepoToTemp(label);
+  try {
+    const stanza = canonicalOf(root);
+    const tour = readFileSync(join(root, 'skills', 'nfs-tour', 'SKILL.md'), 'utf8');
+    assert.ok(tour.includes(stanza), 'fixture assumption: skills/nfs-tour/SKILL.md carries the canonical stanza');
+    mutate(root, stanza);
+    return runClonedChecker(root, SCRIPT);
+  } finally {
+    cleanup();
+  }
+}
+
+test('ADR-0024: the braced token in SKILL.md prose (not the stanza value line) is still caught', () => {
+  const result = plantAndRun('pr-skill-prose', (root) => {
+    appendFileSync(join(root, 'skills', 'nfs-tour', 'SKILL.md'), '\nPlanted: run node "' + TOKEN + '/bin/ns-status" directly.\n');
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /skills\/nfs-tour\/SKILL\.md/);
+  assert.match(result.combined, /literal plugin-root environment-variable string/);
+});
+
+test('ADR-0024: the unbraced $CLAUDE_PLUGIN_ROOT form in a SKILL.md is still caught', () => {
+  const result = plantAndRun('pr-skill-unbraced', (root) => {
+    appendFileSync(join(root, 'skills', 'nfs-tour', 'SKILL.md'), '\nPlanted: node "$' + 'CLAUDE_PLUGIN_ROOT/bin/ns-status"\n');
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /literal plugin-root environment-variable string "\$CLAUDE_PLUGIN_ROOT"/);
+});
+
+test('ADR-0024: a second canonical stanza in the same SKILL.md is caught (once per file)', () => {
+  const result = plantAndRun('pr-skill-second', (root, stanza) => {
+    appendFileSync(join(root, 'skills', 'nfs-tour', 'SKILL.md'), '\n```\n' + stanza + '\n```\n');
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /skills\/nfs-tour\/SKILL\.md/);
+  assert.match(result.combined, /literal plugin-root environment-variable string/);
+});
+
+test('ADR-0024: a same-prefix impostor (a no-op IIFE with the same heredoc) is caught', () => {
+  // Shares the canonical first line's prefix and its heredoc opener, but the JS is a no-op, so
+  // only an exact match against the canonical stanza can reject it. Planted in nfs-draft, which
+  // carries no stanza of its own, so the once-per-file allowance is unspent there.
+  const result = plantAndRun('pr-skill-impostor', (root, stanza) => {
+    const first = stanza.split('\n')[0];
+    const prefix = first.slice(0, first.indexOf('os=require(\'os\');') + 'os=require(\'os\');'.length);
+    const impostor = prefix + " })();\" <<'NS_PLUGIN_ROOT'\n" + TOKEN + '\nNS_PLUGIN_ROOT';
+    appendFileSync(join(root, 'skills', 'nfs-draft', 'SKILL.md'), '\n```\n' + impostor + '\n```\n');
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /skills\/nfs-draft\/SKILL\.md/);
+});
+
+test('ADR-0024: the canonical stanza with its JS altered is caught even where the stanza belongs', () => {
+  const result = plantAndRun('pr-skill-altered', (root, stanza) => {
+    const file = join(root, 'skills', 'nfs-tour', 'SKILL.md');
+    const altered = stanza.replace(' var cfg=', ' var unused=0; var cfg=');
+    writeFileSync(file, readFileSync(file, 'utf8').replace(stanza, altered));
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /skills\/nfs-tour\/SKILL\.md/);
+});
+
+test('ADR-0024: the old double-quoted argument form is no longer sanctioned', () => {
+  const result = plantAndRun('pr-skill-oldform', (root, stanza) => {
+    const file = join(root, 'skills', 'nfs-tour', 'SKILL.md');
+    const first = stanza.split('\n')[0];
+    const oldForm = first.slice(0, first.lastIndexOf(" <<'NS_PLUGIN_ROOT'")) + ' -- "' + TOKEN + '"';
+    writeFileSync(file, readFileSync(file, 'utf8').replace(stanza, oldForm));
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /skills\/nfs-tour\/SKILL\.md/);
+});
+
+test('ADR-0024: the full canonical stanza copied into README.md is caught (skills only)', () => {
+  const result = plantAndRun('pr-readme-stanza', (root, stanza) => {
+    appendFileSync(join(root, 'README.md'), '\n```\n' + stanza + '\n```\n');
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /README\.md/);
+  assert.match(result.combined, /literal plugin-root environment-variable string/);
+});
+
+test('ADR-0024: a relative "node bin/ns-*" call is still caught in a SKILL.md that carries the stanza', () => {
+  const result = plantAndRun('pr-skill-relbin', (root) => {
+    appendFileSync(join(root, 'skills', 'nfs-tour', 'SKILL.md'), '\nPlanted: run `node bin/ns-status --project=.` directly.\n');
+  });
+  assert.equal(result.status, 1, 'must exit 1; got: ' + result.combined);
+  assert.match(result.combined, /relative bin invocation/);
+});
+
+test('ADR-0024: a missing canonical stanza file is an operational error, not a silent pass', () => {
+  const { root, cleanup } = cloneRepoToTemp('pr-no-stanza');
+  try {
+    rmSync(join(root, 'scripts', 'checks', 'plugin-root-stanza.txt'));
+    const result = runClonedChecker(root, SCRIPT);
+    assert.equal(result.status, 2, 'must exit 2; got: ' + result.combined);
   } finally {
     cleanup();
   }

@@ -8,6 +8,7 @@
 - Task: TSK-011 (SPK-05 bin PATH on Windows)
 - Decision: ABSOLUTE-PATH FALLBACK REQUIRED - bare invocation (extensionless or cmd shim) fails in Bash tool on Windows; hooks.json must use node + `${CLAUDE_PLUGIN_ROOT}` interpolated path
 - PA resolved: EF-07 (bin PATH fact) answered; D-05 (five shipped CLIs) shipping form decided
+- Amended by: [ADR-0024 (running plugin root first)](ADR-0024-running-plugin-root-first.md), for skills only: a skill body is a second place the platform replaces the plugin-root token
 
 ---
 

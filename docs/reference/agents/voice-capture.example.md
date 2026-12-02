@@ -74,7 +74,8 @@ used for emphasis, direct address as the dominant opener pattern.
 > minute.
 
 The agent resolves the plugin root (the same resolver every CLI-backed skill
-uses: `installed_plugins.json` in the Claude config directory first, then a
+uses: the `plugin-root:` line from its dispatch brief first, when it passes the
+same checks, then `installed_plugins.json` in the Claude config directory, then a
 local self-marketplace entry in `settings.json`, then a plugins-cache scan,
 then the working directory; per ADR-0005 (bin PATH on Windows), the hooks.json
 plugin-root variable is not available in a live Bash shell) and invokes:
