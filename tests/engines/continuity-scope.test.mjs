@@ -75,9 +75,29 @@ test('engine: a focused continuity scan keeps the findings for terms the focus c
     'chapter 3 never uses the term, so it sees nothing');
 });
 
+test('engine: a chapter that uses only a deduped sub-phrase of a mismatched term still sees it', () => {
+  // "learning network" is itself mismatched (chapter 2 capitalizes it), but its finding sits at
+  // the same line as the longer "personal learning network" finding, so the dedupe folds it in.
+  // Chapter 3 uses only the shorter phrase; it must still see the surviving finding.
+  const book = [BOOK[0], BOOK[1], { file: CH3, text: 'Keep a good learning network close by.\n' }];
+  const whole = scanContinuity(book);
+  assert.strictEqual(whole.length, 1, 'the dedupe leaves one finding: ' + JSON.stringify(whole));
+  assert.deepStrictEqual(scanContinuity(book, { focus: CH3 }), whole,
+    'chapter 3 uses a mismatched sub-phrase, so it sees the surviving finding');
+});
+
+test('engine: a focus that differs only in case resolves to its chapter; an unknown focus throws', () => {
+  assert.deepStrictEqual(scanContinuity(BOOK, { focus: 'chapters/02-B.md' }), scanContinuity(BOOK, { focus: CH2 }),
+    'a case-only difference (a case-insensitive file system) must still find the chapter');
+  assert.deepStrictEqual(scrub(BOOK, 'injection', { focus: 'chapters/02-B.md' }), scrub(BOOK, 'injection', { focus: CH2 }));
+  assert.throws(() => scanContinuity(BOOK, { focus: 'chapters/99-missing.md' }), /focus/,
+    'a focus that matches no chapter must not silently scan nothing');
+  assert.throws(() => scrub(BOOK, 'all', { focus: 'chapters/99-missing.md' }), /focus/);
+});
+
 test('engine: focused findings are always a subset of the whole-book findings', () => {
   const whole = scanContinuity(BOOK).map(f => JSON.stringify(f));
-  for (const focus of [CH1, CH2, CH3, 'chapters/99-missing.md']) {
+  for (const focus of [CH1, CH2, CH3]) {
     for (const f of scanContinuity(BOOK, { focus })) {
       assert.ok(whole.includes(JSON.stringify(f)), 'focus ' + focus + ' produced a finding the whole book did not');
     }
