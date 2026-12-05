@@ -43,6 +43,16 @@ This file is written from the commit history of the branch it ships from, not fr
   the Cowork decision moves the CLIs or declares the plugin Claude Code-only. See ADR-0026 (known
   bin warning in CI); tested in `tests/checks/check-plugin-validate.test.mjs`, with mutation proofs.
 
+- **A per-chapter continuity check can now find a mismatch.** The continuity check reports a name
+  spelled or capitalized differently in two chapters, but `ns-gate --chapter` and
+  `ns-scrub --chapter` used to load only the scoped chapter, so the check always passed. Because
+  `nfs-check-chapter` gates with `--chapter`, the check an author runs before calling a chapter
+  done could never report a continuity problem. A scoped run now reads every chapter and reports
+  the whole-book findings for terms the scoped chapter uses, whichever form that chapter uses. The
+  default continuity mode is `warn`, so a chapter that passed before may now show a warning. The
+  injection scan stays on the scoped chapter. See ADR-0025 (continuity chapter scope); tested in
+  `tests/engines/continuity-scope.test.mjs`.
+
 - **`--chapter` given a path is refused with a hint, not a doubled path.** `ns-claims`, `ns-gate`,
   `ns-overlap`, `ns-scrub`, and `ns-stylometry` built the chapter file name as `<slug>.md`, so
   `--chapter=chapters/01-foo.md` printed `chapters/chapters/01-foo.md.md` as not found. A value

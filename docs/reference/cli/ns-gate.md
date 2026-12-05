@@ -58,7 +58,7 @@ or use the same `node` plus full-path form.
 | Flag | Type | Description |
 |---|---|---|
 | `--check=<checks>` | string (comma-separated) | Run only the named checks. Valid flag values: `claims`, `quotes`, `stylometry`, `scrub`, `continuity-quick`, `coherence`, `overlap`. See the flag-to-report mapping table below. |
-| `--chapter=<slug>` | string | Limit chapter-scoped checks to `chapters/<slug>.md`. Takes a slug, not a path: a value containing a slash or backslash, or ending in `.md`, is refused with exit 2 and a hint naming the slug. A slug with no chapter file is an argument error: exit 2, `chapter not found`, and no gate report is written. |
+| `--chapter=<slug>` | string | Limit chapter-scoped checks to `chapters/<slug>.md`. Takes a slug, not a path: a value containing a slash or backslash, or ending in `.md`, is refused with exit 2 and a hint naming the slug. A slug with no chapter file is an argument error: exit 2, `chapter not found`, and no gate report is written. The `continuity` check still reads every chapter, because a name mismatch is a relation between chapters, and reports the whole-book findings for terms the scoped chapter uses ([ADR-0025 (continuity chapter scope)](../../adr/ADR-0025-continuity-chapter-scope.md)). The `overlap` corpus is likewise discovered from the whole book. |
 | `--project=<dir>` | string | Override the book root to `<dir>`. If omitted, walks up from the current directory looking for `_nonfiction-studio/meta.json`. |
 | `--json` | boolean | Emit the full gate report as JSON to stdout. |
 

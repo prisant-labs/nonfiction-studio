@@ -50,7 +50,7 @@ or use the same `node` plus full-path form.
 | Flag | Type | Description |
 |---|---|---|
 | `--mode=<value>` | string | Scan mode. `injection` runs only the injection scan; `continuity` runs only the continuity scan; `all` runs both in sequence (default). |
-| `--chapter=<slug>` | string | Scan a single chapter file `chapters/<slug>.md`. Takes a slug, not a path: a value containing a slash or backslash, or ending in `.md`, is refused with exit 2 and a hint naming the slug. |
+| `--chapter=<slug>` | string | Scope the scan to `chapters/<slug>.md`. Takes a slug, not a path: a value containing a slash or backslash, or ending in `.md`, is refused with exit 2 and a hint naming the slug. The injection scan reads that chapter only. The continuity scan reads every chapter, because a name mismatch is a relation between chapters, and reports the whole-book findings for terms the scoped chapter uses ([ADR-0025 (continuity chapter scope)](../../adr/ADR-0025-continuity-chapter-scope.md)). |
 | `--all` | boolean | Scan all `.md` files in `chapters/` (default when no scope flag is given). |
 | `--project=<dir>` | string | Override the book root to `<dir>`. |
 | `--json` | boolean | Emit the full gate report as JSON to stdout. |
@@ -101,7 +101,7 @@ Run injection scan only:
 ns-scrub --mode=injection
 ```
 
-Run continuity scan on a single chapter:
+Check one chapter's names against the rest of the book:
 
 ```
 ns-scrub --mode=continuity --chapter=02-finding-your-network
