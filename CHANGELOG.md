@@ -43,6 +43,21 @@ This file is written from the commit history of the branch it ships from, not fr
   the Cowork decision moves the CLIs or declares the plugin Claude Code-only. See ADR-0026 (known
   bin warning in CI); tested in `tests/checks/check-plugin-validate.test.mjs`, with mutation proofs.
 
+- **`--chapter` given a path is refused with a hint, not a doubled path.** `ns-claims`, `ns-gate`,
+  `ns-overlap`, `ns-scrub`, and `ns-stylometry` built the chapter file name as `<slug>.md`, so
+  `--chapter=chapters/01-foo.md` printed `chapters/chapters/01-foo.md.md` as not found. A value
+  containing a slash or backslash, or ending in `.md`, now exits 2 with
+  `--chapter takes a chapter slug, not a path; try --chapter=<derived-slug>`. A plain slug behaves
+  as before. The check is one shared helper, `assertChapterSlug` in `hooks/lib/args.mjs`.
+
+- **`nfs-fact-check` Step 4 tells the main loop not to reissue cache invalidation in the dispatch
+  brief.** A live check found a brief that told the `fact-checker` to re-verify cached entries,
+  which defeats the cache-skip in ADR-0022 (source correction lifecycle). Step 4 now says the brief
+  carries no instruction to invalidate, reset, or re-verify cached entries and does not restate the
+  agent's cache protocol; EV IDs the author names are still passed and re-checked. This is an
+  instruction change that was not live-verified, and the diagnosis is inferred because the prompt
+  was not logged. A text check in `tests/checks/` guards the wording.
+
 - **A `--plugin-dir` session now runs its own copy's CLIs, not an installed copy's.** The shared
   plugin-root resolver in every CLI-backed skill never looked at the running plugin, so on a
   machine with an installed copy, `claude --plugin-dir <checkout>` ran the installed copy's `bin/`
