@@ -18,6 +18,16 @@ This file is written from the commit history of the branch it ships from, not fr
   classification the author confirms. A Codex adversarial review's thirteen findings are resolved in
   the record. No code changes.
 
+### Fixed
+
+- **`drafting-partner` no longer sends citation work to an agent that does not exist.** When an
+  author asked for a formatted citation, the agent and its reference pages told them to invoke
+  `citation-manager`, an agent that never shipped and that ADR-0027 left unscheduled. They now point
+  to the `nfs-build-apparatus` skill, which builds Chicago-style endnotes and a bibliography from the
+  ledger. The `research-librarian` reference page had the same hand-off and is corrected too. A new
+  test, `tests/checks/citation-handoff.test.mjs`, keeps `citation-manager` out of shipped agent
+  files and agent reference pages.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

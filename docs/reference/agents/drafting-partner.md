@@ -31,7 +31,7 @@ receive `[UNVERIFIED]` rather than a fabricated anchor.
 
 The `drafting-partner` does not line-edit its own output, does not score voice
 adherence, and does not generate formatted citations from memory. Those roles
-belong to `line-editor`, `voice-guardian`, and `citation-manager` respectively.
+belong to `line-editor`, `voice-guardian`, and the `nfs-build-apparatus` skill respectively.
 It also does not write to `_nonfiction-studio/` machine state; chapter word counts and
 session progress are the PostToolBatch hook's responsibility per D-06
 (single-writer state discipline).
@@ -152,7 +152,7 @@ The `drafting-partner` does not generate bibliography entries, footnotes, or
 in-text citation strings from memory. If the author asks for a formatted citation
 during a drafting session, the agent names the source from the evidence ledger -
 for example, "SRC-0002 (Granovetter 1973)" - and refers formatting to
-`citation-manager`, the Phase 2 agent responsible for citation output. Generating
+the [`nfs-build-apparatus` skill](../skills/nfs-build-apparatus.md), which builds Chicago-style endnotes and a bibliography from the ledger. Generating
 a citation string from model knowledge rather than the registered source record
 is a guardrail violation.
 
@@ -214,7 +214,7 @@ and sentence-level polishing belongs to `line-editor`.
 - **Never overwrites existing prose.** When a chapter file exists, the agent
   produces diff proposals only. It does not call Write on the existing file to
   replace its contents.
-- **No fabricated citations.** Citation formatting is deferred to `citation-manager`.
+- **No fabricated citations.** Citation formatting is deferred to the `nfs-build-apparatus` skill.
   The agent names the source and refers; it does not generate the formatted string.
 - **No `_nonfiction-studio/` writes.** Chapter progress is recorded by the PostToolBatch hook
   per D-06 (single-writer state discipline). The agent does not write to `_nonfiction-studio/`
