@@ -103,8 +103,17 @@ if (chapterPaths.length === 0) {
 
 // ---- read chapter texts --------------------------------------------------------
 
+// ADR-0025 (continuity chapter scope): a name mismatch is a relation between chapters, so a
+// --chapter run reads every chapter and passes the scoped one as the focus. The engine then
+// scans injection in the focus chapter only, and keeps only the continuity findings for terms
+// the focus chapter uses.
+const focus = opts.chapter ? relative(root, chapterPaths[0]).replace(/\\/g, '/') : null;
+const readPaths = focus
+  ? readdirSync(chapterDir).filter(f => f.endsWith('.md')).sort().map(f => join(chapterDir, f))
+  : chapterPaths;
+
 const chapters = [];
-for (const absPath of chapterPaths) {
+for (const absPath of readPaths) {
   let text;
   try {
     text = proseOf(readFileSync(absPath, 'utf8'), proseBoundary);
@@ -119,7 +128,7 @@ for (const absPath of chapterPaths) {
 
 // ---- run scrub engine ----------------------------------------------------------
 
-const findings = scrub(chapters, mode);
+const findings = scrub(chapters, mode, { focus });
 
 // ---- report building -----------------------------------------------------------
 

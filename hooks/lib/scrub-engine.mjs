@@ -1,5 +1,5 @@
 // what-it-is:   AI-injection and continuity quick-scan engine
-// what-it-does: exports scanInjection(text), scanContinuity(chapters), and scrub(chapters, modes).
+// what-it-does: exports scanInjection(text), scanContinuity(chapters, opts), and scrub(chapters, modes, opts).
 //               scanInjection detects three finding types: injection.pattern-match (compound
 //               sentence-initial verb + editorial object), scrub.template-marker (unclosed
 //               draft markers), and scrub.agent-self-reference (fixed case-insensitive
@@ -277,17 +277,48 @@ function isContiguousSubsequence(sub, sup) {
  * are dominated by a longer phrase finding ("Personal Learning Network") at the same
  * file and line. The result is the minimal non-redundant finding set.
  *
+ * When `termChapters` is given (finding -> set of chapters using its term), a suppressed
+ * finding's chapters are added to every finding that dominates it, so a chapter that uses
+ * only the shorter phrase still counts as using the surviving finding's term (ADR-0025,
+ * continuity chapter scope). The containment is transitive, so the survivor always receives
+ * them directly.
+ *
  * @param {{file: string, line: number, type: string, excerpt: string}[]} findings
+ * @param {Map<object, Set<string>>} [termChapters]
  * @returns {{file: string, line: number, type: string, excerpt: string}[]}
  */
-function dedupeBySubphrase(findings) {
+function dedupeBySubphrase(findings, termChapters) {
   return findings.filter(f => {
     const fWords = f.excerpt.split(' ');
-    return !findings.some(other => {
+    const dominators = findings.filter(other => {
       if (other === f || other.file !== f.file || other.line !== f.line) return false;
       return isContiguousSubsequence(fWords, other.excerpt.split(' '));
     });
+    if (termChapters) {
+      for (const d of dominators) {
+        for (const c of termChapters.get(f)) termChapters.get(d).add(c);
+      }
+    }
+    return dominators.length === 0;
   });
+}
+
+/**
+ * Resolves a focus path to the matching chapter's own `file` value: an exact match first,
+ * then a match that differs only in case, because a case-insensitive file system accepts
+ * `--chapter` in any case while the directory listing returns the file's real case.
+ * Throws when no chapter matches, so a scoped scan can never silently scan nothing.
+ *
+ * @param {{file: string}[]} chapters
+ * @param {string} focus - bible-relative chapter path
+ * @returns {string}
+ */
+function resolveFocus(chapters, focus) {
+  if (chapters.some(c => c.file === focus)) return focus;
+  const folded = focus.toLowerCase();
+  const match = chapters.find(c => c.file.toLowerCase() === folded);
+  if (match) return match.file;
+  throw new Error('scrub focus ' + focus + ' matches no chapter in the scanned set');
 }
 
 // ---- PUBLIC API ---------------------------------------------------------------
@@ -444,10 +475,21 @@ export function scanInjection(text) {
  * Same-chapter casing variance never fires: a mismatch is only recorded when the
  * differing surface forms are found in DIFFERENT chapters.
  *
+ * Chapter scope (ADR-0025, continuity chapter scope): a mismatch is a relation between
+ * chapters, so a scan scoped to one chapter still needs every chapter. Pass the whole book
+ * as `chapters` and the scoped chapter's bible-relative path as `opts.focus`. The result is
+ * then exactly the whole-book findings whose term the focus chapter uses, after the
+ * sub-phrase dedupe, so a scoped run can never report what the whole-book run would not.
+ *
  * @param {{file: string, text: string}[]} chapters
+ * @param {{focus?: string|null}} [opts]
  * @returns {{file: string, line: number, type: string, excerpt: string, detail: string}[]}
  */
-export function scanContinuity(chapters) {
+export function scanContinuity(chapters, opts = {}) {
+  const focus = opts.focus ? resolveFocus(chapters, opts.focus) : null;
+  // finding -> the set of chapters that use its term; read only by the focus filter below
+  const termChapters = new Map();
+
   // termIndex: case-folded form -> list of occurrences
   // Each occurrence: { surface, chapter, line, isSentenceInitial }
   const termIndex = new Map();
@@ -582,7 +624,7 @@ export function scanContinuity(chapters) {
     // (the occurrence whose normalized form differs from the dominant form)
     for (const occ of normOccs) {
       if (occ.normSurface !== dominantForm) {
-        findings.push({
+        const finding = {
           file: occ.chapter,
           line: occ.line,
           type: 'continuity.name-mismatch',
@@ -590,13 +632,18 @@ export function scanContinuity(chapters) {
           detail:
             'surface "' + occ.surface + '" (' + occ.chapter + ')' +
             ' differs from established form "' + dominantForm + '" (' + dominantChapter + ')',
-        });
+        };
+        findings.push(finding);
+        termChapters.set(finding, new Set(chapterForms.keys()));
         break; // one finding per case-folded term
       }
     }
   }
 
-  return dedupeBySubphrase(findings);
+  const deduped = dedupeBySubphrase(findings, termChapters);
+  if (!focus) return deduped;
+  // Filter after the dedupe, so the scoped result stays a subset of the whole-book result.
+  return deduped.filter(f => termChapters.get(f).has(focus));
 }
 
 /**
@@ -605,18 +652,26 @@ export function scanContinuity(chapters) {
  * Runs the requested mode(s) and returns a unified findings array.
  * All findings carry file, line, type, excerpt, and detail fields.
  *
+ * With `opts.focus` (a bible-relative chapter path), pass the whole book as `chapters`:
+ * the injection scan reads the focus chapter only, and the continuity scan reads every
+ * chapter but keeps only the findings whose term the focus chapter uses (ADR-0025,
+ * continuity chapter scope).
+ *
  * @param {{file: string, text: string}[]} chapters
  * @param {'injection'|'continuity'|'all'} modes
+ * @param {{focus?: string|null}} [opts]
  * @returns {{file: string, line: number, type: string, excerpt: string, detail: string}[]}
  */
-export function scrub(chapters, modes) {
+export function scrub(chapters, modes, opts = {}) {
   const runInjection = modes === 'injection' || modes === 'all';
   const runContinuity = modes === 'continuity' || modes === 'all';
+  const focus = opts.focus ? resolveFocus(chapters, opts.focus) : null;
 
   const findings = [];
 
   if (runInjection) {
     for (const { file, text } of chapters) {
+      if (focus && file !== focus) continue;
       const injFindings = scanInjection(text);
       for (const f of injFindings) {
         findings.push({
@@ -631,7 +686,7 @@ export function scrub(chapters, modes) {
   }
 
   if (runContinuity) {
-    const contFindings = scanContinuity(chapters);
+    const contFindings = scanContinuity(chapters, { focus });
     for (const f of contFindings) {
       findings.push(f);
     }

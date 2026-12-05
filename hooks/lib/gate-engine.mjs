@@ -814,7 +814,12 @@ export function runGate(root, opts = {}) {
       checkEntries.push(makeEntry(reportName, 'pass', 'no chapters to scan; continuity.pass', [], null));
     } else {
       try {
-        const findings = scrub(chapters, 'continuity');
+        // ADR-0025 (continuity chapter scope): a name mismatch is a relation between
+        // chapters, so a --chapter run reads the whole book and keeps only the findings
+        // for terms the scoped chapter uses. Without --chapter, `chapters` is the whole book.
+        const findings = chapterSlug
+          ? scrub(loadChapters(root, null), 'continuity', { focus: chapters[0].file })
+          : scrub(chapters, 'continuity');
         const hasFindings = findings.length > 0;
         const verdict = deriveVerdict(contConfig, hasFindings);
 
