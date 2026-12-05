@@ -6,6 +6,18 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+### Added
+
+- **ADR-0027 (Wave 2 roster refresh).** It updates the Phase 2 roster specs to the shipped plugin
+  before anything is built from them. It records four maintainer rulings: `cite-pass` is retired,
+  `citation-manager` stays offline in Wave 2, agents an author builds go into the book's own
+  `.claude/agents/` folder, and `revise-pass` proposes suggestion hunks instead of rewriting a
+  chapter. It moves the voice and continuity reviewers off the Stop event and into
+  `nfs-check-chapter` deep mode, run one after another, and keeps fact-checking in `nfs-fact-check`.
+  It aligns the compliance agents with the six-field AI-use log, treating its `scope` field as a
+  classification the author confirms. A Codex adversarial review's thirteen findings are resolved in
+  the record. No code changes.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added
