@@ -1,6 +1,6 @@
 # ADR-0025: A Chapter-Scoped Continuity Check Reads the Whole Book
 
-**TL;DR:** The continuity check finds a name spelled or capitalized differently in two chapters. That is a relation between chapters, so a scan of one chapter alone can never find it. Before this decision, `ns-gate --chapter=<slug>` and `ns-scrub --chapter=<slug>` loaded only the scoped chapter, and their continuity check therefore always passed. `nfs-check-chapter` runs the gate with `--chapter`, so the check an author runs before calling a chapter done could never report a continuity problem. Now a scoped run reads every chapter and keeps exactly the whole-book findings whose term the scoped chapter uses.
+**TL;DR:** The continuity check finds a name capitalized differently in two chapters, such as "personal learning network" and "Personal Learning Network". That is a relation between chapters, so a scan of one chapter alone can never find it. Before this decision, `ns-gate --chapter=<slug>` and `ns-scrub --chapter=<slug>` loaded only the scoped chapter, and their continuity check therefore always passed. `nfs-check-chapter` runs the gate with `--chapter`, so the check an author runs before calling a chapter done could never report a continuity problem. Now a scoped run reads every chapter and keeps exactly the whole-book findings whose term the scoped chapter uses.
 
 - Status: Accepted
 - Date: 2026-12-04
