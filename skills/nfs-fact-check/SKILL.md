@@ -8,7 +8,7 @@ chain:
   - fact-checker
 metadata:
   version: "0.4.1"
-  updated: 2026-11-30
+  updated: 2026-12-04
 ---
 
 This skill is the verification front door. It resolves the chapter argument, runs an engine-backed marker inventory via `bin/ns-claims`, states the web gate status, delegates the authoritative verification pass to the `fact-checker` agent, confirms agent writes via Read checks, and formats the three counts from the agent's per-chapter report. The `fact-checker` agent is the sole writer of chapter markers and EV status transitions; the skill orchestrates, confirms, and reports. The skill writes no `<state-dir>/progress.json` - the open-claims total is maintained by the PostToolBatch hook per D-06 (single-writer state discipline).
@@ -157,7 +157,9 @@ Spawn `fact-checker` via the `nfs-fact-check -> fact-checker` chain edge, passin
 - Any pasted source content provided by the author
 - Any EV IDs the author asks to re-check, for example after rewording a checked claim; the agent verifies these even when its cache holds them (ADR-0022, source correction lifecycle)
 
-The `fact-checker` agent runs its authoritative five-step pass per its contract:
+The brief carries no instruction to invalidate, reset, or re-verify cached entries, except the EV IDs the author names in the last bullet above, which are passed and re-checked. The brief also does not restate the agent's cache protocol. The agent's own session-start protocol decides which entries a corrected source reopens (ADR-0022, source correction lifecycle), and an instruction in the brief to re-verify cached entries would defeat its cache-skip.
+
+For reference only, and not as content for the brief, the `fact-checker` agent runs its own authoritative five-step pass per its contract:
 1. Session-start cache protocol: reads `research/sources.md` for `changed: true` flags, invalidates the cache entries checked before each source's current `change-note` and resets them to `pending` (ADR-0022, source correction lifecycle), loads the verified-claims cache from `.claude/agent-memory/nonfiction-studio-fact-checker/` per D-09 (learning checker agents)
 2. Resolves all `[claim: EV-nnnn]` markers against `research/evidence-log.md`
 3. Updates EV entry statuses (`verified`, `unverified`, `interpretation`, or `source-unverifiable`)
