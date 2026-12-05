@@ -35,6 +35,14 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ### Fixed
 
+- **Tier A passes again under Claude Code 2.1.337.** That release added a validator warning that
+  claude.ai refuses a plugin with files in `bin/`, and `claude plugin validate --strict .` failed
+  every branch on it, though the README already discloses the limit. The "Platform validation"
+  step now runs `scripts/checks/check-plugin-validate.mjs`, which reads the validator's `--json`
+  report and fails on any error or warning except that one known warning. The exception lifts when
+  the Cowork decision moves the CLIs or declares the plugin Claude Code-only. See ADR-0026 (known
+  bin warning in CI); tested in `tests/checks/check-plugin-validate.test.mjs`, with mutation proofs.
+
 - **A `--plugin-dir` session now runs its own copy's CLIs, not an installed copy's.** The shared
   plugin-root resolver in every CLI-backed skill never looked at the running plugin, so on a
   machine with an installed copy, `claude --plugin-dir <checkout>` ran the installed copy's `bin/`
