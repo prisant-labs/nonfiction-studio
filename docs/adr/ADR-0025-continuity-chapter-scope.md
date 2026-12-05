@@ -26,6 +26,10 @@ When `--chapter` is given, the continuity check loads every chapter through the 
 
 `scanContinuity(chapters, { focus })` computes the whole-book findings exactly as before, including the sub-phrase dedupe, and then keeps each finding whose term the focus chapter uses. The filter runs inside the engine because only the engine holds the set of chapters that use each term. A finding records only one chapter in `file` and one other in `detail`, so a filter outside the engine would miss a chapter that uses the term but is named in neither. Filtering after the dedupe keeps one invariant: a scoped run's findings are always a subset of the whole-book run's findings, byte for byte. A test checks that invariant for every focus.
 
+The dedupe folds a shorter phrase's finding into a longer phrase's finding at the same line. A chapter can use only the shorter phrase, for example "learning network" beside another chapter's "Personal Learning Network". So when the dedupe suppresses a finding, it adds that finding's chapters to every finding that contains it. A chapter that uses only the shorter phrase still sees the surviving finding. A test covers that case.
+
+The focus is matched against the chapters the engine was given: an exact match first, then a match that differs only in case. A case-insensitive file system accepts `--chapter` in any case, while the directory listing returns the file's real case, so an exact match alone would silently scan nothing. A focus that matches no chapter throws, and the gate reports that as an engine error rather than a pass.
+
 ### What a scoped finding means
 
 A scoped run reports a mismatch whenever the scoped chapter uses the term, whichever form it uses. A chapter that uses the most frequent form still warns when another chapter uses a variant. The decision is deliberate. The most frequent form is only a count, and on a tie it is simply the form seen first, so it is not evidence of which chapter is right. The mismatch belongs to every chapter that uses the term, and the author decides which form to keep.

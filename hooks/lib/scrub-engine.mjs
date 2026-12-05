@@ -277,17 +277,48 @@ function isContiguousSubsequence(sub, sup) {
  * are dominated by a longer phrase finding ("Personal Learning Network") at the same
  * file and line. The result is the minimal non-redundant finding set.
  *
+ * When `termChapters` is given (finding -> set of chapters using its term), a suppressed
+ * finding's chapters are added to every finding that dominates it, so a chapter that uses
+ * only the shorter phrase still counts as using the surviving finding's term (ADR-0025,
+ * continuity chapter scope). The containment is transitive, so the survivor always receives
+ * them directly.
+ *
  * @param {{file: string, line: number, type: string, excerpt: string}[]} findings
+ * @param {Map<object, Set<string>>} [termChapters]
  * @returns {{file: string, line: number, type: string, excerpt: string}[]}
  */
-function dedupeBySubphrase(findings) {
+function dedupeBySubphrase(findings, termChapters) {
   return findings.filter(f => {
     const fWords = f.excerpt.split(' ');
-    return !findings.some(other => {
+    const dominators = findings.filter(other => {
       if (other === f || other.file !== f.file || other.line !== f.line) return false;
       return isContiguousSubsequence(fWords, other.excerpt.split(' '));
     });
+    if (termChapters) {
+      for (const d of dominators) {
+        for (const c of termChapters.get(f)) termChapters.get(d).add(c);
+      }
+    }
+    return dominators.length === 0;
   });
+}
+
+/**
+ * Resolves a focus path to the matching chapter's own `file` value: an exact match first,
+ * then a match that differs only in case, because a case-insensitive file system accepts
+ * `--chapter` in any case while the directory listing returns the file's real case.
+ * Throws when no chapter matches, so a scoped scan can never silently scan nothing.
+ *
+ * @param {{file: string}[]} chapters
+ * @param {string} focus - bible-relative chapter path
+ * @returns {string}
+ */
+function resolveFocus(chapters, focus) {
+  if (chapters.some(c => c.file === focus)) return focus;
+  const folded = focus.toLowerCase();
+  const match = chapters.find(c => c.file.toLowerCase() === folded);
+  if (match) return match.file;
+  throw new Error('scrub focus ' + focus + ' matches no chapter in the scanned set');
 }
 
 // ---- PUBLIC API ---------------------------------------------------------------
@@ -455,7 +486,7 @@ export function scanInjection(text) {
  * @returns {{file: string, line: number, type: string, excerpt: string, detail: string}[]}
  */
 export function scanContinuity(chapters, opts = {}) {
-  const focus = opts.focus || null;
+  const focus = opts.focus ? resolveFocus(chapters, opts.focus) : null;
   // finding -> the set of chapters that use its term; read only by the focus filter below
   const termChapters = new Map();
 
@@ -609,7 +640,7 @@ export function scanContinuity(chapters, opts = {}) {
     }
   }
 
-  const deduped = dedupeBySubphrase(findings);
+  const deduped = dedupeBySubphrase(findings, termChapters);
   if (!focus) return deduped;
   // Filter after the dedupe, so the scoped result stays a subset of the whole-book result.
   return deduped.filter(f => termChapters.get(f).has(focus));
@@ -634,7 +665,7 @@ export function scanContinuity(chapters, opts = {}) {
 export function scrub(chapters, modes, opts = {}) {
   const runInjection = modes === 'injection' || modes === 'all';
   const runContinuity = modes === 'continuity' || modes === 'all';
-  const focus = opts.focus || null;
+  const focus = opts.focus ? resolveFocus(chapters, opts.focus) : null;
 
   const findings = [];
 
