@@ -139,9 +139,9 @@ to the bibliography?
 > Evolution, 1992, DOI 10.1016/0047-2484(92)90081-J.
 >
 > Citation formatting - the bibliography entry, footnote, or in-text style string
-> - belongs to `citation-manager`, the Phase 2 agent. Invoke `citation-manager`
-> with SRC-0005 (Dunbar 1992) and the target citation style to get the formatted
-> output. Generating a citation string from model knowledge rather than from the
+> - comes from the ledger, not from model knowledge. Run
+> `/nonfiction-studio:nfs-build-apparatus` to build Chicago-style endnotes and a
+> bibliography, SRC-0005 (Dunbar 1992) included, in `production/`. Generating a citation string from model knowledge rather than from the
 > registered source record is not a task the drafting-partner performs.
 
 ---
@@ -202,7 +202,7 @@ accepts or rejects the PROPOSED ADDITION block and applies it manually or via th
   explained the options to the author.
 - **No citation string generated.** When the author asked for a formatted citation
   for SRC-0005 (Dunbar 1992), the agent named the source and referred formatting
-  to `citation-manager`. It did not produce a formatted bibliography entry from
+  to the `nfs-build-apparatus` skill. It did not produce a formatted bibliography entry from
   model knowledge.
 - **No `_nonfiction-studio/` writes.** The agent wrote no machine state during this session.
   Chapter word-count updates are the PostToolBatch hook's responsibility per

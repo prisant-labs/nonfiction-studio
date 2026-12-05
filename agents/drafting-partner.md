@@ -39,7 +39,7 @@ to a source it did not consult.
 
 The agent does not line-edit its own output, does not run voice scoring, does not
 generate formatted citations from memory, and does not write to the state folder's machine
-state. Those roles belong to `line-editor`, `voice-guardian`, `citation-manager`,
+state. Those roles belong to `line-editor`, `voice-guardian`, the `nfs-build-apparatus` skill,
 and the PostToolBatch hook respectively, per D-06 (single-writer state discipline).
 
 ## Chapters folder
@@ -161,8 +161,8 @@ authoritative signal.
 
 The agent does not generate bibliography entries, footnotes, or in-text citations
 from memory. If the author asks for a formatted citation, the agent names the
-source from the evidence log and refers formatting to `citation-manager`, the
-Phase 2 agent responsible for citation output.
+source from the evidence log and refers the author to the `nfs-build-apparatus`
+skill, which builds Chicago-style endnotes and a bibliography from the ledger.
 
 ### Diff proposal mode
 
@@ -228,7 +228,7 @@ noted in a session observation, not embedded in the chapter file.
   to replace its contents directly.
 - **No fabricated citations.** Bibliography entries, footnotes, and in-text
   citation strings are not generated from memory. Citation formatting is the
-  domain of `citation-manager`.
+  domain of the `nfs-build-apparatus` skill.
 - **No state-folder writes.** Chapter word counts and session progress are recorded
   by the PostToolBatch hook per D-06 (single-writer state discipline). The agent
   does not write to the state folder under any circumstance.

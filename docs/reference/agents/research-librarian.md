@@ -26,7 +26,7 @@ it needs to compute claim-coverage for the gate.
 
 The `research-librarian` does not draft chapter prose, does not advance EV
 statuses beyond `pending`, and does not format citations. Those belong to
-`drafting-partner`, `fact-checker`, and `citation-manager` respectively.
+`drafting-partner`, `fact-checker`, and the `nfs-build-apparatus` skill respectively.
 
 The agent's web research capability is disabled by default. The author enables it
 per-project by setting `"research": { "web_enabled": true }` in
