@@ -88,7 +88,7 @@ or use the same `node` plus full-path form.
 
 | Flag | Type | Description |
 |---|---|---|
-| `--chapter=<slug>` | string | Score a single chapter file. |
+| `--chapter=<slug>` | string | Score a single chapter file. Takes a slug, not a path: a value containing a slash or backslash, or ending in `.md`, is refused with exit 2 and a hint naming the slug. |
 | `--all` | boolean | Score every `.md` file in `chapters/` (default). |
 | `--baseline=<path>` | string | Override the baseline source. Accepts a config-shaped object with `stylometry.baseline`, a bare baseline object (`markers` plus `marker_set_version` plus `calibration`), or a raw flat markers object. A raw flat markers object, or one missing `calibration`, is rejected by the same stale/incomplete-baseline guards described under Exit taxonomy, below. |
 | `--measure=<path>[,<path>...]` | list | Standalone measurement mode: computes and prints the raw eight-marker vector for the given files, with no baseline comparison and no book-root discovery. JSON output only; exits 0 on success, 2 on a missing or unreadable file. Still live: `nfs-quick-scan` uses it for a project-free single measurement of pasted prose, and `nfs-capture-voice` uses it to measure each register bucket's plain vector (registers carry no calibration - see `--by-register`, below). |

@@ -19,6 +19,23 @@ export class ArgsError extends Error {
   }
 }
 
+/**
+ * Refuses a --chapter value that is a path rather than a slug. Every chapter CLI builds
+ * <chapters folder>/<slug>.md from the value, so a pasted path used to print a doubled path.
+ * Path-shaped means it contains / or \ (checked on every platform) or ends in .md.
+ * A null or empty value (flag absent) passes.
+ *
+ * @param {string|null} value - the parsed --chapter value
+ * @throws {ArgsError} exit-2 error whose hint names the slug derived from the value
+ */
+export function assertChapterSlug(value) {
+  if (!value) return;
+  if (!/[\\/]/.test(value) && !value.endsWith('.md')) return;
+  const base = value.split(/[\\/]/).filter(s => s.length > 0).pop() || '';
+  const derived = base.endsWith('.md') ? base.slice(0, -3) : base;
+  throw new ArgsError('--chapter takes a chapter slug, not a path; try --chapter=' + derived);
+}
+
 // Complete S-07 flag definitions: name -> { type: 'boolean' | 'string' | 'list' }
 // boolean: standalone flag (--flag), value is true/false
 // string:  value flag (--flag=<value>), value is a string

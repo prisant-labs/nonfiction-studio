@@ -9,7 +9,7 @@
 
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { parseArgs, ArgsError } from '../hooks/lib/args.mjs';
+import { parseArgs, ArgsError, assertChapterSlug } from '../hooks/lib/args.mjs';
 import { findBookRoot, BibleError, chaptersDirOf } from '../hooks/lib/bible.mjs';
 import { runGate, writeGateReport, ALL_FLAGS, CHECK_REGISTRY } from '../hooks/lib/gate-engine.mjs';
 
@@ -18,6 +18,7 @@ import { runGate, writeGateReport, ALL_FLAGS, CHECK_REGISTRY } from '../hooks/li
 let opts;
 try {
   opts = parseArgs(process.argv.slice(2), ['check', 'chapter', 'project', 'json']);
+  assertChapterSlug(opts.chapter);
 } catch (err) {
   if (err.name === 'ArgsError') {
     process.stderr.write('ns-gate: ' + err.message + '\n');

@@ -56,7 +56,7 @@ or use the same `node` plus full-path form.
 
 | Flag | Type | Description |
 |---|---|---|
-| `--chapter=<slug>` | string | Scan a single chapter file `chapters/<slug>.md`. Mutually exclusive with `--all`. |
+| `--chapter=<slug>` | string | Scan a single chapter file `chapters/<slug>.md`. Mutually exclusive with `--all`. Takes a slug, not a path: a value containing a slash or backslash, or ending in `.md`, is refused with exit 2 and a hint naming the slug. |
 | `--all` | boolean | Scan all `.md` files in `chapters/` (default when no scope flag is given). |
 | `--project=<dir>` | string | Override the book root to `<dir>`. If omitted, the tool walks up from the current directory looking for `_nonfiction-studio/meta.json`. |
 | `--json` | boolean | Emit the full gate report as JSON to stdout instead of the human-readable summary. |

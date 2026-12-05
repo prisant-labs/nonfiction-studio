@@ -50,7 +50,7 @@ or use the same `node` plus full-path form.
 | Flag | Type | Description |
 |---|---|---|
 | `--mode=<value>` | string | Scan mode. `injection` runs only the injection scan; `continuity` runs only the continuity scan; `all` runs both in sequence (default). |
-| `--chapter=<slug>` | string | Scan a single chapter file `chapters/<slug>.md`. |
+| `--chapter=<slug>` | string | Scan a single chapter file `chapters/<slug>.md`. Takes a slug, not a path: a value containing a slash or backslash, or ending in `.md`, is refused with exit 2 and a hint naming the slug. |
 | `--all` | boolean | Scan all `.md` files in `chapters/` (default when no scope flag is given). |
 | `--project=<dir>` | string | Override the book root to `<dir>`. |
 | `--json` | boolean | Emit the full gate report as JSON to stdout. |
