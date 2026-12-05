@@ -16,7 +16,7 @@ commit message style, and mutation-proof expectations before you open this PR.
 Local battery (`CONTRIBUTING.md`, "The local battery" - every line below is one Tier A step):
 
 - [ ] `node scripts/check.mjs --profile plain-plugin`
-- [ ] `claude plugin validate --strict .`
+- [ ] `node scripts/checks/check-plugin-validate.mjs .`
 - [ ] `node scripts/check-hooks-schema.mjs`
 - [ ] `node scripts/check-frontmatter.mjs`
 - [ ] `node scripts/check-docs-completeness.mjs`

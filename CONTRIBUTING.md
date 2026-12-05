@@ -5,7 +5,7 @@ Thanks for wanting to work on this plugin. It is a solo-maintained, publicly rea
 ## Prerequisites
 
 - **Node.js 22.12 or later.** This is the engines floor declared in `package.json` and the version Tier A pins in CI.
-- **The Claude Code CLI**, installed and on your `PATH`. One Tier A step (`claude plugin validate --strict .`) shells out to it to validate the plugin manifests against the platform's own schema; nothing else in local development requires it, and no API key or account login is needed for that validation call.
+- **The Claude Code CLI**, installed and on your `PATH`. One Tier A step (`node scripts/checks/check-plugin-validate.mjs .`, which runs `claude plugin validate --json`) shells out to it to validate the plugin manifests against the platform's own schema; nothing else in local development requires it, and no API key or account login is needed for that validation call.
 - A working `claude` login only if you plan to run Tier B locally (see below) - the same login your interactive Claude Code sessions already use.
 
 ## Setup
@@ -21,7 +21,7 @@ This is a clean install from the committed lockfile (`package-lock.json`), match
 Every command below is one line of `.github/workflows/tier-a.yml`, in the order it runs there, so running them locally in this order reproduces Tier A exactly. Tier A runs on every pull request targeting `main`, on both Ubuntu and Windows; both legs have to come back green, since a failure on only one is a real cross-platform bug, not noise. There is no `npm test` script - each step is invoked directly, deliberately, so the workflow file carries zero validation logic of its own (see the header comment in `tier-a.yml`).
 
 1. `node scripts/check.mjs --profile plain-plugin` - the Bronze spine-conformance check (the vendored agent-skills-toolkit spine, Standard 0.12; see `scripts/ATTRIBUTION.md`).
-2. `claude plugin validate --strict .` - platform schema validation of the authored manifests under `.claude-plugin/`; needs the `claude` CLI installed, no account or API key.
+2. `node scripts/checks/check-plugin-validate.mjs .` - platform schema validation of the authored manifests under `.claude-plugin/`, judged like `claude plugin validate --strict .` except for the one known `bin/` warning (ADR-0026, known bin warning in CI); needs the `claude` CLI installed, no account or API key.
 3. `node scripts/check-hooks-schema.mjs` - `hooks/hooks.json` schema and script-existence check;
    also checks the plugin-root `settings.json`'s `subagentStatusLine.command`, when that file is
    present.

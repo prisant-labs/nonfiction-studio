@@ -61,8 +61,11 @@ jobs:
       # Live step 3: platform schema validation via claude CLI.
       # Reads the authored manifests in .claude-plugin/ only, per ADR-0006
       # (manifest authority split); no API key or account auth is involved.
+      # Judged like --strict (any error or warning fails), except the one known
+      # warning that claude.ai refuses a plugin with files in bin/, per ADR-0026
+      # (known bin warning in CI).
       - name: Platform validation
-        run: claude plugin validate --strict .
+        run: node scripts/checks/check-plugin-validate.mjs .
 
       # Live step 4: hooks.json schema and script-existence check.
       - name: Hooks schema
