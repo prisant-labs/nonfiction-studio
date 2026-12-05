@@ -2,6 +2,52 @@
 
 Curated, author-facing highlights of each Nonfiction Studio release, newest first: what a release means for someone writing a book with the plugin. For the complete, chronological record of every change, see [CHANGELOG.md](https://github.com/prisant-labs/nonfiction-studio/blob/main/CHANGELOG.md).
 
+## 0.3.0 - 2026-12-04
+
+A feature release. Two guides take a new or an existing book from install to a first checked chapter. `ns-status` and the status line show progress and gate history as small glyphs. The per-chapter quality check can now find a name spelled two ways across chapters. A session started from a checkout of the plugin now runs that checkout's own tools.
+
+### What this means for you
+
+- **Two guides walk you through a book.** `docs/guides/start-a-new-book.md` goes from an idea with no files to a first drafted, fact-checked and gated chapter, and on to a normal writing session. `docs/guides/bring-an-existing-book.md` covers adopting a manuscript you already have, what adoption writes and never touches, and what an adopted book does not get yet.
+- **`ns-status` shows each chapter's history at a glance.** The Markdown board has two new last columns. History shows one verdict glyph per saved gate report, oldest first, and Trend shows a voice-drift sparkline over the same reports. A bar under the table shows how many chapters are final. The status line gains a `final` bar too. Both tools take a new `--ascii` flag for terminals that cannot draw the Unicode glyphs. The `--json` output is unchanged, so `nfs-status-dashboard`, which reads it, does not show the glyphs yet.
+- **The per-chapter check can now find a continuity problem.** The continuity check looks for a name spelled or capitalized differently in two chapters. When you checked one chapter, which is what `nfs-check-chapter` does, it read only that chapter, so it could never find one. It now reads the whole book and reports the mismatches in terms your chapter uses. The check warns by default, so a chapter that passed before may now show a continuity warning. Make the forms agree in whichever chapter is wrong.
+- **A path given to `--chapter` gets a clear error.** The tools take a chapter slug, such as `02-finding-your-network`. A path such as `chapters/02-finding-your-network.md` used to print a confusing doubled path. It now says the tool wants a slug, and names the slug to use.
+- **A session started with `--plugin-dir` runs that copy's tools.** This mostly matters if you test the plugin from a checkout. On a machine that also had an installed copy, the skills ran the installed copy's command-line tools. They now try the running copy first and fall back to the installed one only when the running copy cannot be confirmed.
+- **The fact-checker's re-checks stay targeted.** `nfs-fact-check` no longer tells the fact-checker to re-verify claims it has already cached. Claims a corrected source reopens, and EV IDs you name, are still checked again.
+
+To update an existing install, run `/plugin update nonfiction-studio@prisant-labs`. No book needs a migration step. This is a MINOR release because `ns-status` and `ns-statusline` gained the `--ascii` flag; see MIGRATION.md.
+
+### Install
+
+```
+/plugin marketplace add prisant-labs/agent-plugins
+/plugin install nonfiction-studio@prisant-labs
+```
+
+The marketplace entry pins to `v0.3.0`.
+
+### Surface support
+
+| Surface | Tested depth |
+|---|---|
+| Claude Code CLI | Full: exercised end to end by keyless Tier A CI on Ubuntu and Windows, plus a live Tier B run on the release candidate |
+| Cowork | Not installable as shipped. Claude's [plugin platform-support page](https://claude.com/docs/plugins/platform-support) says Cowork refuses a plugin that keeps executables in a top-level `bin/` folder, and this plugin keeps its CLIs there. Since Claude Code 2.1.337, `claude plugin validate` reports the same limit as a warning. No upload has confirmed it yet |
+| claude.ai chat | Not installable as shipped, for the same `bin/` reason |
+
+### Known limitations
+
+- The `nfs-fact-check` brief change is an agent instruction. It was checked by a text test, not by a live fact-checking run.
+- The continuity check compares surface forms of the same words. It does not catch a name changed to a different spelling, such as a typo that swaps letters.
+- `nfs-status-dashboard` does not show the new glyphs, because it reads `ns-status --json`, which is unchanged.
+- An adopted book still cannot adopt its claims. Until it can, claim coverage skips in an adopted book.
+- Cowork and chat cannot install the plugin as shipped, as the table says. Whether to move the CLIs out of the top-level `bin/` folder is an open decision, tracked with [ADR-0002](https://github.com/prisant-labs/nonfiction-studio/blob/v0.3.0/docs/adr/ADR-0002-cowork-hook-execution.md) (Cowork hook execution).
+- TIER-B-LINE
+- This is a pre-1.0 release: breaking changes to a book's own schema are possible in a future version. See [MIGRATION.md](https://github.com/prisant-labs/nonfiction-studio/blob/v0.3.0/MIGRATION.md) for what counts as a breaking change and how compatibility is handled.
+
+### Known regressions
+
+None.
+
 ## 0.2.4 - 2026-11-30
 
 A fix release about claims and their sources. The gate now notices a claim whose source record is gone, a corrected source stops reopening its claims at every session, and the README says plainly what a verified claim does not survive.

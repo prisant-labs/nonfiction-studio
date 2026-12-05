@@ -6,6 +6,8 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-04
+
 ### Added
 
 - **Two author guides under `docs/guides/`.** `start-a-new-book.md` takes an author with an idea and
