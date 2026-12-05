@@ -6,6 +6,8 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-04
+
 ### Added
 
 - **Two author guides under `docs/guides/`.** `start-a-new-book.md` takes an author with an idea and
@@ -44,7 +46,7 @@ This file is written from the commit history of the branch it ships from, not fr
   bin warning in CI); tested in `tests/checks/check-plugin-validate.test.mjs`, with mutation proofs.
 
 - **A per-chapter continuity check can now find a mismatch.** The continuity check reports a name
-  spelled or capitalized differently in two chapters, but `ns-gate --chapter` and
+  capitalized differently in two chapters, but `ns-gate --chapter` and
   `ns-scrub --chapter` used to load only the scoped chapter, so the check always passed. Because
   `nfs-check-chapter` gates with `--chapter`, the check an author runs before calling a chapter
   done could never report a continuity problem. A scoped run now reads every chapter and reports
