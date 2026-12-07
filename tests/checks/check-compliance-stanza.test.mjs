@@ -3,7 +3,7 @@
 // what-it-does: runs the real checker script (a standalone process) against isolated fixtures.
 //               Two fixture styles, mirroring tests/checks/check-workspace-refs.test.mjs:
 //                 (1) real-repo clones (clone-helper.mjs's cloneRepoToTemp): proves the checker
-//                     passes on the actual shipped six-skill tree, and that a mutation planted
+//                     passes on the actual shipped tree of dispatching skills, and that a mutation planted
 //                     into a CLONE (never the working tree) turns it red -- the mutation proofs
 //                     named in Task 5's brief;
 //                 (2) a synthetic fixture (buildSyntheticRoot below): a from-scratch skills/ tree
@@ -11,8 +11,8 @@
 //                     frontmatter `chain:` list, not a hardcoded name list, so an invented seventh
 //                     skill with a `chain:` entry and no stanza is still caught, and a skill with
 //                     no `chain:` at all is correctly ignored.
-// why:          chat compliance parity acceptance criteria: exit 0 on the six-skill tree; exit 1
-//               naming the file when any of the six lacks the core or a seventh dispatching skill
+// why:          chat compliance parity acceptance criteria: exit 0 on the real tree; exit 1
+//               naming the file when any dispatching skill lacks the core or a new dispatching skill
 //               appears without it; a named mutation proof (see the two "mutation proof:" tests
 //               below).
 // runner:       node --test "tests/checks/*.test.mjs"
@@ -61,15 +61,15 @@ function cloneRealRepo(label) {
 // Real-repo clone tests
 // ---------------------------------------------------------------------------
 
-test('real repo: exits 0 on the actual six-skill tree', () => {
+test('real repo: exits 0 on the actual seven-skill tree', () => {
   const { root, cleanup } = cloneRealRepo('compliance-clean');
   try {
     const result = runClonedChecker(root, SCRIPT);
     assert.equal(result.status, 0, 'must exit 0 on the real, unmodified tree; got: ' + result.combined);
-    assert.match(result.combined, /6 dispatching skill\(s\) found/, 'reports six dispatching skills');
+    assert.match(result.combined, /7 dispatching skill\(s\) found/, 'reports seven dispatching skills');
     for (const slug of [
       'nfs-capture-voice', 'nfs-draft', 'nfs-fact-check',
-      'nfs-interview', 'nfs-outline', 'nfs-research',
+      'nfs-interview', 'nfs-outline', 'nfs-read-through', 'nfs-research',
     ]) {
       assert.match(result.combined, new RegExp(slug), 'names ' + slug + ' as a dispatching skill');
     }
