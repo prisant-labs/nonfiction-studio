@@ -6,6 +6,8 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+## [0.3.1] - 2026-12-07
+
 ### Added
 
 - **ADR-0027 (Wave 2 roster refresh).** It updates the Phase 2 roster specs to the shipped plugin
