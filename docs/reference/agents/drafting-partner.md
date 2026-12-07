@@ -237,7 +237,7 @@ tags resolve, the chapter is ready for `line-editor` for sentence-level polish a
 claim anchors written here survive that polish pass: the cross-agent contract in
 S-04 (drafting and voice agents) forbids `line-editor` from altering or removing
 `[claim: EV-nnnn]` or `[UNVERIFIED]` markers, so drafting-time anchoring is never
-lost downstream. In Phase 2, structural critique by `developmental-editor` should
+lost downstream. Structural critique by `developmental-editor`, through `nfs-read-through`, should
 precede `line-editor` work because line edits can be invalidated by structural
 revision.
 

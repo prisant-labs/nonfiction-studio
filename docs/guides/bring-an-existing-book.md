@@ -177,8 +177,9 @@ In an adopted book, you write. The plugin measures and checks. These skills stay
 2. Write or revise a chapter in your own editor, or ask Claude to edit it.
 3. Run `/nonfiction-studio:nfs-check-chapter` with the chapter's file name.
 4. Run `/nonfiction-studio:nfs-status-dashboard` to see the book as a whole.
-5. Run `/nonfiction-studio:nfs-doctor` if anything looks off.
-6. Commit your chapters together with `_nonfiction-studio/`. The state folder holds the AI-use log.
+5. Run `/nonfiction-studio:nfs-read-through` for a whole-book read. Without the `structure` element, the skill guesses the reading order from file names and asks you to confirm it. Adopting `structure` records the order once. See [nfs-read-through](../reference/skills/nfs-read-through.md).
+6. Run `/nonfiction-studio:nfs-doctor` if anything looks off.
+7. Commit your chapters together with `_nonfiction-studio/`. The state folder holds the AI-use log.
 
 One effect of writing outside Claude Code is worth knowing. The plugin updates word counts and the snapshot trail when Claude edits a chapter. If you edit in another program, the recorded count falls behind the file. The `state_coherence` check then warns and the doctor reports a word-count finding. This is expected. The doctor's guidance is that it normally clears at the next chapter write made through Claude Code. If it persists, update that chapter's `word_count` in `_nonfiction-studio/progress.json`.
 

@@ -187,6 +187,10 @@ The report also carries an informational `session_write_flag` entry. It records 
 
 Run `/nonfiction-studio:nfs-status-dashboard`. It shows one row per chapter with its status, word count, drift, open claims, and latest gate verdict, plus whole-book totals. A leading `!` marks a row the tool itself flagged. The skill computes nothing and writes nothing. See [nfs-status-dashboard](../reference/skills/nfs-status-dashboard.md).
 
+## Step 12. Read the whole book
+
+When several chapters are drafted, run `/nonfiction-studio:nfs-read-through`. It shows the reading order and a size plan first, and it waits for your yes before it starts. Then it reads every drafted chapter in order and writes a report under `_nonfiction-studio/read-throughs/`: what the reader knows, believes, expects and is owed after each chapter, where the energy sags, and where the book first turns predictable. It changes nothing in the book. See [nfs-read-through](../reference/skills/nfs-read-through.md).
+
 ## What "final" requires
 
 A chapter reaches `final` only through your own decision. The studio never sets it for you.
@@ -215,7 +219,8 @@ Two protections follow. A `final` status with no matching author entry is revert
 4. Edit the chapter yourself. Your own edits are the point of the book. If you edit in another program, the word count recorded in `_nonfiction-studio/progress.json` falls behind the file, and the gate's `state_coherence` check warns. The doctor's guidance is that this normally clears at the next chapter write made through Claude Code.
 5. Run `/nonfiction-studio:nfs-fact-check`, then `/nonfiction-studio:nfs-check-chapter`.
 6. Fix what the gate named, and run it again.
-7. Commit the book folder, including `_nonfiction-studio/`.
+7. Every so often, once several chapters are drafted, run `/nonfiction-studio:nfs-read-through` for a whole-book read.
+8. Commit the book folder, including `_nonfiction-studio/`.
 
 When you are unsure what to do next, run `/nonfiction-studio:nfs-start`. It reads the project state and offers the next step.
 
