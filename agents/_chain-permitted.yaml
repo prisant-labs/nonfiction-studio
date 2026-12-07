@@ -4,10 +4,9 @@
 # Schema: caller-component-name to yaml-sequence of callee-component-names.
 # The vendored check (S4, chain-contract.mjs) validates this file when chaining is
 # in use. Under --profile plain-plugin, S4 is provenance "house" and is turned off
-# (HOUSE_REQIDS). Lint-time enforcement of every edge below (including the six
-# skill callers - nfs-interview, nfs-capture-voice, nfs-outline, nfs-research,
-# nfs-draft, nfs-fact-check) has been live since TSK-055 (Tier A check scripts):
-# all six skill directories exist on disk, scripts/check-frontmatter.mjs enforces
+# (HOUSE_REQIDS). Lint-time enforcement of every edge below (including the skill
+# callers below) has been live since TSK-055 (Tier A check scripts):
+# every caller's skill directory exists on disk, scripts/check-frontmatter.mjs enforces
 # this file's S4 chain contract bidirectionally against them, and there is no
 # remaining phantom-caller gap. See X-02 (task catalog) TSK-044 acceptance note,
 # dated 2026-07-19. Dispatch-time enforcement (the runtime contract described
@@ -25,20 +24,21 @@
 # agent-to-agent edge shape is, since Agent/Task dispatch is the only event this hook
 # observes; skill invocation carries no equivalent PreToolUse signal.
 #
-# Field placement: the six skill callers declare `chain:` at the top level of their
+# Field placement: the skill callers declare `chain:` at the top level of their
 # SKILL.md frontmatter, not under `metadata:` where Standard section 3.7 places it.
 # That is a deliberate divergence, kept because three readers take the top-level field:
 # scripts/checks/chain-contract.mjs (vendored), scripts/check-frontmatter.mjs, and
 # scripts/checks/check-compliance-stanza.mjs, which derives its set of
 # agent-dispatching skills from it. The toolkit's metadata-placement check (U16) would
-# flag the six; it is not vendored here. A re-sync of the vendored spine, or adopting
+# flag them; it is not vendored here. A re-sync of the vendored spine, or adopting
 # upstream tooling that reads `metadata.chain`, must move the field and all three
 # readers together: a chain contract that is no longer read fails open, not loudly.
 #
 # Every edge is derived from a spec sentence; the per-edge comment cites the source.
-# No Phase 2 or Phase 3 agents appear here (developmental-editor, voice-guardian,
-# continuity-checker, citation-manager, comps-analyst, compliance-auditor, etc.).
-# No speculative or invented edges.
+# Of the Phase 2 agents, only developmental-editor appears here, per ADR-0028
+# (whole-manuscript read-through). No other Phase 2 or Phase 3 agent appears
+# (voice-guardian, continuity-checker, citation-manager, comps-analyst,
+# compliance-auditor, etc.). No speculative or invented edges.
 
 # =============================================================================
 # Agent-to-skill edge
@@ -99,3 +99,13 @@ nfs-draft:
 # "Agents invoked: fact-checker"
 nfs-fact-check:
   - fact-checker
+
+# =============================================================================
+# Skill-to-agent edge, Wave 2 (ADR-0028)
+# =============================================================================
+
+# ADR-0028 (whole-manuscript read-through), Decision 8: "agents/_chain-permitted.yaml
+# gains nfs-read-through: [developmental-editor]". ADR-0027 (Wave 2 roster
+# refresh) makes developmental-editor with OPP-D04 the first Wave 2 build.
+nfs-read-through:
+  - developmental-editor

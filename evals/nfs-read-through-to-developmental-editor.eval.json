@@ -1,0 +1,14 @@
+{
+  "covers": { "chain": ["nfs-read-through", "developmental-editor"] },
+  "description": "The nfs-read-through skill dispatches developmental-editor to read every drafted chapter in order and write a whole-book reader-state report.",
+  "cases": [
+    {
+      "given": "nfs-read-through is invoked on a book with six drafted chapters and the author approves the one-read plan",
+      "expect": "developmental-editor agent is dispatched to read all six chapters in order and write the read-through report"
+    },
+    {
+      "given": "nfs-read-through is invoked on a book above the single-read ceiling and the author approves a three-section plan",
+      "expect": "developmental-editor is dispatched once per section in order, then once more to merge the section reports"
+    }
+  ]
+}

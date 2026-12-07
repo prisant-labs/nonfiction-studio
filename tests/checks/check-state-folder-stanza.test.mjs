@@ -26,7 +26,7 @@ const HEADING = '## Locate the state folder';
 // The skills that read or write the state folder themselves, and so carry the stanza.
 const CARRIERS = [
   'nfs-build-apparatus', 'nfs-capture-voice', 'nfs-check-chapter', 'nfs-draft', 'nfs-fact-check',
-  'nfs-interview', 'nfs-new-book', 'nfs-outline', 'nfs-research', 'nfs-start',
+  'nfs-interview', 'nfs-new-book', 'nfs-outline', 'nfs-read-through', 'nfs-research', 'nfs-start',
 ];
 
 after(() => {

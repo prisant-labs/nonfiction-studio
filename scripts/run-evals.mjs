@@ -101,7 +101,8 @@ const EVALS_DIR = join(REPO_ROOT, 'evals');
 // figure is an assumption, taken from a probe whose plugin hooks were still on. $0.50 sits just
 // above $0.41, so exit 3 means a genuine spend regression, such as a change that lets tools run,
 // not an ordinary batch. The previous $1.50 cap was sized for 34 cases whose children read the
-// repository.
+// repository. The graded set grew to 20 cases with ADR-0028 (whole-manuscript read-through), so the
+// worst case scales to about $0.46, still under the cap.
 const BUDGET_CAP_USD = 0.50;
 const MODEL = 'haiku';
 

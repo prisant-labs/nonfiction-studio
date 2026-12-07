@@ -131,10 +131,10 @@ test('resolveAgentLabel: field present but not a string returns null', () => {
 });
 
 // ---------------------------------------------------------------------------
-// AGENT_WRITE_SCOPES: the exact five-agent table (brief section 1b).
+// AGENT_WRITE_SCOPES: the exact six-agent table (brief section 1b; developmental-editor added by ADR-0028).
 // ---------------------------------------------------------------------------
 
-test('AGENT_WRITE_SCOPES: exactly the five table agents with their exact allowed prefixes', () => {
+test('AGENT_WRITE_SCOPES: exactly the six table agents with their exact allowed prefixes', () => {
   assert.equal(STATE_DIR_SCOPE, '<state-dir>/', 'the state-folder token is resolved per book at check time');
   assert.equal(CHAPTERS_DIR_SCOPE, '<chapters-dir>/', 'the chapters-folder token is resolved per book at check time (ADR-0016)');
   assert.deepEqual(
@@ -162,6 +162,11 @@ test('AGENT_WRITE_SCOPES: exactly the five table agents with their exact allowed
     ['context/', 'structure/'],
     'thesis-architect per agents/thesis-architect.md:64-66'
   );
+  assert.deepEqual(
+    AGENT_WRITE_SCOPES['developmental-editor'],
+    [STATE_DIR_SCOPE],
+    'developmental-editor per agents/developmental-editor.md, Reads and writes (ADR-0028)'
+  );
 });
 
 test('AGENT_WRITE_SCOPES: fact-checker, interviewer, voice-capture, citation-manager are deliberately absent', () => {
@@ -177,8 +182,19 @@ test('AGENT_WRITE_SCOPES: fact-checker, interviewer, voice-capture, citation-man
   );
 });
 
-test('AGENT_WRITE_SCOPES: exactly five keys total (no accidental extra entries)', () => {
-  assert.equal(Object.keys(AGENT_WRITE_SCOPES).length, 5);
+test('AGENT_WRITE_SCOPES: exactly six keys total (no accidental extra entries)', () => {
+  assert.equal(Object.keys(AGENT_WRITE_SCOPES).length, 6);
+});
+
+test('checkAgentWriteConstraint: developmental-editor may write only under the state folder (ADR-0028)', () => {
+  const chapter = join(SAMPLE_BOOK, 'chapters', '01-listening-before-speaking.md');
+  const chapterReason = checkAgentWriteConstraint('developmental-editor', chapter, SAMPLE_BOOK);
+  assert.notEqual(chapterReason, null, 'a chapter write must be denied');
+  assert.match(chapterReason, /developmental-editor/);
+  const outline = join(SAMPLE_BOOK, 'structure', 'outline.md');
+  assert.notEqual(checkAgentWriteConstraint('developmental-editor', outline, SAMPLE_BOOK), null, 'an outline write must be denied');
+  const report = join(SAMPLE_BOOK, '_nonfiction-studio', 'read-throughs', '20261207T120000Z', 'read-through.md');
+  assert.equal(checkAgentWriteConstraint('developmental-editor', report, SAMPLE_BOOK), null, 'its own report under the state folder is allowed');
 });
 
 // ---------------------------------------------------------------------------

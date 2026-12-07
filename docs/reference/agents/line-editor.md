@@ -32,7 +32,7 @@ the line-editor pass per the S-04 (drafting and voice agents) cross-agent
 contract, so anchoring done at draft time is never lost downstream.
 
 The `line-editor` does not critique structure (that role belongs to
-`developmental-editor`, which arrives in Phase 2) and does not score voice
+`developmental-editor`, which the `nfs-read-through` skill runs) and does not score voice
 adherence (that role belongs to `voice-guardian`).
 
 ## Invocation triggers
@@ -42,10 +42,11 @@ Invoke `line-editor` when any of the following holds.
 - A chapter is structurally accepted by the author and ready for sentence-level
   polish. In Phase 1, the author's acceptance is the clearance; the
   `nfs-draft` skill routes here at the polish stage.
-- In Phase 2, `developmental-editor` has completed its critique and any
-  structural revisions are settled. The `revise-pass` skill enforces this
-  ordering: `developmental-editor` critique before line editing, because line
-  edits can be invalidated by structural revision.
+- The author has run `nfs-read-through`, which uses `developmental-editor`, and
+  has settled any structural revisions. The planned revision flow (OPP-D06,
+  layered reversible revision) will order developmental critique before line
+  editing, because line edits can be invalidated by structural revision. Until
+  it ships, the order is the author's choice.
 - The author requests a direct line-edit pass on a specific chapter outside a
   skill-managed flow.
 
@@ -189,8 +190,8 @@ rather than proposing removal.
 
 **Structural critique.** Observations about argument sequencing, chapter scope,
 or thesis alignment are out of scope. The line-editor notes any such observation
-and explicitly defers it to `developmental-editor`, named as the Phase 2 agent
-for structural work.
+and explicitly defers it to `developmental-editor`, which the `nfs-read-through`
+skill runs for structural work.
 
 **Voice scoring.** The line-editor does not produce a voice-drift statistic, a
 qualitative style-adherence assessment, or a note about overall register

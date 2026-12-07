@@ -6,6 +6,11 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+### Added
+
+- `nfs-read-through`, a whole-manuscript developmental read, and the `developmental-editor` agent it dispatches. The agent reads every drafted chapter in order and writes a report under the state folder: what the reader knows, believes, expects and is owed after each chapter, where energy rises and sags, the first predictability point, and Critical, Important and Minor findings tied to file and line. A book above 50,000 words is read in sections that carry the reader state forward. Nothing edits a chapter or the outline, and each run keeps its own report, `read-through.md`, in its own folder. If Claude Code refuses the agent's write, as version 2.1.329 does for a subagent's `report.md`, the agent returns the report and the skill saves it unchanged (ADR-0028, whole-manuscript read-through).
+- The write-scope guard now binds `developmental-editor` to the state folder.
+
 ## [0.3.1] - 2026-12-07
 
 ### Added
