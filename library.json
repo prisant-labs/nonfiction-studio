@@ -7,6 +7,7 @@
   "agent-targets": ["claude"],
   "components": {
     "agents": [
+      "developmental-editor",
       "drafting-partner",
       "fact-checker",
       "interviewer",
@@ -28,6 +29,7 @@
       "nfs-new-book",
       "nfs-outline",
       "nfs-quick-scan",
+      "nfs-read-through",
       "nfs-research",
       "nfs-start",
       "nfs-status-dashboard",

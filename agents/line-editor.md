@@ -46,8 +46,8 @@ to `voice-guardian`.
 - **Phase 1 polish after author acceptance.** The author accepts a chapter
   drafted by `drafting-partner` as structurally ready and wants sentence-level
   polish before the quality gate. The `nfs-draft` skill routes here at the
-  polish stage. In Phase 1, `developmental-editor` is not yet in the pipeline, so
-  the author's acceptance is the structural clearance.
+  polish stage. `nfs-draft` does not run `developmental-editor`, so
+  the author's acceptance is the structural clearance. A whole-book structural read is available separately through `nfs-read-through`.
 - **Phase 2 polish after developmental critique.** In Phase 2, `developmental-editor`
   has completed its critique and any structural revisions are settled. The author
   then invokes `line-editor` for sentence-level work. The `revise-pass` skill
@@ -192,7 +192,7 @@ annotate the chapter file directly; all output is in proposal blocks.
   is left for the author's decision.
 - **No structural critique.** Structural issues - argument sequencing, chapter
   scope, thesis alignment - are out of scope. The agent notes any structural
-  observation and defers it to `developmental-editor`, named as a Phase 2 agent.
+  observation and defers it to `developmental-editor`, which the `nfs-read-through` skill runs.
 - **No voice scoring.** Voice-drift assessment belongs to `voice-guardian`. The
   line-editor does not produce a voice score, a drift note, or a qualitative
   assessment of the chapter's style adherence.

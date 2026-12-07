@@ -112,6 +112,11 @@ export function resolveAgentLabel(event) {
 //   line-editor          <chapters-dir>/              agents/line-editor.md:62-64
 //   structure-architect  structure/, research/        agents/structure-architect.md:67-69
 //   thesis-architect     context/, structure/         agents/thesis-architect.md:64-66
+//   developmental-editor <state-dir>/                 agents/developmental-editor.md, Reads and writes
+//
+// developmental-editor's entry is the whole state folder, because this table's granularity is a
+// folder. Its prose limits it further, to <state-dir>/read-throughs/, and narrowing the guard to
+// that subfolder is deferred by ADR-0028 (whole-manuscript read-through).
 //
 // Deliberately ABSENT (absence means UNCONSTRAINED, not denied - roadmap row
 // 1.1, no false denies under ambiguity):
@@ -146,7 +151,8 @@ export const AGENT_WRITE_SCOPES = {
   'drafting-partner': [CHAPTERS_DIR_SCOPE],
   'line-editor': [CHAPTERS_DIR_SCOPE],
   'structure-architect': ['structure/', 'research/'],
-  'thesis-architect': ['context/', 'structure/']
+  'thesis-architect': ['context/', 'structure/'],
+  'developmental-editor': [STATE_DIR_SCOPE]
 };
 
 /**

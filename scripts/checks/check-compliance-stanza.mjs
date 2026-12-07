@@ -14,7 +14,7 @@
 //                 2. the extracted core contains three fixed sentinel substrings (the six-field
 //                    shape reference, the never-double-append sentence, and the stale-record-does-
 //                    not-suppress clause) -- independent of the cross-skill comparison below, so a
-//                    mutation that edits all six dispatching skills identically (degrading the
+//                    mutation that edits every dispatching skill identically (degrading the
 //                    rule while keeping them mutually equal) is still caught, not just a
 //                    single-skill outlier;
 //                 3. every extracted core is byte-identical to the first one found (skills sorted
@@ -50,7 +50,7 @@ const TEMPLATE_MARKER = '**Record template';
 
 // Sentinel substrings the shared core must always contain. These are checked independent of
 // the cross-skill byte-identical comparison below: pairwise equality alone would still pass if
-// every skill were mutated identically (the same find/replace degrading all six in lockstep), so
+// every skill were mutated identically (the same find/replace degrading all of them in lockstep), so
 // these fixed requirements give the checker an absolute floor, not only a relative one.
 const REQUIRED_SENTINELS = [
   // the six-field shape reference
@@ -150,7 +150,7 @@ if (dispatching.length === 0) {
   fatal(
     'zero agent-dispatching skills found under ' + SKILLS_DIR + ' (a skill whose frontmatter ' +
     'declares a non-empty `chain:` list). This indicates a broken checkout or a resolution bug, ' +
-    'not a clean pass -- six such skills are known to exist today.'
+    'not a clean pass -- several such skills are known to exist.'
   );
 }
 
