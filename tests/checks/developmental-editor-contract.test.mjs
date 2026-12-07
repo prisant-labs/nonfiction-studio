@@ -115,6 +115,15 @@ test('a refused report write falls back to the returned text, never losing the r
   assert.equal(skill.includes('The skill writes nothing itself'), false, 'the skill now writes a refused file from the reply');
 });
 
+// Two live runs on the sample book titled every report "Untitled", because the brief never carried
+// the title, and the merged report kept a "Carry-forward state" section meant for section files.
+test('the brief carries the book title, and the merged report drops the carried state', () => {
+  const skill = readFileSync(SKILL_FILE, 'utf8');
+  assert.match(skill, /the book's title, from `book_title` in `<state-dir>\/meta\.json`/, 'the dispatch brief names the title source');
+  const agent = readFileSync(AGENT_FILE, 'utf8');
+  assert.match(agent, /The merged `read-through\.md` has no "Carry-forward state" section/, 'the merge pass omits the carried state');
+});
+
 test('library.json lists the agent and the skill', () => {
   const lib = JSON.parse(readFileSync(join(REPO_ROOT, 'library.json'), 'utf8'));
   assert.ok(lib.components.agents.includes('developmental-editor'));
