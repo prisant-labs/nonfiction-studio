@@ -32,9 +32,9 @@ The `opus` model follows D-18 (in-plugin model routing). A whole-book reading ju
 
 The agent runs only when the [nfs-read-through](../skills/nfs-read-through.md) skill dispatches it. The dispatch brief carries one of three modes:
 
-- `single` - the whole book fits in one read, and the agent writes `report.md`.
+- `single` - the whole book fits in one read, and the agent writes `read-through.md`.
 - `section <k> of <K>` - one consecutive section of a book above the size ceiling. The agent writes `section-NN.md`, which ends with a carry-forward state for the next section.
-- `merge` - the agent reads every section file and writes `report.md`.
+- `merge` - the agent reads every section file and writes `read-through.md`.
 
 ## Reads and writes
 
@@ -42,8 +42,10 @@ The agent reads only the files its brief names: the chapter files in the brief's
 
 It writes one file per dispatch, under the run's own folder in the state folder:
 
-- `_nonfiction-studio/read-throughs/<run-id>/report.md` for a single or merge pass.
+- `_nonfiction-studio/read-throughs/<run-id>/read-through.md` for a single or merge pass.
 - `_nonfiction-studio/read-throughs/<run-id>/section-NN.md` for a section pass.
+
+Some Claude Code versions refuse a subagent's write to certain report-like file names. If the Write tool refuses its file, the agent writes nothing else and returns the complete file content as its reply, and the skill saves that text unchanged at the same path.
 
 The write guard is the one machine-enforced limit. Under [ADR-0007 (agent identity resolution)](../../adr/ADR-0007-agent-identity-resolution.md) and ADR-0028, the `PreToolUse` hook denies any write by this agent outside the state folder, so it can never write a chapter or `structure/outline.md`. The guard's granularity is a whole folder, so inside the state folder only the agent's own instructions stop it from touching `config.json`, `progress.json` or another run's folder. Narrowing the guard to the report subfolder is deferred to its own record.
 

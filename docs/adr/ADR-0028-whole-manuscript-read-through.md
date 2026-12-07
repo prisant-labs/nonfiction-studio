@@ -1,6 +1,6 @@
 # ADR-0028: Whole-Manuscript Read-Through (OPP-D04)
 
-**TL;DR:** A new skill, `nfs-read-through`, dispatches a new agent, `developmental-editor`, to read the whole book in chapter order and report what a reader knows, believes, expects and is owed after each chapter. The report also traces where energy rises and sags, names the first point where the book turns predictable, and lists tiered findings tied to a file and line. The agent runs on `opus`, reads only the files its brief names, and writes only its own report under the state folder. A hook guard enforces that limit. Nothing writes a chapter or `structure/outline.md`, because ADR-0027 (Wave 2 roster refresh) routes proposed changes through OPP-D06 suggestion hunks, whose format does not exist yet. Each run keeps its own timestamped report, so two runs can be compared. A book above a word ceiling is read in consecutive sections, and each section hands its reader state to the next through its own report file. No new CLI and no new hook are added.
+**TL;DR:** A new skill, `nfs-read-through`, dispatches a new agent, `developmental-editor`, to read the whole book in chapter order and report what a reader knows, believes, expects and is owed after each chapter. The report also traces where energy rises and sags, names the first point where the book turns predictable, and lists tiered findings tied to a file and line. The agent runs on `opus`, reads only the files its brief names, and writes only its own report under the state folder. A hook guard enforces that limit. Nothing writes a chapter or `structure/outline.md`, because ADR-0027 (Wave 2 roster refresh) routes proposed changes through OPP-D06 suggestion hunks, whose format does not exist yet. Each run keeps its own timestamped report, so two runs can be compared. If Claude Code refuses the agent's write, the agent returns the report and the skill saves it. A book above a word ceiling is read in consecutive sections, and each section hands its reader state to the next through its own report file. No new CLI and no new hook are added.
 
 - Status: Proposed. The implementer drafted every decision below. The maintainer accepts or amends the record by merging it.
 - Date: 2026-12-07
@@ -24,6 +24,7 @@ The shipped tree adds constraints of its own:
 3. The write-scope table, `AGENT_WRITE_SCOPES` in `hooks/lib/agent-identity.mjs`, constrains only the agents it lists. An agent absent from it is unconstrained, so its prose is then its only limit.
 4. Chapter order lives in the row order of `structure/chapter-list.md`. An adopted book may not have adopted the `structure` element, and then that file counts as absent. The committed fixture `examples/fixtures/adopted-book/manuscript/` shows why a fallback matters: sorting its file names puts `authors-note.md` first and `introduction.md` after the chapters.
 5. The `PostToolBatch` hook already appends one AI-use record for every agent dispatch on Claude Code, with empty `targets`. It records chapter writes, not writes under the state folder.
+6. Claude Code refuses some writes by a subagent. This is observed behavior, not documented behavior. On Claude Code 2.1.329, a subagent's Write to `report.md`, `summary.md` or `findings.md` failed with the tool error "Subagents should return findings as text, not write report files." Writes to `read-through.md`, `01-report.md` and `notes.txt` succeeded. A first live run of this skill lost its whole report to that refusal, although the agent returned the report as text. Five names do not establish the rule, so this record treats the refused set as unknown and possibly growing.
 
 ## Decisions
 
@@ -56,11 +57,13 @@ Rejected alternatives:
 
 **The guard makes the write limit real.** `developmental-editor` joins `AGENT_WRITE_SCOPES` with the entry `[STATE_DIR_SCOPE]`. The `PreToolUse` hook then denies any write by this agent outside the book's state folder. In particular, it denies a write to a chapter or to `structure/outline.md`. That is the promise ADR-0027's Decision 4 depends on, so it is enforced by code, not by prose alone. The table's granularity is a whole folder, so the guard cannot narrow the agent to its report subfolder. The agent's prose narrows it further, and the remaining gap is named under Consequences. `research-librarian` already carries the same state-folder entry, so this adds no new kind of scope.
 
+**A refused write never loses the read.** If the Write tool refuses a file, the agent writes nothing else, does not retry under another name, and returns the complete file content as its reply. The skill saves that text unchanged at the expected path, before the next section's dispatch when it is a section file, and tells the author. The skill otherwise writes no report file.
+
 **Nothing writes `structure/outline.md`.** S-04's proposed outline revisions are withdrawn for this version. A finding may say which direction a change should take, in a sentence. It never carries replacement text, a `PROPOSED REPLACEMENT` block or an outline edit. When OPP-D06 defines suggestion hunks, a later revision flow can turn findings into hunks.
 
 Rejected alternatives:
 
-- **A read-only agent whose report the skill writes.** Rejected for the three reasons above.
+- **A read-only agent whose report the skill writes.** Not chosen, and left open for the maintainer. It follows the stated intent of Claude Code's refusal message, and it removes Write and the write-scope entry, so "never writes a chapter" would hold by the tool list alone. Its costs are the three reasons above. The fallback already makes the skill write a report whenever Claude Code refuses the agent's write, so moving to this alternative later changes who writes in every run, not whether a report survives.
 - **A read-only agent and an in-session report only**, S-04's default (its open question OQ-401). Rejected, because a whole-book `opus` read is the most expensive run in the plugin, and a compaction or a closed session would lose it. OPP-D04's own success test also compares consecutive runs, and that needs the earlier report on disk.
 - **An agent with Write and no guard entry**, the `fact-checker` precedent. Rejected, because the one write this record must rule out, a write to the book's text or outline, would then rest on prose alone.
 - **A new placeholder that narrows the guard to `<state-dir>/read-throughs/`.** Deferred, not rejected. It changes how `hooks/lib/agent-identity.mjs` resolves prefixes, which is a change to a guard's contract under ADR-0007 and deserves its own record and tests.
@@ -68,7 +71,7 @@ Rejected alternatives:
 
 ### 3. Each run keeps its own report under the state folder
 
-The report lives at `<state-dir>/read-throughs/<run-id>/report.md`. In a sectional read, the same folder also holds `section-01.md`, `section-02.md` and so on, one per section.
+The report lives at `<state-dir>/read-throughs/<run-id>/read-through.md`. It is not named `report.md`, because Claude Code refused that name from a subagent (Context, item 6). In a sectional read, the same folder also holds `section-01.md`, `section-02.md` and so on, one per section.
 
 - **The run id is the compact UTC time the run started,** `YYYYMMDDTHHMMSSZ`, the same form the gate uses for its reports. The skill computes it once with Node, before the first dispatch. Plain code-unit comparison of these names is chronological order, which keeps the newest-run lookup deterministic under the rule in `.claude/CLAUDE.md`. If the folder already exists, the skill appends `-2`, then `-3`, and never reuses or overwrites a run folder.
 - **Section numbers are two digits,** so a plain sort keeps them in order up to 99 sections.
@@ -135,12 +138,12 @@ The skill counts the words of the chapter files it will read, with a Node one-li
 
 The ceiling is a design default, not a statement about any model's context window. It was chosen conservatively, to leave room in one agent context for the chapters, the bible files the brief names, and a report of several thousand words. Tier B runs on larger fixtures should calibrate it. A config key was rejected, because a new key enters the settings precedence chain that ADR-0013 (wave 1 exit surfaces) governs. The author can override the plan for one run instead (below).
 
-- **At or under the ceiling,** the skill dispatches the agent once, and the agent writes `report.md`.
+- **At or under the ceiling,** the skill dispatches the agent once, and the agent writes `read-through.md`.
 - **Above the ceiling,** the skill splits the ordered chapters into consecutive sections. It fills each section greedily until the next chapter would pass the ceiling. A single chapter larger than the ceiling forms its own section, and the agent reads it in parts with Read offsets. The skill then dispatches one reading pass per section, in order:
   - Each section pass writes `section-NN.md`, with the reader trace and findings for its own chapters, plus a final "Carry-forward state" section.
   - The carry-forward state is cumulative. It holds the reader's current knows, believes, expects and is-owed lists, a register of every anecdote, example, case and named figure told so far with its location, the energy trend, and the first predictability point if one was found.
   - Each later pass reads the previous section's carry-forward state before its own chapters. The brief names that file.
-  - A final merge pass reads every section file and writes `report.md`. It merges the traces and the findings in book order, removes duplicates, and turns promises still owed at the end into findings. It may re-read a cited passage to confirm a citation, but it does not re-read the book.
+  - A final merge pass reads every section file and writes `read-through.md`. It merges the traces and the findings in book order, removes duplicates, and turns promises still owed at the end into findings. It may re-read a cited passage to confirm a citation, but it does not re-read the book.
 - **How the author is told.** Before dispatch, the skill states the total word count, the ceiling, the section count and the chapters in each section. It says plainly that a problem spanning two sections is caught only if the carried state recorded it. The author can answer "one read" to force a single read, or "sections" to force a sectional read under the ceiling. The report header records which mode ran and why.
 
 Rejected alternatives:
@@ -189,6 +192,7 @@ ADR-0027's Decision 5 lists what moves when a skill gains a chain edge. For this
 ## Risks
 
 - **The ceiling may be wrong.** Too high, and a read could run out of room partway. Too low, and books read in sections that did not need to be, with weaker findings across sections. The author's per-run override is the escape, and Tier B calibration is the fix.
+- **The refused-name set may grow.** A later Claude Code version could refuse `read-through.md` or the section names. The fallback keeps the read, at the cost of the main-loop copy Decision 2 sought to avoid. Tier A cannot see the platform rule; only a live run can.
 - **Run-to-run variance.** Two reads of one book may tier a finding differently. OPP-D04's test asks only that Critical findings agree. The fixed tier definitions and the mandatory tie are the mitigation, and only a live run can measure the result.
 - **Carry-forward loss.** A sectional read catches a retold anecdote only when the earlier section's register recorded the first telling. The register's fixed content and the header's warning reduce the risk without removing it.
 - **Router confusion.** `line-editor`'s description defers structural work to `developmental-editor`. Adding the agent may shift Tier B misses on the `nfs-draft` to `line-editor` edge. The next Tier B run shows whether it does.
@@ -201,4 +205,5 @@ ADR-0027's Decision 5 lists what moves when a skill gains a chain edge. For this
 - A live acceptance fixture for OPP-D04's success test, with a planted contradiction and a retold anecdote, and whether it runs in Tier B.
 - A single-chapter or partial-range mode.
 - Whether `nfs-start` routes authors to the read-through, and from which path.
+- Whether the agent should write its report at all, or return it for the skill to save in every run (Decision 2, rejected alternatives).
 - Whether the read-through should ever see the previous run's report. This version keeps runs independent, so that agreement between runs means something.

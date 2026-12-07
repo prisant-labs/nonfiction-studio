@@ -43,14 +43,14 @@ The skill prints `20261207T120000Z`, finds `_nonfiction-studio/read-throughs/202
 
 ## Step 5 - The dispatch
 
-The skill dispatches `developmental-editor` once, with the mode `single`, both resolved folder names, the run folder, the file to write (`report.md`), the ordered list with the four gaps and their outline headings, the status of each bible file (the three that exist, thesis, outline and chapter list, listed; the sample book has no audience file, so that one is absent), the word total against the 50,000-word ceiling, and the sentence "Write no other file."
+The skill dispatches `developmental-editor` once, with the mode `single`, both resolved folder names, the run folder, the file to write (`read-through.md`), the ordered list with the four gaps and their outline headings, the status of each bible file (the three that exist, thesis, outline and chapter list, listed; the sample book has no audience file, so that one is absent), the word total against the 50,000-word ceiling, and the sentence "Write no other file."
 
 ## Step 7 - The summary
 
-> Read-through written to `_nonfiction-studio/read-throughs/20261207T120000Z/report.md`. Critical 0, Important 1, Minor 0. First predictability point: not reached. Mode: one read. No earlier read-through exists to compare with. Next: run `/nonfiction-studio:nfs-check-chapter` on a chapter the report flags.
+> Read-through written to `_nonfiction-studio/read-throughs/20261207T120000Z/read-through.md`. Critical 0, Important 1, Minor 0. First predictability point: not reached. Mode: one read. No earlier read-through exists to compare with. Next: run `/nonfiction-studio:nfs-check-chapter` on a chapter the report flags.
 
 ---
 
 ## A second scenario - a large book
 
-This scenario is synthetic. A book of 92,000 words across 24 chapters is above the ceiling, so the skill plans three sections of consecutive chapters. It tells the author that a problem spanning two sections is caught only if the carried state recorded it. The author answers "yes". The skill dispatches the agent for section 1, then section 2, then section 3, each only after the previous section file exists, and then once more for the merge, which writes `report.md`.
+This scenario is synthetic. A book of 92,000 words across 24 chapters is above the ceiling, so the skill plans three sections of consecutive chapters. It tells the author that a problem spanning two sections is caught only if the carried state recorded it. The author answers "yes". The skill dispatches the agent for section 1, then section 2, then section 3, each only after the previous section file exists, and then once more for the merge, which writes `read-through.md`.

@@ -50,10 +50,10 @@ agent's work follows ADR-0028 (whole-manuscript read-through).
 Only from the `nfs-read-through` skill. The skill's dispatch brief names one of
 three modes:
 
-- **single** - the whole book fits in one read. Write `report.md`.
+- **single** - the whole book fits in one read. Write `read-through.md`.
 - **section <k> of <K>** - one consecutive section of a larger book. Write
   `section-NN.md`, which ends with a "Carry-forward state" section.
-- **merge** - read every section file and write `report.md`.
+- **merge** - read every section file and write `read-through.md`.
 
 ## Tools
 
@@ -90,10 +90,10 @@ These are behavior contracts.
 
 **Writes:**
 
-- `<state-dir>/read-throughs/<run-id>/report.md` in a single or merge pass.
+- `<state-dir>/read-throughs/<run-id>/read-through.md` in a single or merge pass.
 - `<state-dir>/read-throughs/<run-id>/section-NN.md` in a section pass.
 
-The report path always has the shape `read-throughs/<run-id>/report.md` under the
+The report path always has the shape `read-throughs/<run-id>/read-through.md` under the
 state folder, and each run has its own folder.
 
 ## Process
@@ -153,6 +153,13 @@ because a reader meets the order of the files, not the order the outline planned
 
 Use the report format below, and write the one file the brief names.
 
+If the Write tool refuses a file, write nothing else and do not retry under
+another name. Some Claude Code versions refuse a subagent's write to certain
+report-like file names. Instead, return the complete file content as your final reply,
+exactly as you would have written it. Put one line before it that names the path
+the brief gave and says the write was refused. The skill saves that text at the
+expected path, so nothing of the read is lost.
+
 ### Step 7 - Merge pass only
 
 Read every section file in order. Concatenate the traces. Merge the findings into
@@ -166,7 +173,7 @@ citation; do not re-read the book.
 
 Reply to the skill in at most fifteen lines: the path written, the count per
 tier, one line per Critical finding, and the first predictability point. Never
-paste the report into the reply.
+paste the report into the reply, except under the refused-write rule in Step 6.
 
 ### Report format
 

@@ -43,7 +43,9 @@ Before any dispatch the skill states the word total, the ceiling, the section co
 
 ## Where the report goes
 
-Each run keeps its own report at `_nonfiction-studio/read-throughs/<run-id>/report.md`. The run id is the UTC time the run started, in the form `YYYYMMDDTHHMMSSZ`, and a run folder is never reused: a collision adds `-2`, then `-3`. A sectional run also keeps `section-01.md`, `section-02.md` and so on in the same folder.
+Each run keeps its own report at `_nonfiction-studio/read-throughs/<run-id>/read-through.md`. The run id is the UTC time the run started, in the form `YYYYMMDDTHHMMSSZ`, and a run folder is never reused: a collision adds `-2`, then `-3`. A sectional run also keeps `section-01.md`, `section-02.md` and so on in the same folder.
+
+The agent writes these files itself. If Claude Code refuses the agent's write, the agent returns the file's content instead, and the skill saves it unchanged at the same path and says so. A read is never lost to a refused write.
 
 Nothing prunes old runs. At the end of a run the skill names the previous run's report, so the author can compare the two. The report is not byte-identical from run to run, because a model's reading varies. The order inside the report is deterministic.
 

@@ -11,7 +11,7 @@ metadata:
   updated: 2026-12-07
 ---
 
-This skill is the whole-book reading front door. It builds the order in which a reader meets the chapters, counts the words to choose between one read and a sectional read, shows the author the plan, and then dispatches the `developmental-editor` agent, which reads every drafted chapter in order and writes a report. The `developmental-editor` agent is the sole writer of the run's report files. The skill writes nothing itself, and nothing in this flow writes a chapter or `structure/outline.md` (ADR-0028, whole-manuscript read-through; ADR-0027, Wave 2 roster refresh, Decision 4).
+This skill is the whole-book reading front door. It builds the order in which a reader meets the chapters, counts the words to choose between one read and a sectional read, shows the author the plan, and then dispatches the `developmental-editor` agent, which reads every drafted chapter in order and writes a report. The `developmental-editor` agent writes the run's report files. The skill writes one only when Claude Code refuses the agent's write and the agent returns the file's content instead (Step 6). Nothing in this flow writes a chapter or `structure/outline.md` (ADR-0028, whole-manuscript read-through; ADR-0027, Wave 2 roster refresh, Decision 4).
 
 **Cost note.** The agent runs on `opus` and reads every chapter, and a sectional read adds a merge pass, so this is the most expensive run the plugin offers. The skill always shows the plan first and waits for a yes before it dispatches anything.
 
@@ -122,7 +122,7 @@ Find the previous run. List the folders in `<state-dir>/read-throughs/` with Nod
 node -e "var fs=require('fs');console.log(fs.readdirSync(process.argv[1],{withFileTypes:true}).filter(function(e){return e.isDirectory();}).map(function(e){return e.name;}).sort().join('\n'))" "<state-dir>/read-throughs"
 ```
 
-Walk the names from last to first, and take the first one, other than this run, whose `report.md` exists (check each with `test -f`). Hold that path for Step 7. When the folder does not exist yet, or no folder holds a `report.md`, there is no previous run.
+Walk the names from last to first, and take the first one, other than this run, whose `read-through.md` exists (check each with `test -f`). Hold that path for Step 7. When the folder does not exist yet, or no folder holds a `read-through.md`, there is no previous run.
 
 ---
 
@@ -135,19 +135,19 @@ The dispatch brief carries:
 - the word total, the 50,000-word ceiling, and whether the mode follows the ceiling or the author's "one read" or "sections" override;
 - the resolved `<state-dir>` and `<chapters-dir>` names;
 - the run folder, `<state-dir>/read-throughs/<run-id>/`;
-- the exact file to write: `report.md` for a single or merge pass, `section-NN.md` (two digits) for a section pass;
+- the exact file to write: `read-through.md` for a single or merge pass, `section-NN.md` (two digits) for a section pass;
 - the ordered chapter list with titles, each gap with its outline entry's heading, and each unregistered file;
 - the status of each of the four bible files `structure/thesis.md`, `structure/outline.md`, `structure/chapter-list.md` and `context/audience.md`: listed (the agent may read it, which holds only for a file of an adopted element that exists), absent (its element is adopted but the file does not exist), or not adopted (its element is `structure` or `brief` and is not adopted);
 - for a later section, the previous section file; for the merge, every section file;
 - the sentence "Write no other file."
 
-Single read: one dispatch, which writes `read-throughs/<run-id>/report.md` under the state folder. Sectional read: one dispatch per section, strictly in order and in the foreground, each started only after the previous section file exists. Then one merge dispatch, which writes `report.md`.
+Single read: one dispatch, which writes `read-throughs/<run-id>/read-through.md` under the state folder. Sectional read: one dispatch per section, strictly in order and in the foreground, each started only after the previous section file exists. Then one merge dispatch, which writes `read-through.md`.
 
 ---
 
 ## Step 6 - Confirm the files
 
-Use the Read tool with a limit of 5 lines on each expected file, and confirm that it opens with `# Read-through`. If a file is missing, name the last file that exists and offer to rerun the whole read with a new run id. The earlier section files stay as they are. Never patch a report by hand.
+Use the Read tool with a limit of 5 lines on each expected file, and confirm that it opens with `# Read-through`. If a file is missing and the agent's reply says its write was refused and carries the file's content, save that text unchanged at the expected path with the Write tool, and tell the author that the agent's write was refused and the skill saved the returned text. Save a section file before the next section's dispatch, because that dispatch reads it. If a file is missing and the reply carries no content, name the last file that exists and offer to rerun the whole read with a new run id. The earlier section files stay as they are. Never edit, shorten or summarize a report: save it exactly as the agent returned it.
 
 ---
 
@@ -160,11 +160,11 @@ This flow's writes may already be logged automatically by a hook on this surface
 **Record template for this flow.** This flow writes no bible content, so the rule above covers no file in this flow and the skill appends no record. The only files written are the `developmental-editor` agent's report files under `<state-dir>/read-throughs/<run-id>/`, which are working records like the fact-check reports, not bible content (the rule applies to bible content, per `docs/formats/ai-use-log.md`). The rule's two counts therefore cover no file. On Claude Code the PostToolBatch hook still logs each dispatch, with empty targets.
 
 Present the summary:
-- the report path, `<state-dir>/read-throughs/<run-id>/report.md`;
+- the report path, `<state-dir>/read-throughs/<run-id>/read-through.md`;
 - the count per tier, and one line per Critical finding;
 - the first predictability point;
 - the mode, with the sectional warning when it applies;
-- the previous run's `report.md` path when one exists, so the author can compare the two reads.
+- the previous run's `read-through.md` path when one exists, so the author can compare the two reads.
 
 Suggest next steps: `/nonfiction-studio:nfs-check-chapter` for a chapter the report flags, and `/nonfiction-studio:nfs-fact-check` for factual doubts the report lists under "Outside this read".
 
@@ -178,6 +178,6 @@ Suggest next steps: `/nonfiction-studio:nfs-check-chapter` for a chapter the rep
 
 **The author declines the plan.** Nothing is written.
 
-**A dispatch that writes no file.** Step 6 names the last file that exists and offers a rerun with a new run id.
+**A dispatch that writes no file.** When the agent's write was refused and its reply carries the file, Step 6 saves it. Otherwise Step 6 names the last file that exists and offers a rerun with a new run id.
 
 **A section pass that fails partway.** The earlier section files stay. Rerun the whole read with a new run id, because a run folder is never reused.

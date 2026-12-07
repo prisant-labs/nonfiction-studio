@@ -193,7 +193,7 @@ test('checkAgentWriteConstraint: developmental-editor may write only under the s
   assert.match(chapterReason, /developmental-editor/);
   const outline = join(SAMPLE_BOOK, 'structure', 'outline.md');
   assert.notEqual(checkAgentWriteConstraint('developmental-editor', outline, SAMPLE_BOOK), null, 'an outline write must be denied');
-  const report = join(SAMPLE_BOOK, '_nonfiction-studio', 'read-throughs', '20261207T120000Z', 'report.md');
+  const report = join(SAMPLE_BOOK, '_nonfiction-studio', 'read-throughs', '20261207T120000Z', 'read-through.md');
   assert.equal(checkAgentWriteConstraint('developmental-editor', report, SAMPLE_BOOK), null, 'its own report under the state folder is allowed');
 });
 

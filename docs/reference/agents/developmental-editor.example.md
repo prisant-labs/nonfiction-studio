@@ -20,7 +20,7 @@ The skill sends the agent a brief that carries:
 
 - Mode: `single`.
 - Folders: state folder `_nonfiction-studio`, chapters folder `chapters`.
-- Run folder: `_nonfiction-studio/read-throughs/20261207T120000Z/`, and the file to write, `report.md`.
+- Run folder: `_nonfiction-studio/read-throughs/20261207T120000Z/`, and the file to write, `read-through.md`.
 - Order: chapters 01 and 02 as files; chapters 03 to 06 as gaps, each with its outline entry's heading.
 - Bible file status: listed, so the agent may read them, `structure/thesis.md`, `structure/outline.md` and `structure/chapter-list.md`; absent, `context/audience.md`.
 - Mode reason: 1,102 words against the 50,000-word ceiling, so one read.
@@ -31,14 +31,14 @@ The skill sends the agent a brief that carries:
 The agent writes the report and replies in a few lines:
 
 ```
-Wrote _nonfiction-studio/read-throughs/20261207T120000Z/report.md
+Wrote _nonfiction-studio/read-throughs/20261207T120000Z/read-through.md
 Findings: Critical 0, Important 1, Minor 0
 First predictability point: not reached
 ```
 
 The skill then reads the file back, confirms it opens with `# Read-through`, and presents the counts and the path to the author.
 
-## An excerpt of report.md
+## An excerpt of read-through.md
 
 ```
 # Read-through: The Quiet Network
