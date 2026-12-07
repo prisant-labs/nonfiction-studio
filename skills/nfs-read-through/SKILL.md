@@ -134,6 +134,7 @@ The dispatch brief carries:
 - the mode: `single`, `section <k> of <K>`, or `merge`;
 - the word total, the 50,000-word ceiling, and whether the mode follows the ceiling or the author's "one read" or "sections" override;
 - the resolved `<state-dir>` and `<chapters-dir>` names;
+- the book's title, from `book_title` in `<state-dir>/meta.json` when that file records one, or the words "no title recorded";
 - the run folder, `<state-dir>/read-throughs/<run-id>/`;
 - the exact file to write: `read-through.md` for a single or merge pass, `section-NN.md` (two digits) for a section pass;
 - the ordered chapter list with titles, each gap with its outline entry's heading, and each unregistered file;

@@ -167,7 +167,8 @@ the three tiers in book order, and merge findings that cite the same location
 and the same issue into one. Turn every promise still owed in the last carried
 state into a finding. The first predictability point is
 the earliest one any section found. Re-read a cited passage only to confirm a
-citation; do not re-read the book.
+citation; do not re-read the book. The merged `read-through.md` has no "Carry-forward state" section:
+that section belongs to section files only.
 
 ### Step 8 - Reply
 
@@ -183,7 +184,7 @@ numbered within their tier (`C1`, `I1`, `M1`). Energy is rising, level or
 sagging, with the passages and the reason, and never a number.
 
 ```
-# Read-through: <book title or "Untitled">
+# Read-through: <the title the brief gives, or "Untitled" when it records none>
 
 ## Header
 - Run: <run-id>
