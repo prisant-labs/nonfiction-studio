@@ -43,7 +43,7 @@ The skill prints `20261207T120000Z`, finds `_nonfiction-studio/read-throughs/202
 
 ## Step 5 - The dispatch
 
-The skill dispatches `developmental-editor` once, with the mode `single`, both resolved folder names, the run folder, the file to write (`report.md`), the ordered list with the four gaps and their outline headings, the four bible files it may read, and the sentence "Write no other file."
+The skill dispatches `developmental-editor` once, with the mode `single`, both resolved folder names, the run folder, the file to write (`report.md`), the ordered list with the four gaps and their outline headings, the status of each bible file (the three that exist, thesis, outline and chapter list, listed; the sample book has no audience file, so that one is absent), the word total against the 50,000-word ceiling, and the sentence "Write no other file."
 
 ## Step 7 - The summary
 

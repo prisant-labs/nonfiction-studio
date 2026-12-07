@@ -105,7 +105,7 @@ write nothing and say what is missing.
 
 ### Step 2 - Read the frame
 
-Read the bible files the brief lists. If none are listed, say in the report
+Read the bible files the brief lists. Copy each file's status from the brief (listed, absent or not adopted) into the header's Frame line. If none are listed, say in the report
 header that findings tie to the text alone, and do not infer a thesis.
 
 ### Step 3 - Load carried state
@@ -156,8 +156,9 @@ Use the report format below, and write the one file the brief names.
 ### Step 7 - Merge pass only
 
 Read every section file in order. Concatenate the traces. Merge the findings into
-the three tiers in book order, drop exact duplicates, and turn every promise still
-owed in the last carried state into a finding. The first predictability point is
+the three tiers in book order, and merge findings that cite the same location
+and the same issue into one. Turn every promise still owed in the last carried
+state into a finding. The first predictability point is
 the earliest one any section found. Re-read a cited passage only to confirm a
 citation; do not re-read the book.
 
@@ -179,9 +180,9 @@ sagging, with the passages and the reason, and never a number.
 
 ## Header
 - Run: <run-id>
-- Mode: single read | section <k> of <K> | merge of <K> sections
+- Mode: single read | section <k> of <K> | merge of <K> sections - <why: N words against the 50,000-word ceiling, or the author's override>
 - Order: <n>. <file> (one line per chapter, gaps and unregistered files marked)
-- Frame: <bible files used; files absent or not adopted>
+- Frame: <bible files used; each other file marked absent or not adopted>
 - Limits: <the sectional warning, when sectional>
 
 ## Reader trace

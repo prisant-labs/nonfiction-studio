@@ -42,10 +42,11 @@ Invoke `line-editor` when any of the following holds.
 - A chapter is structurally accepted by the author and ready for sentence-level
   polish. In Phase 1, the author's acceptance is the clearance; the
   `nfs-draft` skill routes here at the polish stage.
-- In Phase 2, `developmental-editor` has completed its critique and any
-  structural revisions are settled. The `revise-pass` skill enforces this
-  ordering: `developmental-editor` critique before line editing, because line
-  edits can be invalidated by structural revision.
+- The author has run `nfs-read-through`, which uses `developmental-editor`, and
+  has settled any structural revisions. The planned revision flow (OPP-D06,
+  layered reversible revision) will order developmental critique before line
+  editing, because line edits can be invalidated by structural revision. Until
+  it ships, the order is the author's choice.
 - The author requests a direct line-edit pass on a specific chapter outside a
   skill-managed flow.
 

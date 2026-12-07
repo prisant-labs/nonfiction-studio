@@ -305,7 +305,7 @@ test('for every chain eval case, the prompt names the caller and nothing outside
       checked++;
     }
   }
-  assert.ok(checked >= 18, 'expected every graded chain case to be checked, got ' + checked);
+  assert.ok(checked >= 20, 'expected every graded chain case to be checked, got ' + checked);
 });
 
 test('the resolved model is read from the CLI JSON, so a run log shows what an alias meant', () => {

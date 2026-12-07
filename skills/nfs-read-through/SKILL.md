@@ -52,7 +52,7 @@ test -f structure/chapter-list.md && echo HAS_REGISTRY || echo NO_REGISTRY
 
 If `structure` is not adopted, treat the result as `NO_REGISTRY` without probing.
 
-If `HAS_REGISTRY`: use the Read tool on `structure/chapter-list.md`. Take the data rows in order. Each row has a numeric first cell, then the slug cell, then the title cell. The slug is the chapter's file name without `.md`.
+If `HAS_REGISTRY`: use the Read tool on `structure/chapter-list.md`. Take the data rows in order. Each row has a numeric first cell, then the slug cell, then the title cell. The slug is the chapter's file name without `.md`. If the file has no such data row, treat the result as `NO_REGISTRY`.
 
 List the chapter files with Node, in plain code-unit order:
 ```
@@ -97,7 +97,7 @@ Present the plan:
 Accept one of these answers:
 - **yes** - continue to Step 4.
 - **a corrected order** - rebuild Steps 1 and 2 with it. The corrected order applies to this run only.
-- **"one read" or "sections"** - override the mode for this run.
+- **"one read" or "sections"** - override the mode for this run, show the revised plan, and wait for a yes again.
 
 Do not dispatch without a yes. If the author declines, write nothing.
 
@@ -122,7 +122,7 @@ Find the previous run. List the folders in `<state-dir>/read-throughs/` with Nod
 node -e "var fs=require('fs');console.log(fs.readdirSync(process.argv[1],{withFileTypes:true}).filter(function(e){return e.isDirectory();}).map(function(e){return e.name;}).sort().join('\n'))" "<state-dir>/read-throughs"
 ```
 
-Take the last name that is not this run, and hold its `report.md` path for Step 7. When the folder does not exist yet, there is no previous run.
+Walk the names from last to first, and take the first one, other than this run, whose `report.md` exists (check each with `test -f`). Hold that path for Step 7. When the folder does not exist yet, or no folder holds a `report.md`, there is no previous run.
 
 ---
 
@@ -132,11 +132,12 @@ Spawn the `developmental-editor` agent through the `nfs-read-through -> developm
 
 The dispatch brief carries:
 - the mode: `single`, `section <k> of <K>`, or `merge`;
+- the word total, the 50,000-word ceiling, and whether the mode follows the ceiling or the author's "one read" or "sections" override;
 - the resolved `<state-dir>` and `<chapters-dir>` names;
 - the run folder, `<state-dir>/read-throughs/<run-id>/`;
 - the exact file to write: `report.md` for a single or merge pass, `section-NN.md` (two digits) for a section pass;
 - the ordered chapter list with titles, each gap with its outline entry's heading, and each unregistered file;
-- the bible files it may read, and only those of adopted elements that exist: `structure/thesis.md`, `structure/outline.md`, `structure/chapter-list.md` and `context/audience.md`;
+- the status of each of the four bible files `structure/thesis.md`, `structure/outline.md`, `structure/chapter-list.md` and `context/audience.md`: listed (the agent may read it, which holds only for a file of an adopted element that exists), absent (its element is adopted but the file does not exist), or not adopted (its element is `structure` or `brief` and is not adopted);
 - for a later section, the previous section file; for the merge, every section file;
 - the sentence "Write no other file."
 
@@ -146,7 +147,7 @@ Single read: one dispatch, which writes `read-throughs/<run-id>/report.md` under
 
 ## Step 6 - Confirm the files
 
-Use the Read tool on each expected file. Confirm that it is non-empty and opens with `# Read-through`. If a file is missing, name the last file that exists and offer to rerun from that section with a new run id. Never patch a report by hand.
+Use the Read tool with a limit of 5 lines on each expected file, and confirm that it opens with `# Read-through`. If a file is missing, name the last file that exists and offer to rerun the whole read with a new run id. The earlier section files stay as they are. Never patch a report by hand.
 
 ---
 
@@ -179,4 +180,4 @@ Suggest next steps: `/nonfiction-studio:nfs-check-chapter` for a chapter the rep
 
 **A dispatch that writes no file.** Step 6 names the last file that exists and offers a rerun with a new run id.
 
-**A section pass that fails partway.** The earlier section files stay. Rerun with a new run id, because a run folder is never reused.
+**A section pass that fails partway.** The earlier section files stay. Rerun the whole read with a new run id, because a run folder is never reused.

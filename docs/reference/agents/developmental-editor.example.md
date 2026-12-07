@@ -22,7 +22,8 @@ The skill sends the agent a brief that carries:
 - Folders: state folder `_nonfiction-studio`, chapters folder `chapters`.
 - Run folder: `_nonfiction-studio/read-throughs/20261207T120000Z/`, and the file to write, `report.md`.
 - Order: chapters 01 and 02 as files; chapters 03 to 06 as gaps, each with its outline entry's heading.
-- Bible files it may read: `structure/thesis.md`, `structure/outline.md`, `structure/chapter-list.md`, `context/audience.md`.
+- Bible file status: listed, so the agent may read them, `structure/thesis.md`, `structure/outline.md` and `structure/chapter-list.md`; absent, `context/audience.md`.
+- Mode reason: 1,102 words against the 50,000-word ceiling, so one read.
 - The sentence "Write no other file."
 
 ## The reply
@@ -44,18 +45,19 @@ The skill then reads the file back, confirms it opens with `# Read-through`, and
 
 ## Header
 - Run: 20261207T120000Z
-- Mode: single read
+- Mode: single read - 1,102 words against the 50,000-word ceiling
 - Order: 1. 01-listening-before-speaking.md; 2. 02-finding-your-network.md;
   3 to 6. gaps (03-your-curation-practice through 06-the-compounding-effect)
-- Frame: thesis, outline, chapter list and audience used; no files absent
+- Frame: thesis, outline and chapter list used; context/audience.md absent
 
 ## Reader trace
 ### 1. Listening Before Speaking
 - Knows: that most newcomers broadcast before they understand the room
-  (01-listening-before-speaking.md:12).
+  (chapters/01-listening-before-speaking.md:12).
 - Believes: that listening first speeds up trust.
 - Expects: a method for choosing who to follow (the closing transition).
-- Is owed: a way to tell when listening has gone on long enough.
+- Is owed: a way to tell when listening has gone on long enough
+  (chapters/01-listening-before-speaking.md:27).
 - Energy: level - the chapter holds one idea and develops it evenly.
 
 ## First predictability point

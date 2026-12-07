@@ -204,7 +204,6 @@ Skills are what you invoke, as `/nonfiction-studio:<name>`. Each one orchestrate
 **Shape the book (2)**
 
 - **[nfs-outline](docs/reference/skills/nfs-outline.md)** - turns a confirmed brief into a chapter-by-chapter architecture. It sharpens the controlling idea first through `thesis-architect` when no thesis exists yet, hands chapter structure to `structure-architect`, then puts the draft outline in front of you for acceptance before anything is committed. A scope argument lets you run only the thesis work, or only the chapter work against a thesis you already have.
-
 - **[nfs-read-through](docs/reference/skills/nfs-read-through.md)** - reads the whole drafted book in order, the way a reader meets it, through `developmental-editor`. You get a report of what the reader knows, believes, expects and is owed after each chapter, where the energy sags, where the book first turns predictable, and tiered findings tied to file and line. It edits nothing, and each run keeps its own report, so you can compare two reads.
 
 **Research, draft, verify (3)**
