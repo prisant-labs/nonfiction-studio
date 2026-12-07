@@ -24,7 +24,22 @@ import { REPO_ROOT } from './clone-helper.mjs';
 
 const AGENT_FILE = join(REPO_ROOT, 'agents', 'developmental-editor.md');
 const SKILL_FILE = join(REPO_ROOT, 'skills', 'nfs-read-through', 'SKILL.md');
-const REPORT_PATH = 'read-throughs/<run-id>/report.md';
+const REPORT_PATH = 'read-throughs/<run-id>/read-through.md';
+
+// Claude Code 2.1.329 refuses a subagent's Write to some bare report-like file names, observed
+// for report.md, summary.md and findings.md, with "Subagents should return findings as text, not
+// write report files." A first live run lost its whole report to that refusal. The report is
+// therefore named read-through.md, which the same version accepted, and both components carry a
+// fallback so that a refused write never loses the read (ADR-0028, Decision 3).
+const REFUSED_NAMES = ['report.md', 'summary.md', 'findings.md'];
+const COMPONENT_DOCS = [
+  AGENT_FILE,
+  SKILL_FILE,
+  join(REPO_ROOT, 'docs', 'reference', 'agents', 'developmental-editor.md'),
+  join(REPO_ROOT, 'docs', 'reference', 'agents', 'developmental-editor.example.md'),
+  join(REPO_ROOT, 'docs', 'reference', 'skills', 'nfs-read-through.md'),
+  join(REPO_ROOT, 'docs', 'reference', 'skills', 'nfs-read-through.example.md'),
+];
 
 // The raw frontmatter text between the first two --- lines.
 function frontmatterText(markdown) {
@@ -79,6 +94,25 @@ test('the skill needs the chapters element, on one line', () => {
 test('the skill and the agent agree on the report path', () => {
   assert.ok(readFileSync(SKILL_FILE, 'utf8').includes(REPORT_PATH), 'the skill names ' + REPORT_PATH);
   assert.ok(readFileSync(AGENT_FILE, 'utf8').includes(REPORT_PATH), 'the agent names ' + REPORT_PATH);
+});
+
+test('no component file names a report file that Claude Code refuses from a subagent', () => {
+  for (const file of COMPONENT_DOCS) {
+    const text = readFileSync(file, 'utf8');
+    for (const name of REFUSED_NAMES) {
+      const bare = new RegExp('(^|[^A-Za-z0-9_-])' + name.replace('.', '[.]'), 'm');
+      assert.equal(bare.test(text), false, file + ' must not name ' + name + ' as a file to write');
+    }
+  }
+});
+
+test('a refused report write falls back to the returned text, never losing the read', () => {
+  const agent = readFileSync(AGENT_FILE, 'utf8');
+  assert.match(agent, /If the Write tool refuses a file/, 'the agent says what to do when a Write is refused');
+  assert.match(agent, /return the complete file content as your final reply/, 'the agent returns the whole file when refused');
+  const skill = readFileSync(SKILL_FILE, 'utf8');
+  assert.match(skill, /save that text unchanged at the expected path/, 'Step 6 saves a returned report instead of dropping it');
+  assert.equal(skill.includes('The skill writes nothing itself'), false, 'the skill now writes a refused file from the reply');
 });
 
 test('library.json lists the agent and the skill', () => {
