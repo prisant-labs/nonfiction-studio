@@ -185,7 +185,7 @@ function resolvedPrefixes(agentSlug, bibleRoot, platformOverride) {
 // WebSearch/WebFetch tools and are therefore subject to the web gate. A
 // DIFFERENT question from AGENT_WRITE_SCOPES membership (fact-checker and
 // citation-manager are web-gated but NOT write-scoped; the reverse also
-// holds for the other four table agents). Moved here unchanged from the
+// holds for the other five table agents). Moved here unchanged from the
 // former RESEARCH_AGENTS set in hooks/pre-tool-use.mjs so both hooks share
 // one definition instead of drifting independently.
 // ---------------------------------------------------------------------------
