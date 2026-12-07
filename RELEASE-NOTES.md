@@ -2,6 +2,40 @@
 
 Curated, author-facing highlights of each Nonfiction Studio release, newest first: what a release means for someone writing a book with the plugin. For the complete, chronological record of every change, see [CHANGELOG.md](https://github.com/prisant-labs/nonfiction-studio/blob/main/CHANGELOG.md).
 
+## 0.3.1 - 2026-12-07
+
+A fix release. The drafting partner no longer tells you to use a citation agent that does not exist. It now sends you to the skill that builds your endnotes and bibliography. The release also carries the decision record that plans the next set of agents.
+
+### What this means for you
+
+- **Ask for a formatted citation and you get a working next step.** When you asked `drafting-partner` to format a citation, it told you to invoke `citation-manager`. That agent was never shipped. It now tells you to run `/nonfiction-studio:nfs-build-apparatus`, which builds Chicago-style endnotes and a bibliography from your research ledger. The `research-librarian` reference page carried the same wrong hand-off and is corrected too.
+- **The plan for the next agents is written down.** ADR-0027 (Wave 2 roster refresh) records which agents come next and how they will reach you: a deep mode of `nfs-check-chapter` that adds the voice and continuity reviewers, agents you build yourself living in your book's own `.claude/agents/` folder, and a revision pass that proposes changes instead of rewriting a chapter. Nothing in it is built yet, so nothing you use changes.
+
+To update an existing install, run `/plugin update nonfiction-studio@prisant-labs`. No book needs a migration step. This is a PATCH release because it fixes agent instructions and adds a decision record; no command, flag or file format changed.
+
+### Install
+
+```
+/plugin marketplace add prisant-labs/agent-plugins
+/plugin install nonfiction-studio@prisant-labs
+```
+
+The marketplace entry pins to `v0.3.1`.
+
+### Surface support
+
+Unchanged from 0.3.0: the Claude Code CLI is fully supported. Cowork and claude.ai chat cannot install the plugin as shipped, because it keeps executables in a top-level `bin/` folder.
+
+### Known limitations
+
+- The fix changes agent instructions only. A text test checks the new wording; no live drafting session has shown the agent following it.
+- Tier B (maintainer-run, model-integration CI) was not re-run for this release. The last live run was on the 0.3.0 release candidate.
+- Everything listed under 0.3.0's known limitations still applies.
+
+### Known regressions
+
+None.
+
 ## 0.3.0 - 2026-12-04
 
 A feature release. Two guides take a new or an existing book from install to a first checked chapter. `ns-status` and the status line show progress and gate history as small glyphs. The per-chapter quality check can now find a name capitalized two ways across chapters. A session started from a checkout of the plugin now runs that checkout's own tools.
