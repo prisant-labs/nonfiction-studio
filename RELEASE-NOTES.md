@@ -2,6 +2,47 @@
 
 Curated, author-facing highlights of each Nonfiction Studio release, newest first: what a release means for someone writing a book with the plugin. For the complete, chronological record of every change, see [CHANGELOG.md](https://github.com/prisant-labs/nonfiction-studio/blob/main/CHANGELOG.md).
 
+## 0.4.0 - 2026-12-07
+
+A feature release. You can now ask for a developmental read of your whole book: an editor's read of how the book works from start to finish, not a check of one chapter.
+
+### What this means for you
+
+- **A whole-book read, in the order a reader meets it.** Run `/nonfiction-studio:nfs-read-through`. The skill works out your chapter order, counts the words, and shows you a reading plan. Nothing runs until you say yes.
+- **A report on how the book reads.** The new `developmental-editor` agent reads every drafted chapter in order. For each chapter, the report says what the reader now knows, believes, expects and is still owed, and where the energy rises or sags. It names the first point where the book turns predictable. It lists Critical, Important and Minor findings, each tied to a file and line, each with what it costs the reader and a direction for fixing it.
+- **Nothing in your book is edited.** The read never changes a chapter or your outline. A hook stops the agent from writing anywhere outside the plugin's state folder.
+- **Every run keeps its own report.** Each report is saved as `read-through.md` in its own timestamped folder under the state folder, so you can compare a read before and after a revision.
+- **Long books are read in sections.** Above 50,000 words of chapter text, the book is read in consecutive sections. Each section hands what the reader knows to the next, and a final pass merges the sections into one report.
+
+The read runs on Opus and reads the whole book, so it is the most expensive run in the plugin. Two live runs on the sample book cost about $0.48 for a single read and about $1.14 for a read in sections; a full-length book costs more.
+
+To update an existing install, run `/plugin update nonfiction-studio@prisant-labs`. No book needs a migration step. This is a MINOR release because it adds a skill and an agent and changes nothing that already works.
+
+### Install
+
+```
+/plugin marketplace add prisant-labs/agent-plugins
+/plugin install nonfiction-studio@prisant-labs
+```
+
+The marketplace entry pins to `v0.4.0`.
+
+### Surface support
+
+Unchanged from 0.3.1: the Claude Code CLI is fully supported. Cowork and claude.ai chat cannot install the plugin as shipped, because it keeps executables in a top-level `bin/` folder.
+
+### Known limitations
+
+- Claude Code 2.1.329 refuses some report file names when a subagent writes them. The report is named to avoid that, and if a write is still refused, the agent returns the report and the skill saves it unchanged. No live run has reached that fallback yet.
+- The two live runs approved the reading plan in advance, so no live run has yet shown the skill stopping for your yes.
+- Two runs over the same book can rate the same kind of problem at different tiers. Read the findings, not only the tier counts.
+- Tier B (maintainer-run, model-integration CI) was not re-run for this release, and its two new eval cases have not run yet.
+- Everything listed under 0.3.1's known limitations still applies.
+
+### Known regressions
+
+None.
+
 ## 0.3.1 - 2026-12-07
 
 A fix release. The drafting partner no longer tells you to use a citation agent that does not exist. It now sends you to the skill that builds your endnotes and bibliography. The release also carries the decision record that plans the next set of agents.
