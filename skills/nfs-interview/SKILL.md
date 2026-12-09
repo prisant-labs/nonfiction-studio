@@ -7,8 +7,8 @@ when_to_use: "Use when the author says 'set up my book' or 'continue my intervie
 chain:
   - interviewer
 metadata:
-  version: "0.2.0"
-  updated: 2026-10-04
+  version: "0.2.1"
+  updated: 2026-12-08
 ---
 
 This skill is the interview front door. It checks for an interrupted intake, delegates the conversational interview to the `interviewer` agent, oversees the per-section DRAFT flush to `context/brief.md`, presents the draft brief for review, and closes with conditional next-step suggestions.
@@ -47,6 +47,8 @@ Use the Read tool on `context/brief.md`.
 Before this flow's first write (the first DRAFT-block flush in Step 3), take the ai-use-log.jsonl count snapshot described in Step 6's Compliance append section for `context/brief.md`.
 
 ## Step 2 - Delegate to the interviewer agent
+
+Run this dispatch in the foreground: set `run_in_background` to `false`. A dispatch that leaves it unset can start in the background, and then the steps below run before the interview has happened.
 
 Spawn the `interviewer` agent, passing the current brief state as context. The chain edge for this delegation is `nfs-interview -> interviewer` per `agents/_chain-permitted.yaml` (TSK-044 (chain contract, Phase 1)).
 

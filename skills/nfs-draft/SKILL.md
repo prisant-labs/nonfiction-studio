@@ -8,8 +8,8 @@ chain:
   - drafting-partner
   - line-editor
 metadata:
-  version: "0.2.0"
-  updated: 2026-10-04
+  version: "0.2.1"
+  updated: 2026-12-08
 ---
 
 This skill is the drafting front door. It resolves the chapter argument against the slug registry, loads the chapter's outline entry and evidence set, alerts on an empty ledger and waits for explicit author confirmation before proceeding, orchestrates `drafting-partner` then `line-editor`, and confirms the final file via a Read check. The agents are the sole writers of `<chapters-dir>/<slug>.md`; the skill orchestrates, confirms, and reports.
@@ -105,6 +105,8 @@ Create `<state-dir>/logs/` if it does not exist. Then continue to Step 4. If the
 
 ## Step 4 - Delegate to drafting-partner
 
+Run this dispatch in the foreground: set `run_in_background` to `false`. A dispatch that leaves it unset can start in the background, and then the skill reads the chapter file before the agent has written it.
+
 Spawn `drafting-partner` via the `nfs-draft -> drafting-partner` chain edge, passing:
 - The chapter outline section from `structure/outline.md` (promise, beats, evidence-needed list)
 - The relevant EV entries from `research/evidence-log.md` (or a note that the ledger is empty if the author confirmed an empty-ledger proceed in Step 3)
@@ -124,6 +126,8 @@ If `drafting-partner` halts on check 1 (voice profile absent) or check 2 (outlin
 ---
 
 ## Step 5 - Delegate to line-editor
+
+Run this dispatch in the foreground: set `run_in_background` to `false`. A dispatch that leaves it unset can start in the background, and then the author is asked to review proposals that do not exist yet.
 
 Spawn `line-editor` via the `nfs-draft -> line-editor` chain edge, passing:
 - The chapter slug and the current content of `<chapters-dir>/<slug>.md` confirmed at the end of Step 4
