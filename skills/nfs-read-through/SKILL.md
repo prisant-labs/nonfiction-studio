@@ -7,8 +7,8 @@ when_to_use: "Use when several chapters are drafted and the author wants to know
 chain:
   - developmental-editor
 metadata:
-  version: "0.1.0"
-  updated: 2026-12-07
+  version: "0.1.1"
+  updated: 2026-12-08
 ---
 
 This skill is the whole-book reading front door. It builds the order in which a reader meets the chapters, counts the words to choose between one read and a sectional read, shows the author the plan, and then dispatches the `developmental-editor` agent, which reads every drafted chapter in order and writes a report. The `developmental-editor` agent writes the run's report files. The skill writes one only when Claude Code refuses the agent's write and the agent returns the file's content instead (Step 6). Nothing in this flow writes a chapter or `structure/outline.md` (ADR-0028, whole-manuscript read-through; ADR-0027, Wave 2 roster refresh, Decision 4).
@@ -142,7 +142,9 @@ The dispatch brief carries:
 - for a later section, the previous section file; for the merge, every section file;
 - the sentence "Write no other file."
 
-Single read: one dispatch, which writes `read-throughs/<run-id>/read-through.md` under the state folder. Sectional read: one dispatch per section, strictly in order and in the foreground, each started only after the previous section file exists. Then one merge dispatch, which writes `read-through.md`.
+Single read: one dispatch, which writes `read-throughs/<run-id>/read-through.md` under the state folder. Sectional read: one dispatch per section, strictly in order, each started only after the previous section file exists. Then one merge dispatch, which writes `read-through.md`.
+
+Run every dispatch in the foreground, single, section and merge alike: set `run_in_background` to `false` on every dispatch. A dispatch that leaves it unset can start in the background, and then Step 6 looks for the file before the agent has written it, and a later section starts before the section it reads exists.
 
 ---
 

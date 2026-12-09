@@ -124,6 +124,19 @@ test('the brief carries the book title, and the merged report drops the carried 
   assert.match(agent, /The merged `read-through\.md` has no "Carry-forward state" section/, 'the merge pass omits the carried state');
 });
 
+// A live nfs-check-chapter run on 2026-12-08 showed an Agent dispatch with `run_in_background` unset
+// starting in the background (ADR-0029). Step 6 reads the report file as soon as the dispatch returns,
+// and each section pass reads the previous section file, so every dispatch here must name the setting.
+test('every dispatch names the foreground setting, because Step 6 reads the file it writes', () => {
+  const skill = readFileSync(SKILL_FILE, 'utf8');
+  const start = skill.indexOf('## Step 5 - Dispatch developmental-editor');
+  const end = skill.indexOf('## Step 6', start);
+  assert.ok(start >= 0 && end > start, 'Step 5 and Step 6 headings exist');
+  const step5 = skill.slice(start, end);
+  assert.match(step5, /set `run_in_background` to `false` on every dispatch/, 'Step 5 names the foreground setting');
+  assert.match(step5, /single, section and merge/, 'the setting covers all three dispatch modes');
+});
+
 test('library.json lists the agent and the skill', () => {
   const lib = JSON.parse(readFileSync(join(REPO_ROOT, 'library.json'), 'utf8'));
   assert.ok(lib.components.agents.includes('developmental-editor'));
