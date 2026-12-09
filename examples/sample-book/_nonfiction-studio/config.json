@@ -156,6 +156,6 @@
     "drafting-partner": "sonnet",
     "line-editor": "sonnet",
     "developmental-editor": "opus",
-    "continuity-checker": "haiku"
+    "continuity-checker": "sonnet"
   }
 }

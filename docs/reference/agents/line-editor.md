@@ -33,7 +33,7 @@ contract, so anchoring done at draft time is never lost downstream.
 
 The `line-editor` does not critique structure (that role belongs to
 `developmental-editor`, which the `nfs-read-through` skill runs) and does not score voice
-adherence (that role belongs to `voice-guardian`).
+adherence (that role belongs to the gate's voice check).
 
 ## Invocation triggers
 
@@ -215,8 +215,8 @@ consistency. Voice assessment belongs to the gate's voice check, and
 - **No structural critique.** Structural issues are noted and deferred to
   `developmental-editor`. The line-editor does not issue critique that belongs
   to the structural phase.
-- **No voice scoring.** Voice-drift assessment belongs to the gate's voice check
-  and `voice-guardian`. The
+- **No voice scoring.** Voice-drift scoring belongs to the gate's voice check,
+  which `voice-guardian` explains. The
   line-editor produces no score, drift note, or qualitative style evaluation.
 
 Per A-02 (platform capability baseline), a plugin-shipped agent cannot declare

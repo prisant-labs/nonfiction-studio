@@ -100,9 +100,12 @@ Take the markers marked `flagged: true`, in the engine's order, largest `|z|`
 first. For each one:
 
 1. **Quote the passage that drives it**, with its location as
-   `<chapters-dir>/<slug>.md:<line>`. For the engine's worst marker, start from the
-   `explain.passage` word range the engine reports. For any other marker, find the
-   passage by reading the chapter.
+   `<chapters-dir>/<slug>.md:<line>`. The engine's `explain.passage` names one
+   marker, the one with the largest `|z|`, which may not be a flagged one. Use its
+   word range only when `explain.passage.marker` is the flagged marker you are
+   explaining, and only as a starting point: the engine counts words after it
+   strips markup, so the range is approximate. Confirm the passage by reading the
+   chapter. For every other marker, find the passage by reading the chapter.
 2. **Name the marker in plain language**, for example "the sentences grew
    longer and more uniform here, so the baseline's variation is lost".
 3. **State a likely cause**, such as a shift of topic, a more formal register, or

@@ -13,6 +13,7 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ### Changed
 
+- A new book's `_nonfiction-studio/config.json` now routes `continuity-checker` to `sonnet` rather than `haiku`, matching the agent's own model (ADR-0029). The shipped examples and fixtures say the same. No code reads this key today, so an existing book that still says `haiku` behaves the same.
 - The Tier B eval budget cap rises from $0.50 to $0.60, because the graded set grows from 20 to 24 cases and the worst case the harness allows now costs about $0.53 (ADR-0029, amending ADR-0018, Tier B eval harness contract).
 
 ## [0.4.0] - 2026-12-07

@@ -118,6 +118,35 @@ test('deep mode runs no reviewer on a gate error and keeps the findings out of t
   assert.equal(/fact-checker`? (agent )?is dispatched/.test(text), false, 'deep mode never dispatches fact-checker (ADR-0027, Decision 5)');
 });
 
+/** The text of one `### 6x` subsection of the skill, up to the next heading. */
+function step6(text, letter) {
+  const start = text.indexOf('### 6' + letter + ' ');
+  assert.ok(start !== -1, 'Step 6' + letter + ' exists');
+  const next = text.indexOf('\n### ', start + 1);
+  return text.slice(start, next === -1 ? undefined : next);
+}
+
+test('Step 6a states every skip condition for each reviewer (ADR-0029, Decision 3)', () => {
+  const a = step6(readFileSync(SKILL_FILE, 'utf8'), 'a');
+  assert.match(a, /`voice-guardian` runs only when all three hold/);
+  assert.match(a, /the `style` element is adopted/, 'voice review needs style adopted');
+  assert.match(a, /`stylometry` check is not `skip`/, 'voice review needs the voice check to have run');
+  assert.match(a, /`flagged: true`/, 'voice review needs at least one flagged marker');
+  assert.match(a, /`continuity-checker` runs only when the book has at least two chapter files/);
+  assert.match(a, /ls -1 <chapters-dir>\/\*\.md/, 'the chapter count comes from the resolved chapters folder');
+});
+
+test('Step 6b skips only the reviewer whose engine failed, and 6c and 6d keep voice-guardian first', () => {
+  const text = readFileSync(SKILL_FILE, 'utf8');
+  assert.match(step6(text, 'b'), /On exit 2, skip the reviewer that needed that output/);
+  const c = step6(text, 'c');
+  assert.ok(c.indexOf('Dispatch `voice-guardian` first') !== -1, 'voice-guardian is dispatched first');
+  assert.ok(c.indexOf('Then dispatch `continuity-checker`') > c.indexOf('Dispatch `voice-guardian` first'), 'continuity-checker follows');
+  assert.match(c, /Run both in the foreground/);
+  assert.match(step6(text, 'd'), /`voice-guardian` first/, 'the replies are shown in dispatch order');
+  assert.match(c, /Only when it is adopted may the agent read `research\/evidence-log\.md`/, 'the evidence log is read only when claims is adopted');
+});
+
 test('no deep-mode component document names a report file to write', () => {
   const files = [
     SKILL_FILE,
