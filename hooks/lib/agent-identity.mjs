@@ -113,10 +113,19 @@ export function resolveAgentLabel(event) {
 //   structure-architect  structure/, research/        agents/structure-architect.md:67-69
 //   thesis-architect     context/, structure/         agents/thesis-architect.md:64-66
 //   developmental-editor <state-dir>/                 agents/developmental-editor.md, Reads and writes
+//   voice-guardian       .claude/agent-memory/        agents/voice-guardian.md, Reads and writes
+//   continuity-checker   .claude/agent-memory/        agents/continuity-checker.md, Reads and writes
 //
 // developmental-editor's entry is the whole state folder, because this table's granularity is a
 // folder. Its prose limits it further, to <state-dir>/read-throughs/, and narrowing the guard to
 // that subfolder is deferred by ADR-0028 (whole-manuscript read-through).
+//
+// voice-guardian and continuity-checker declare memory: project, and Claude Code then adds Write
+// and Edit, which work outside the memory folder too. Their prose claims only their memory, so
+// each entry is the whole memory folder, per ADR-0029 (nfs-check-chapter deep mode). It is not each
+// agent's own subfolder, because that subfolder's name is observed (ADR-0004, plugin agent memory,
+// found a plugin-prefixed name) rather than documented, and a wrong name would deny every memory
+// write. fact-checker also has memory but stays absent, for the reason given below.
 //
 // Deliberately ABSENT (absence means UNCONSTRAINED, not denied - roadmap row
 // 1.1, no false denies under ambiguity):
@@ -152,7 +161,9 @@ export const AGENT_WRITE_SCOPES = {
   'line-editor': [CHAPTERS_DIR_SCOPE],
   'structure-architect': ['structure/', 'research/'],
   'thesis-architect': ['context/', 'structure/'],
-  'developmental-editor': [STATE_DIR_SCOPE]
+  'developmental-editor': [STATE_DIR_SCOPE],
+  'voice-guardian': ['.claude/agent-memory/'],
+  'continuity-checker': ['.claude/agent-memory/']
 };
 
 /**

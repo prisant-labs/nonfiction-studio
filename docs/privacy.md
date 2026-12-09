@@ -14,6 +14,8 @@ The fact-checker agent remembers which claims it has already verified against wh
 
 **To clear it:** delete the directory. It rebuilds itself as you keep working; nothing else is affected.
 
+Two more agents keep memory beside it, under `.claude/agent-memory/`, when you run `nfs-check-chapter` in deep mode. `voice-guardian` remembers which voice markers flagged in which chapter, one line per chapter. `continuity-checker` keeps a glossary of names, figures and dates, each with the chapter where it first appears. Neither stores chapter text wholesale. Delete either folder to clear it.
+
 ### 2. Project state (`_nonfiction-studio/`)
 
 **Location:** the `_nonfiction-studio/` folder inside your book project, created when you first set up the project.

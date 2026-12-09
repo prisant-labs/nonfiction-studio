@@ -135,7 +135,7 @@ Delete `_nonfiction-studio/` and `nonfiction-studio.json`. In a git working tree
 The skill finishes by running the doctor. Expect no findings, and one notice for each of the four elements you have not adopted. Then try:
 
 1. `/nonfiction-studio:nfs-status-dashboard` shows each chapter with its status, word count, and latest gate verdict. See [nfs-status-dashboard](../reference/skills/nfs-status-dashboard.md).
-2. `/nonfiction-studio:nfs-check-chapter ch01-the-first-question` runs the gate on one chapter. Replace the example with one of your file names, without `.md`. See [nfs-check-chapter](../reference/skills/nfs-check-chapter.md).
+2. `/nonfiction-studio:nfs-check-chapter ch01-the-first-question` runs the gate on one chapter. Replace the example with one of your file names, without `.md`. See [nfs-check-chapter](../reference/skills/nfs-check-chapter.md). Add `deep` for a closer review after the gate. The voice review needs the `style` element, and the continuity review needs at least two chapters. Its findings never change the verdict.
 3. `/nonfiction-studio:nfs-doctor` re-runs the integrity report whenever you want it. See [nfs-doctor](../reference/skills/nfs-doctor.md).
 
 In an adopted book with nothing else adopted, the gate runs `prompt_scrub`, `continuity`, `state_coherence`, and `overlap`. It skips `claim_coverage` and `quote_fidelity` because `claims` is not adopted. It skips `stylometry` and names `nfs-adopt style` as the way to turn it on. A fresh book may also show `session_write_flag` as skipped, because no chapter was written in the current session.

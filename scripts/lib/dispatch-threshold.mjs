@@ -10,11 +10,12 @@
 //
 //               The threshold is 70%. It was chosen, not derived, in ADR-0010 (Tier B trigger
 //               and credential), and re-examined on 2026-10-14 against the graded set that
-//               ADR-0018 (Tier B eval harness contract) defines: 20 chain cases across 11 files.
-//               The 16 hook cases no longer count. At 70%, 14 of 20 must pass, so the gate
-//               absorbs 6 misses (14 of 20 is 70%) and fails at 7 (13 of 20 is 65%). The count
+//               ADR-0018 (Tier B eval harness contract) defines: 24 chain cases across 13 files.
+//               The 16 hook cases no longer count. At 70%, 17 of 24 must pass, so the gate
+//               absorbs 7 misses (17 of 24 is 71%) and fails at 8 (16 of 24 is 67%). The count
 //               rose from 18 cases in 10 files when ADR-0028 (whole-manuscript read-through)
-//               added the nfs-read-through edge. A chain
+//               added the nfs-read-through edge, and to 24 in 13 files when ADR-0029
+//               (nfs-check-chapter deep mode) added its two edges. A chain
 //               file holds one or two cases. Three two-case files misrouting completely therefore
 //               fail the run, and one or two files misrouting pass it. The report lists every
 //               failed case, and that list, not this gate, is the per-edge signal.

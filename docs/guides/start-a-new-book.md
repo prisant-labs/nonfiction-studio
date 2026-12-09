@@ -161,6 +161,8 @@ If the chapter has no claim markers at all, the skill says it is unmarked and do
 
 Run `/nonfiction-studio:nfs-check-chapter` with the chapter. See [nfs-check-chapter](../reference/skills/nfs-check-chapter.md).
 
+Add `deep` after the chapter, as in `/nonfiction-studio:nfs-check-chapter <chapter> deep`, for a closer review after the gate: one reviewer explains each voice marker the gate flagged, with a quoted passage, and another checks the chapter's figures, dates and cross-references against your other chapters. Their findings appear in a separate section and never change the verdict.
+
 The gate runs seven checks. Each returns `pass`, `warn`, or `block`, and a block names the check and the finding:
 
 | Check | What it asks |

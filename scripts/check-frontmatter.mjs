@@ -50,7 +50,8 @@ const COLOR_ENUM = new Set(['red', 'orange', 'yellow', 'green', 'blue', 'purple'
 const MODEL_ALLOWED = new Set(['inherit', 'haiku', 'sonnet', 'opus', 'fable']);
 
 // D-09 (learning checker agents): only these agents may carry memory: project.
-const MEMORY_ROSTER = new Set(['fact-checker']);
+// voice-guardian and continuity-checker joined with ADR-0029 (nfs-check-chapter deep mode).
+const MEMORY_ROSTER = new Set(['fact-checker', 'voice-guardian', 'continuity-checker']);
 
 // Forbidden agent frontmatter keys per A-02 (platform capability baseline).
 // Platform ignores these for plugin-shipped agents; declaring them is a latent hazard.

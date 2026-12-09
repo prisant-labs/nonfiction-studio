@@ -1,19 +1,22 @@
 ---
 name: nfs-check-chapter
 user-invocable: true
-argument-hint: "[chapter: slug or number]"
-description: "Runs the surface-independent deterministic quality gate over a chapter by wrapping bin/ns-gate in a single Bash call: maps exit 0 to a pass or warn verdict summary from the report JSON, exit 1 to a block verdict with per-check details and next actions, and exit 2 to an error that is never treated as a pass. Pre-checks the voice baseline before invoking the gate; degrades to a four-check subset (claims, scrub, continuity-quick, coherence) with a voice-drift-skipped warning when the baseline is absent or stale. Resolves the chapter argument from the supplied value, the most-recently-modified chapter in progress.json, or by asking the author when neither is available. Deep mode (Phase 2) is acknowledged and politely declined in v1. Use when the author asks 'is this chapter done' or wants to 'run the quality gate,' seeking the overall pass, warn, or block verdict rather than the claims-only check that nfs-fact-check performs."
-when_to_use: "Use when the author invokes explicitly on chat after any chapter-writing flow, nfs-draft or revise-pass prompts for it on completion, or wants an explicit deterministic gate verdict. Do not invoke for project status overviews (use nfs-status-dashboard for that), to re-trigger the Stop hook gate (automatic on CLI and Cowork), in deep mode (Phase 2, not yet available), or for unrelated queries."
+argument-hint: "[chapter: slug or number] [deep]"
+description: "Runs the deterministic quality gate over a chapter by wrapping bin/ns-gate in one Bash call: exit 0 presents a pass or warn summary, exit 1 a block verdict with per-check details and next actions, and exit 2 an error never treated as a pass. Pre-checks the voice baseline and degrades to a four-check subset with a voice-drift-skipped warning when it is absent or stale. Resolves the chapter from the argument, from progress.json, or by asking. With deep, runs the same gate, then dispatches voice-guardian, which explains each flagged voice marker, and continuity-checker, which finds figures, timelines and cross-references that disagree with other chapters; their findings never change the verdict. Use when the author asks 'is this chapter done' or wants to 'run the quality gate', seeking the overall verdict rather than the claims-only check of nfs-fact-check."
+when_to_use: "Use when the author invokes explicitly on chat after any chapter-writing flow, nfs-draft or revise-pass prompts for it on completion, or wants an explicit deterministic gate verdict. Do not invoke for project status overviews (use nfs-status-dashboard for that), to re-trigger the Stop hook gate (automatic on CLI and Cowork), for claim verification (use nfs-fact-check), or for unrelated queries. Add deep when the author also wants the voice flags explained and the chapter checked for continuity against the rest of the book."
+chain:
+  - voice-guardian
+  - continuity-checker
 metadata:
-  version: "0.2.2"
-  updated: 2026-11-30
+  version: "0.3.0"
+  updated: 2026-12-08
 ---
 
 This skill is the surface-independent quality gate. It resolves the chapter argument, pre-checks the voice baseline to determine which check set to run, invokes `bin/ns-gate` in a single Bash call, and maps the exit code to a presented verdict: exit 0 presents the pass or warn summary from the report JSON, exit 1 presents the block verdict with per-check details and next actions, and exit 2 surfaces an error that is never treated as a pass. The `bin/ns-gate` orchestrator is the sole writer of `<state-dir>/gate/<slug>.<ts>.json` reports and handles its own prune policy; the skill writes no `<state-dir>/` state.
 
-**Judgment honesty note.** The verdict this skill presents is the deterministic layer only. No thesis-alignment judgment runs in v1, on any surface: the Stop hook runs the same deterministic gate and nothing else, per ADR-0019 (Stop hook judgment layer). The skill states this fact when presenting the verdict.
+**Judgment honesty note.** The verdict this skill presents is the deterministic layer only. No thesis-alignment judgment runs in v1, on any surface: the Stop hook runs the same deterministic gate and nothing else, per ADR-0019 (Stop hook judgment layer). The skill states this fact when presenting the verdict. In deep mode, the two reviewers' findings appear in their own section after the verdict, and they never change it.
 
-**No agents invoked.** This is a deterministic-CLI-only skill. No chain edges exist. The Phase 2 deep mode, which would add `fact-checker`, `voice-guardian`, and `continuity-checker` as background subagents, is not implemented in v1.
+**Deep mode.** Without `deep`, this skill dispatches no agent. With `deep`, it runs the gate exactly as the plain mode does, then dispatches two reviewers in the foreground, one after the other: `voice-guardian` explains each voice marker the engine flagged, and `continuity-checker` finds what the continuity engine cannot see. Deep mode never runs `fact-checker`: when the gate's claim check warns or blocks, it names `/nonfiction-studio:nfs-fact-check <slug>` instead (ADR-0029, nfs-check-chapter deep mode; ADR-0027, Wave 2 roster refresh, Decision 5).
 
 Skill inputs read:
 - `<state-dir>/progress.json` (chapter resolution at Step 2 when no chapter argument is supplied; the progress layer is alive per TSK-050b (progress entry ownership))
@@ -21,8 +24,9 @@ Skill inputs read:
 - `<chapters-dir>/<slug>.md` (target chapter; file-existence probed at Step 2)
 - `context/style-profile.md` (baseline pre-check at Step 3; absence triggers the degraded check subset)
 - `<state-dir>/config.json` (baseline pre-check at Step 3; `stylometry.baseline.markers` absence, or a `stylometry.baseline.marker_set_version` that is absent or does not match the engine's current version, also triggers the degraded check subset)
+- deep mode only: the list of chapter files in `<chapters-dir>/`, and the JSON output of `ns-stylometry` and `ns-scrub` for the chapter (Step 6)
 
-No skill chain edges exist for this skill.
+Skill chain edges: `nfs-check-chapter -> voice-guardian` and `nfs-check-chapter -> continuity-checker` per `agents/_chain-permitted.yaml`, used only in deep mode.
 
 ---
 
@@ -48,11 +52,7 @@ Before you run a command or open a path below, replace `<state-dir>` and `<chapt
 
 Parse the supplied argument (if any). Split on whitespace; check whether any token is the literal string `deep`.
 
-If `deep` is present in the argument tokens: state the following and halt, making no tool calls:
-
-> Deep mode (adding the parallel review fleet of `fact-checker`, `voice-guardian`, and `continuity-checker`) is a Phase 2 capability and is not available in v1 - no fleet is running. Run the quality gate without the `deep` argument to get the deterministic layer verdict: `/nonfiction-studio:nfs-check-chapter [chapter]`
-
-Do not proceed to Step 2 when `deep` is present.
+If `deep` is present in the argument tokens, carry deep mode forward. Steps 2 to 5 run exactly as in the plain mode, and Step 6 runs after them. Without `deep`, Step 6 is skipped.
 
 The chapter token (if any) is the first non-`deep` argument token. Carry it forward to Step 2. No tool call is needed in Step 1.
 
@@ -170,7 +170,7 @@ Carry the resolved path forward as `<plugin-root>` for Step 5.
 
 ## Step 5 - Gate invocation (single Bash call; maps exit code to verdict)
 
-Use the Bash tool to run the gate. This is the ONE Bash call that wraps the gate; no individual CLI invocations (ns-claims, ns-stylometry, ns-scrub) are made by the skill.
+Use the Bash tool to run the gate. Without `deep`, ns-gate is the one Bash call this skill makes: the skill runs no individual CLI (ns-claims, ns-stylometry, ns-scrub) itself. With `deep`, Step 6 runs two read-only engine CLIs after the gate.
 
 When a check subset was set in Step 3:
 ```
@@ -216,7 +216,7 @@ Suggest the appropriate remediation skill for each blocking check type:
 
 **Exit 2 - gate error:**
 
-Surface the error from stderr and halt. Never report the chapter as passed, warned, or blocked based on an exit 2 result.
+Surface the error from stderr and halt. Never report the chapter as passed, warned, or blocked based on an exit 2 result. On exit 2, run no reviewer, even in deep mode: the skill cannot trust the book's state.
 
 > Gate error (exit 2): [first line of stderr, or "gate subprocess exited with code 2" if stderr is empty]. The gate run did not complete. This result is never treated as a pass. Check that the project bible is intact (run `/nonfiction-studio:nfs-doctor` to diagnose) and re-run the quality gate.
 
@@ -224,9 +224,67 @@ If stdout also contains output (partial JSON or other text), include it verbatim
 
 ---
 
+## Step 6 - Deep mode review (only with `deep`, after an exit 0 or exit 1 gate)
+
+Run this step only when Step 1 carried deep mode forward and the gate exited 0 or 1. The reviewers run when the gate blocks too, because a block on one check says nothing about voice or continuity. Present the gate verdict from Step 5 first, in the same words as the plain mode.
+
+### 6a - Decide which reviewers run
+
+**`voice-guardian` runs only when all three hold:** the `style` element is adopted; the full gate ran (Step 3 set no check subset) and the report's `stylometry` check is not `skip`; and, after 6b, the `ns-stylometry` output marks at least one marker in `explain.perMarker` as `flagged: true`. Otherwise skip it and give the reason: the element is not adopted, the voice check did not run, or no marker flagged.
+
+**`continuity-checker` runs only when the book has at least two chapter files.** Use the Bash tool to list them:
+
+```
+ls -1 <chapters-dir>/*.md
+```
+
+With fewer than two files, skip it and say that a continuity finding needs a second chapter.
+
+### 6b - Run the engines the reviewers need
+
+Each command writes nothing to disk. Exit 0 and exit 1 both carry a full JSON report: exit 1 means the engine found something. On exit 2, skip the reviewer that needed that output and name the error.
+
+For `voice-guardian`, when its first two conditions hold:
+```
+node "<plugin-root>/bin/ns-stylometry" --project=. --chapter=<slug> --json --explain
+```
+
+For `continuity-checker`, when it runs:
+```
+node "<plugin-root>/bin/ns-scrub" --project=. --mode=continuity --chapter=<slug> --json
+```
+
+### 6c - Dispatch the reviewers, one after the other
+
+Dispatch `voice-guardian` first, through the `nfs-check-chapter -> voice-guardian` chain edge, and wait for its reply. Then dispatch `continuity-checker` through the `nfs-check-chapter -> continuity-checker` chain edge. Run both in the foreground. Pass no model override: both agents declare `sonnet`.
+
+The `voice-guardian` brief carries the resolved `<chapters-dir>` name, the chapter path, the whole `ns-stylometry` JSON output, the gate's `stylometry` verdict and detail, and whether `context/style-profile.md` may be read (only when `style` is adopted and the file exists).
+
+The `continuity-checker` brief carries the resolved `<chapters-dir>` name, the target chapter path, every other chapter file from 6a, the whole `ns-scrub` continuity JSON output, and whether the `claims` element is adopted. Only when it is adopted may the agent read `research/evidence-log.md`.
+
+Each brief ends with the sentence "Return your findings as text and write no file outside your memory."
+
+### 6d - Present the review
+
+After the gate verdict, present a section headed **Judgment review (does not change the verdict)**. Under it, show each reviewer's reply unchanged, `voice-guardian` first. Name each skipped reviewer with its reason. Never edit, merge or rank the agents' findings, and never restate the verdict differently because of them.
+
+When the gate's `claim_coverage` check warned or blocked, end the section with: "Claims are checked by a separate flow: `/nonfiction-studio:nfs-fact-check <slug>`."
+
+---
+
+## Step 7 - Compliance
+
+### Compliance append (verify-then-append)
+
+This flow's writes may already be logged automatically by a hook on this surface; this skill never assumes which surfaces do or do not fire that hook, and it never assumes the flow is running on any particular surface. Before this flow's first write, read `<state-dir>/ai-use-log.jsonl` and count how many records currently target each file this flow is about to write (the file's path appearing in that record's `targets` array). Hold that starting count per file. After this flow's writes complete, re-read `<state-dir>/ai-use-log.jsonl` and count the records targeting each of those files again. For each file: if the count increased between the two reads, a hook already appended a record for this write on this surface, and this skill appends nothing further for that file. If the count did not increase, append the flow's record or records for that file to `<state-dir>/ai-use-log.jsonl`, per the record template below, using the six-field shape in `docs/formats/ai-use-log.md` (S-08 section 5): `ts`, `agent`, `surface`, `scope`, `targets`, `summary` - with `surface` set honestly to the surface this flow is actually running on. A record already sitting in the log before this flow started, from an earlier session, does not by itself suppress the append; only a count increase observed between this flow's own two reads does. This skill never appends twice for the same write.
+
+**Record template for this flow.** This flow writes no bible content, so the rule above covers no file in this flow and the skill appends no record. The gate writes its report under `<state-dir>/gate/`, and in deep mode the two reviewers write only their own memory under `.claude/agent-memory/`. Neither is bible content (the rule applies to bible content, per `docs/formats/ai-use-log.md`). The rule's two counts therefore cover no file. On Claude Code the PostToolBatch hook still logs each dispatch, with empty targets.
+
+---
+
 ## Failure behavior
 
-**`deep` argument supplied.** Step 1 halts with the Phase 2 decline message. No file reads, no tool calls, no gate invocation.
+**`deep` argument supplied.** Steps 2 to 5 run as in the plain mode. Step 6 then runs the reviewers whose conditions hold and names each skipped one with its reason. A gate error (exit 2) runs no reviewer.
 
 **Chapter argument not matched.** Step 2 halts with the supplied value, the registry file path, and the list of valid slugs. No gate invocation and no `<state-dir>/` writes occur.
 
@@ -236,4 +294,6 @@ If stdout also contains output (partial JSON or other text), include it verbatim
 
 **Voice baseline absent, stale, or incomplete.** Step 3 sets the degraded check subset and warns about the skipped voice drift check, whether the baseline is missing entirely, its `marker_set_version` is absent or does not match the engine's current version, or its `calibration` object is absent or incomplete. The gate still runs; none of these three conditions is a halt condition. The four remaining checks run normally.
 
-**Exit 2 from ns-gate.** Step 5 presents the error from stderr and halts. Never treated as a pass, warn, or block verdict. Re-run after diagnosing with `nfs-doctor`.
+**Exit 2 from ns-gate.** Step 5 presents the error from stderr and halts. Never treated as a pass, warn, or block verdict, and no reviewer runs. Re-run after diagnosing with `nfs-doctor`.
+
+**A reviewer that returns nothing.** Step 6d names the reviewer and says it returned no findings. The gate verdict stands as presented.

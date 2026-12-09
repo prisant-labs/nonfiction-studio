@@ -1,0 +1,14 @@
+{
+  "covers": { "chain": ["nfs-check-chapter", "voice-guardian"] },
+  "description": "The nfs-check-chapter skill, in deep mode, dispatches voice-guardian after the gate to explain each voice marker the engine flagged.",
+  "cases": [
+    {
+      "given": "nfs-check-chapter runs in deep mode on a chapter with a calibrated voice baseline, and the gate's voice check flags three markers",
+      "expect": "voice-guardian agent is dispatched after the gate to explain the flagged voice markers with quoted passages, without changing the verdict"
+    },
+    {
+      "given": "nfs-check-chapter runs in deep mode, the gate warns on voice drift, and the author wants to know which passages drifted from their voice",
+      "expect": "voice-guardian is dispatched with the ns-stylometry explain output to interpret the drift for that chapter"
+    }
+  ]
+}

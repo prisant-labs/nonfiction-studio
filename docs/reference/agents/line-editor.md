@@ -195,8 +195,9 @@ skill runs for structural work.
 
 **Voice scoring.** The line-editor does not produce a voice-drift statistic, a
 qualitative style-adherence assessment, or a note about overall register
-consistency. Voice assessment belongs to `voice-guardian`, which runs after the
-line-editor pass and interprets the deterministic output of `bin/ns-stylometry`.
+consistency. Voice assessment belongs to the gate's voice check, and
+`voice-guardian` interprets the deterministic output of `bin/ns-stylometry` in
+`nfs-check-chapter` deep mode.
 
 ## Guardrails
 
@@ -214,7 +215,8 @@ line-editor pass and interprets the deterministic output of `bin/ns-stylometry`.
 - **No structural critique.** Structural issues are noted and deferred to
   `developmental-editor`. The line-editor does not issue critique that belongs
   to the structural phase.
-- **No voice scoring.** Voice-drift assessment is `voice-guardian`'s role. The
+- **No voice scoring.** Voice-drift assessment belongs to the gate's voice check
+  and `voice-guardian`. The
   line-editor produces no score, drift note, or qualitative style evaluation.
 
 Per A-02 (platform capability baseline), a plugin-shipped agent cannot declare
@@ -223,12 +225,10 @@ those fields. Every guardrail above is enforced in the agent's system prompt.
 
 ## Natural next step
 
-After a `line-editor` session, the natural next step is `voice-guardian` (Phase 2),
-which interprets the deterministic output of `bin/ns-stylometry` and provides
-qualitative notes on any drift markers the run raised. In Phase 1, where
-`voice-guardian` is not yet in the pipeline, the quality gate is the next stop:
-invoke `nfs-check-chapter` or `nfs-fact-check` to confirm claim coverage and
-gate clearance. If the author accepts meaning-change proposals and wants to
+After a `line-editor` session, the natural next step is the quality gate:
+invoke `nfs-check-chapter`, or `nfs-fact-check` to confirm claim coverage and
+gate clearance. Adding `deep` to `nfs-check-chapter` has `voice-guardian`
+explain, with quoted passages, any voice markers the engine flagged. If the author accepts meaning-change proposals and wants to
 confirm that claim markers remain intact after the edits land, running
 `bin/ns-claims` on the revised chapter is a fast verification.
 

@@ -1,0 +1,14 @@
+{
+  "covers": { "chain": ["nfs-check-chapter", "continuity-checker"] },
+  "description": "The nfs-check-chapter skill, in deep mode, dispatches continuity-checker after the gate to compare the chapter with the rest of the book.",
+  "cases": [
+    {
+      "given": "nfs-check-chapter runs in deep mode on chapter 04 of a book with six drafted chapters, after the voice review returns",
+      "expect": "continuity-checker agent is dispatched to compare chapter 04's figures, timeline and cross-references with the other five chapters"
+    },
+    {
+      "given": "nfs-check-chapter runs in deep mode and the author suspects a statistic in this chapter disagrees with one cited earlier in the book",
+      "expect": "continuity-checker is dispatched with the ns-scrub continuity output to find figures and dates that disagree across chapters"
+    }
+  ]
+}

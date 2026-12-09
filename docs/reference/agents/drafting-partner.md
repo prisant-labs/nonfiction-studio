@@ -31,7 +31,7 @@ receive `[UNVERIFIED]` rather than a fabricated anchor.
 
 The `drafting-partner` does not line-edit its own output, does not score voice
 adherence, and does not generate formatted citations from memory. Those roles
-belong to `line-editor`, `voice-guardian`, and the `nfs-build-apparatus` skill respectively.
+belong to `line-editor`, the gate's voice check, and the `nfs-build-apparatus` skill respectively.
 It also does not write to `_nonfiction-studio/` machine state; chapter word counts and
 session progress are the PostToolBatch hook's responsibility per D-06
 (single-writer state discipline).
@@ -197,8 +197,9 @@ The agent drafts in the register, rhythm, and diction described in
 `context/style-profile.md`, observing any item on the do-not list. It does not
 score its own voice adherence, rewrite its output for style, or embed voice-quality
 notes in the chapter file. If the agent suspects a passage drifts from the profile,
-it notes this in a session observation. Voice scoring belongs to `voice-guardian`
-and sentence-level polishing belongs to `line-editor`.
+it notes this in a session observation. Voice scoring belongs to the gate's voice
+check, which `voice-guardian` explains in `nfs-check-chapter` deep mode, and
+sentence-level polishing belongs to `line-editor`.
 
 ## Guardrails
 
@@ -220,7 +221,7 @@ and sentence-level polishing belongs to `line-editor`.
   per D-06 (single-writer state discipline). The agent does not write to `_nonfiction-studio/`
   under any circumstance.
 - **No line-editing or voice scoring.** Sentence-level revision is `line-editor`'s
-  role; voice-drift scoring is `voice-guardian`'s.
+  role; voice-drift scoring belongs to the gate's voice check.
 
 Per A-02 (platform capability baseline), a plugin-shipped agent cannot declare
 `hooks`, `permissionMode`, or `mcpServers` in frontmatter; the platform ignores

@@ -99,7 +99,8 @@ The two agents differ from `fact-checker`, which also has `memory: project` but 
 - `nfs-check-chapter` gains `chain: [voice-guardian, continuity-checker]`, and `agents/_chain-permitted.yaml` gains the same two edges, which `scripts/check-frontmatter.mjs` holds in parity.
 - The skill carries the shared verify-then-append compliance stanza, byte for byte. Its record template says that deep mode writes no bible content, so it appends no record. Memory files are the agents' working state, not bible content.
 - The [AI use log format](../formats/ai-use-log.md) lists `nfs-check-chapter` among the skills that carry the rule.
-- Two eval files cover the two edges, under ADR-0018.
+- Two eval files cover the two edges, under ADR-0018, with two cases each. The graded set grows from 20 cases in 11 files to 24 in 13. At the 70 percent threshold, 17 of 24 must pass.
+- This record amends ADR-0018's budget cap, from $0.50 to $0.60. ADR-0018 set the cap just above the worst case its design allows, every call retried once and taking three turns. At 24 cases that worst case is about $0.53, above the old cap. A live run of the 20 cases on v0.4.0 cost $0.068, so the cap still stops only a genuine spend regression.
 - `library.json` lists both agents, and each gets a reference page and an example page.
 - The skill's version moves from 0.2.2 to 0.3.0, a MINOR change under ADR-0017, because the author can see `deep` begin to work.
 

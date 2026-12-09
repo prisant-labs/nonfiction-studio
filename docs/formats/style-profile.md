@@ -88,5 +88,5 @@ The `Baseline reference` section carries three fixed fields and must not duplica
 - `bin/ns-doctor` (the eleventh check in `hooks/lib/doctor-engine.mjs`'s `runChecks`): reads this file's `Baseline reference` block directly and cross-checks its `captured` and `sample_count` fields against `_nonfiction-studio/config.json`'s stylometry baseline, per "Doctor validation" above.
 - `drafting-partner`: reads `## Voice`, `## Diction`, `## Rhythm`, `## Do`, and `## Do not` for craft guidance when generating chapter prose.
 - `line-editor`: reads the same craft sections to calibrate line edits against the author's voice.
-- `voice-guardian`: monitors the active writing session against the profile and raises stylometry alerts when drift exceeds the threshold in `config.json`.
+- `voice-guardian`: in `nfs-check-chapter` deep mode, reads the profile, when the `style` element is adopted, to explain each voice marker the engine flagged. It raises no alert and computes no score of its own.
 - `SessionStart` hook: injects a compact form of the craft guidance sections into the session orientation block.
