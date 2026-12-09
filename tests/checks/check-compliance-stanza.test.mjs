@@ -61,14 +61,14 @@ function cloneRealRepo(label) {
 // Real-repo clone tests
 // ---------------------------------------------------------------------------
 
-test('real repo: exits 0 on the actual seven-skill tree', () => {
+test('real repo: exits 0 on the actual eight-skill tree', () => {
   const { root, cleanup } = cloneRealRepo('compliance-clean');
   try {
     const result = runClonedChecker(root, SCRIPT);
     assert.equal(result.status, 0, 'must exit 0 on the real, unmodified tree; got: ' + result.combined);
-    assert.match(result.combined, /7 dispatching skill\(s\) found/, 'reports seven dispatching skills');
+    assert.match(result.combined, /8 dispatching skill\(s\) found/, 'reports eight dispatching skills');
     for (const slug of [
-      'nfs-capture-voice', 'nfs-draft', 'nfs-fact-check',
+      'nfs-capture-voice', 'nfs-check-chapter', 'nfs-draft', 'nfs-fact-check',
       'nfs-interview', 'nfs-outline', 'nfs-read-through', 'nfs-research',
     ]) {
       assert.match(result.combined, new RegExp(slug), 'names ' + slug + ' as a dispatching skill');

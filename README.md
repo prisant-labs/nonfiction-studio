@@ -22,7 +22,7 @@ Most AI writing tools generate plausible prose and leave the verification to you
   <img src="https://img.shields.io/badge/version-0.4.0-blue?style=flat-square" alt="Version 0.4.0">
   <img src="https://img.shields.io/badge/tier-universal%20(Bronze)-CD7F32?style=flat-square" alt="Conformance tier: universal (Bronze)">
   <a href="#the-catalog"><img src="https://img.shields.io/badge/skills-16-brightgreen?style=flat-square" alt="16 skills"></a>
-  <a href="#subagents"><img src="https://img.shields.io/badge/subagents-9-brightgreen?style=flat-square" alt="Subagents: 9"></a>
+  <a href="#subagents"><img src="https://img.shields.io/badge/subagents-11-brightgreen?style=flat-square" alt="Subagents: 11"></a>
   <a href="#command-line-engines"><img src="https://img.shields.io/badge/CLIs-9-brightgreen?style=flat-square" alt="9 CLIs"></a>
   <a href="https://agentskills.io/specification"><img src="https://img.shields.io/badge/spec-agentskills.io-orange?style=flat-square" alt="Agent Skills Spec"></a>
 </p>
@@ -113,7 +113,7 @@ See [docs/quickstart.md](docs/quickstart.md) for the fuller walkthrough, or open
 
 Nonfiction Studio is a Claude Code plugin that runs a structured authoring workflow for a non-fiction book, from the first intake question to publisher-ready back matter. Four things work together.
 
-- **A team of specialist subagents.** An interviewer that captures the brief, a thesis architect, a structure architect, a voice-capture agent, a research librarian, a drafting partner, an adversarial fact-checker, a developmental editor that reads the whole book in order, and a line editor. Each has a bounded role and a defined moment it is invoked.
+- **A team of specialist subagents.** An interviewer that captures the brief, a thesis architect, a structure architect, a voice-capture agent, a research librarian, a drafting partner, an adversarial fact-checker, a developmental editor that reads the whole book in order, a line editor, and a voice guardian and a continuity checker that review a chapter in the gate's deep mode. Each has a bounded role and a defined moment it is invoked.
 - **A plain-Markdown project bible.** Your book's state lives in ordinary files in your own folder: `context/`, `structure/`, `chapters/`, `research/`, `production/`. No database, no proprietary format, no lock-in. You can read, diff, and version-control every one of them.
 - **Deterministic engines behind every measurement.** Voice drift, claim coverage, quote fidelity, and state coherence are computed by Node programs you can run yourself, not judged by a model. The same engine that scores your chapter scores it identically tomorrow.
 - **A quality gate that runs before anything counts as done.** Seven checks, a named verdict, and a written report. It fires automatically as a Stop hook where hooks are available, and it is a command you can run by hand anywhere.
@@ -182,7 +182,7 @@ A verdict is `pass`, `warn`, or `block`, and a block names the check and the fin
 
 ## The catalog
 
-**16 skills, 9 subagents, 9 CLIs, and 2 output styles**, plus hooks on six events. Every component has a reference page under `docs/reference/`, indexed from [docs/README.md](docs/README.md), and most ship a worked example alongside it.
+**16 skills, 11 subagents, 9 CLIs, and 2 output styles**, plus hooks on six events. Every component has a reference page under `docs/reference/`, indexed from [docs/README.md](docs/README.md), and most ship a worked example alongside it.
 
 ### Skills
 
@@ -214,7 +214,7 @@ Skills are what you invoke, as `/nonfiction-studio:<name>`. Each one orchestrate
 
 **Check the state (3)**
 
-- **[nfs-check-chapter](docs/reference/skills/nfs-check-chapter.md)** - runs the deterministic gate over a chapter and translates the verdict into plain language, including which check blocked and what to do about it. It works on every surface, including chat, where hooks never fire and this is the only way to get a verdict. If your voice baseline is missing or stale it degrades honestly to the checks it can still run and tells you the voice check was skipped, rather than reporting a pass that did not measure everything.
+- **[nfs-check-chapter](docs/reference/skills/nfs-check-chapter.md)** - runs the deterministic gate over a chapter and translates the verdict into plain language, including which check blocked and what to do about it. It works on every surface, including chat, where hooks never fire and this is the only way to get a verdict. If your voice baseline is missing or stale it degrades honestly to the checks it can still run and tells you the voice check was skipped, rather than reporting a pass that did not measure everything. With `deep`, it then runs `voice-guardian` and `continuity-checker` for a closer review whose findings never change the verdict.
 - **[nfs-status-dashboard](docs/reference/skills/nfs-status-dashboard.md)** - narrates the per-chapter board straight from `ns-status`: status, word count, open claims, drift statistic, and latest gate verdict for each chapter, plus whole-book totals. Rows the engine itself flags, meaning drift above that same row's own calibrated threshold or a blocking verdict, are marked as such. It computes nothing and writes nothing of its own, so what you read is exactly what the engine reports.
 - **[nfs-doctor](docs/reference/skills/nfs-doctor.md)** - the diagnostic front door, and the first thing to run when something looks wrong. Its default report checks bible integrity end to end: folder structure, file schemas, evidence and source marker grammar, orphan markers, cross-references, word-count coherence, config validity, snapshot naming, style-profile structure, and AI-use-log coverage (which chapters have a covering disclosure record, and the coverage fraction), then groups the findings by type with a routing hint for each. Read-only by default; the single write it can perform, installing the status line, is offered explicitly and never happens without a yes.
 
@@ -224,7 +224,7 @@ Skills are what you invoke, as `/nonfiction-studio:<name>`. Each one orchestrate
 
 ### Subagents
 
-Nine bounded specialist roles. None of them is a general-purpose writer: each is invoked by a skill at a defined moment, does one job, and hands back. The permitted invocations are declared in `agents/_chain-permitted.yaml`, so an agent cannot quietly call another one.
+Eleven bounded specialist roles. None of them is a general-purpose writer: each is invoked by a skill at a defined moment, does one job, and hands back. The permitted invocations are declared in `agents/_chain-permitted.yaml`, so an agent cannot quietly call another one.
 
 - **[interviewer](docs/reference/agents/interviewer.md)** - conducts the intake conversation and writes the project bible from it, covering all ten sections from project basics to your definition of done. It flushes each section as it is confirmed, which is what makes an interrupted interview resumable.
 - **[thesis-architect](docs/reference/agents/thesis-architect.md)** - sharpens the controlling idea before any structure is drawn, on the principle that an outline built on a vague thesis produces chapters that cannot be argued. Also invoked mid-project when the thesis shifts during drafting.
@@ -235,6 +235,8 @@ Nine bounded specialist roles. None of them is a general-purpose writer: each is
 - **[fact-checker](docs/reference/agents/fact-checker.md)** - runs the adversarial verification pass, advancing each evidence entry from pending to verified, unverified, interpretation, or source-unverifiable, and writing the per-chapter report. It is mandatory in the Stop-gate sequence, after the claims engine has measured coverage.
 - **[line-editor](docs/reference/agents/line-editor.md)** - applies clarity, grammar, consistency, and rhythm edits, always as proposals rather than as changes already made. It flags anything that would alter meaning, and it never removes or rewrites a claim marker, so polishing cannot silently break the evidence chain.
 - **[developmental-editor](docs/reference/agents/developmental-editor.md)** - reads the whole book in chapter order and reports how it reads: the reader's state after each chapter, energy, the first predictability point, and Critical, Important and Minor findings tied to file and line. It writes only its own report and never edits a chapter or the outline.
+- **[voice-guardian](docs/reference/agents/voice-guardian.md)** - explains each voice marker the gate's engine flagged in a chapter: the passage that drives it, the marker in plain words, a likely cause, and a direction. It interprets the numbers and never scores or changes the verdict. It runs in `nfs-check-chapter` deep mode.
+- **[continuity-checker](docs/reference/agents/continuity-checker.md)** - checks one chapter against the rest of the book for figures, timelines and cross-references that disagree, which the deterministic continuity scan cannot see. It quotes both passages and proposes no correction. It runs in `nfs-check-chapter` deep mode.
 
 ### Command-line engines
 
@@ -321,7 +323,7 @@ Whether to move the CLIs so that Cowork and chat can install the plugin is an op
 |---|---|
 | **Current version** | `0.4.0` (source of truth: [`library.json`](library.json)) |
 | **Status** | Pre-1.0; Phase 1 complete, later phases in progress |
-| **Components** | 16 skills, 9 subagents, 9 CLIs, 2 output styles, hooks on six events |
+| **Components** | 16 skills, 11 subagents, 9 CLIs, 2 output styles, hooks on six events |
 | **Conformance** | `universal` (Bronze) at Standard 0.12 |
 | **Agent targets** | Claude Code (Cowork and chat cannot install it as shipped; see Surfaces) |
 | **Runtime** | Node 22.12 or later; nothing to install at runtime (hooks and CLIs parse YAML with a vendored subset parser, `hooks/lib/mini-yaml.mjs`; the `yaml` package in `package.json` is used only by the repository's CI checkers) |
@@ -366,7 +368,7 @@ Optional online research (DOI and URL lookups) uses Claude's own WebSearch and W
 
 ## Privacy and memory
 
-The fact-checker keeps a small cache of verified claims at `.claude/agent-memory/nonfiction-studio-fact-checker/` inside your project folder, so it does not re-verify the same claim against the same source twice. It stores claim and source verification outcomes only, never your unpublished manuscript text wholesale. Delete that directory any time to clear it; it simply rebuilds as you keep working.
+The fact-checker keeps a small cache of verified claims at `.claude/agent-memory/nonfiction-studio-fact-checker/` inside your project folder, so it does not re-verify the same claim against the same source twice. It stores claim and source verification outcomes only, never your unpublished manuscript text wholesale. In `nfs-check-chapter` deep mode, `voice-guardian` and `continuity-checker` keep similar caches under `.claude/agent-memory/`: which voice markers flagged in which chapter, and a glossary of names, figures and dates with where each first appears. Delete that directory any time to clear it; it simply rebuilds as you keep working.
 
 `nfs-new-book` can generate a `book-context` skill at `.claude/skills/book-context/SKILL.md`, committed into your project tree: your thesis one-liner, top style rules, chapter map, and open-claims count, each naming the file it was read from. It is generated only on an explicit yes; declining, or answering in a non-interactive session, writes nothing. Delete the file any time to remove it; a later `nfs-new-book` run then offers to regenerate it.
 

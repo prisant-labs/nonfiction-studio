@@ -156,8 +156,9 @@ const SELF_REF_PHRASES_LOWER = SELF_REF_PHRASES.map(p => p.toLowerCase());
 //   not normalized, causing it to fire as intended.
 //
 // Scope: typos and plural drift are OUTSIDE v1 deterministic scope (they break
-// case-folded identity). Those are covered by the continuity-checker agent's
-// semantic pass in Phase 2.
+// case-folded identity). No shipped component checks them: the continuity-checker
+// agent (ADR-0029) looks for figures, timelines, cross-references and claim
+// phrasing that disagree between chapters, not for spelling variants.
 //
 // Finding type: continuity.name-mismatch
 

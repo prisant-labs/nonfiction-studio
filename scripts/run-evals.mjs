@@ -98,12 +98,14 @@ const EVALS_DIR = join(REPO_ROOT, 'evals');
 // The cap covers the worst case this design allows. If every call timed out once and was
 // retried, a run would cost about 2 x $0.068 = $0.14. If, on top of that, every reply tried a
 // tool, was denied, and took three turns, it would cost about 3 x $0.14 = $0.41. The three-turn
-// figure is an assumption, taken from a probe whose plugin hooks were still on. $0.50 sits just
+// figure is an assumption, taken from a probe whose plugin hooks were still on. $0.50 sat just
 // above $0.41, so exit 3 means a genuine spend regression, such as a change that lets tools run,
 // not an ordinary batch. The previous $1.50 cap was sized for 34 cases whose children read the
-// repository. The graded set grew to 20 cases with ADR-0028 (whole-manuscript read-through), so the
-// worst case scales to about $0.46, still under the cap.
-const BUDGET_CAP_USD = 0.50;
+// repository. The graded set grew to 20 cases with ADR-0028 (whole-manuscript read-through), and
+// the worst case scaled to about $0.46. It grew to 24 cases with ADR-0029 (nfs-check-chapter deep
+// mode), and the worst case scales to about 24 x $0.0037 x 2 x 3 = $0.53, so the cap moves to
+// $0.60, again just above it. A live run of the 20 cases on v0.4.0 cost $0.068.
+const BUDGET_CAP_USD = 0.60;
 const MODEL = 'haiku';
 
 /** Per-call timeout. Raised from 60 seconds (issue #5): five calls on the 2026-09-23 GitHub run

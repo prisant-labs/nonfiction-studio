@@ -35,10 +35,11 @@
 # readers together: a chain contract that is no longer read fails open, not loudly.
 #
 # Every edge is derived from a spec sentence; the per-edge comment cites the source.
-# Of the Phase 2 agents, only developmental-editor appears here, per ADR-0028
-# (whole-manuscript read-through). No other Phase 2 or Phase 3 agent appears
-# (voice-guardian, continuity-checker, citation-manager, comps-analyst,
-# compliance-auditor, etc.). No speculative or invented edges.
+# Of the Phase 2 agents, developmental-editor appears here per ADR-0028
+# (whole-manuscript read-through), and voice-guardian and continuity-checker per
+# ADR-0029 (nfs-check-chapter deep mode). No other Phase 2 or Phase 3 agent appears
+# (citation-manager, comps-analyst, compliance-auditor, etc.). No speculative or
+# invented edges.
 
 # =============================================================================
 # Agent-to-skill edge
@@ -109,3 +110,10 @@ nfs-fact-check:
 # refresh) makes developmental-editor with OPP-D04 the first Wave 2 build.
 nfs-read-through:
   - developmental-editor
+
+# ADR-0029 (nfs-check-chapter deep mode), Decision 6, from ADR-0027 (Wave 2 roster
+# refresh), Decision 5: "Deep mode gives nfs-check-chapter chain edges to the two
+# agents." The skill dispatches voice-guardian first, then continuity-checker.
+nfs-check-chapter:
+  - voice-guardian
+  - continuity-checker

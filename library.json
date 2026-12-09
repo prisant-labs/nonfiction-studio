@@ -7,6 +7,7 @@
   "agent-targets": ["claude"],
   "components": {
     "agents": [
+      "continuity-checker",
       "developmental-editor",
       "drafting-partner",
       "fact-checker",
@@ -15,7 +16,8 @@
       "research-librarian",
       "structure-architect",
       "thesis-architect",
-      "voice-capture"
+      "voice-capture",
+      "voice-guardian"
     ],
     "skills": [
       "nfs-adopt",

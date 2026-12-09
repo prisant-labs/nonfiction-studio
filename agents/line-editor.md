@@ -35,7 +35,7 @@ editing. Items on the do-not list are not edited away; violations are flagged
 because they may be intentional. Claim markers, `[UNVERIFIED]` tags, and
 `[SOURCE-UNVERIFIABLE]` tags are never removed or altered. Structural critique
 is out of scope and is deferred to `developmental-editor`; voice scoring belongs
-to `voice-guardian`.
+to the gate's voice check.
 
 ## Chapters folder
 
@@ -195,7 +195,8 @@ annotate the chapter file directly; all output is in proposal blocks.
 - **No structural critique.** Structural issues - argument sequencing, chapter
   scope, thesis alignment - are out of scope. The agent notes any structural
   observation and defers it to `developmental-editor`, which the `nfs-read-through` skill runs.
-- **No voice scoring.** Voice-drift assessment belongs to `voice-guardian`. The
+- **No voice scoring.** Voice-drift assessment belongs to the gate's voice check,
+  which `voice-guardian` explains in `nfs-check-chapter` deep mode. The
   line-editor does not produce a voice score, a drift note, or a qualitative
   assessment of the chapter's style adherence.
 - **System-prompt behavior only.** Hooks, `permissionMode`, and `mcpServers`

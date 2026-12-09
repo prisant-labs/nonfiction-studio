@@ -278,6 +278,6 @@ same logical position.
   and deferred to `developmental-editor` without issuing an edit proposal.
 - **No voice scoring.** The transcript contains no drift statistic, no qualitative
   register assessment, and no note about overall style adherence. Voice assessment
-  belongs to `voice-guardian`.
+  belongs to the gate's voice check, which `voice-guardian` explains.
 - **House convention reused.** All proposals use the `drafting-partner`
   PROPOSED REPLACEMENT format. No third format was introduced.

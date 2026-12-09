@@ -6,6 +6,16 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+### Added
+
+- `nfs-check-chapter` deep mode. `/nonfiction-studio:nfs-check-chapter <chapter> deep` runs the gate exactly as before, then dispatches two new agents, one after the other. `voice-guardian` explains each voice marker the engine flagged, with the passage that drives it, a likely cause and a direction, and never scores. `continuity-checker` checks the chapter against the rest of the book for figures, timelines, cross-references and, when claims are adopted, claim phrasings that disagree, which the continuity engine cannot see. Both run on `sonnet`, return their findings as text in a section that never changes the verdict, and keep project memory. No reviewer runs on a gate error, and deep mode never runs `fact-checker` (ADR-0029, nfs-check-chapter deep mode).
+- The write-scope guard now binds `voice-guardian` and `continuity-checker` to `.claude/agent-memory/`, because `memory: project` adds Write and Edit tools that would otherwise reach any file.
+
+### Changed
+
+- A new book's `_nonfiction-studio/config.json` now routes `continuity-checker` to `sonnet` rather than `haiku`, matching the agent's own model (ADR-0029). The shipped examples and fixtures say the same. No code reads this key today, so an existing book that still says `haiku` behaves the same.
+- The Tier B eval budget cap rises from $0.50 to $0.60, because the graded set grows from 20 to 24 cases and the worst case the harness allows now costs about $0.53 (ADR-0029, amending ADR-0018, Tier B eval harness contract).
+
 ## [0.4.0] - 2026-12-07
 
 ### Added
