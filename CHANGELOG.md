@@ -19,6 +19,7 @@ This file is written from the commit history of the branch it ships from, not fr
 ### Fixed
 
 - `nfs-read-through` now runs every `developmental-editor` dispatch in the foreground by setting `run_in_background` to `false`. A live `nfs-check-chapter` run showed that a dispatch leaving the setting unset can start in the background. Here that would make the skill look for the report before the agent had written it, and start a later section before the section it reads existed.
+- The same fix now covers every other skill that dispatches an agent: `nfs-capture-voice`, `nfs-draft` (both agents), `nfs-fact-check`, `nfs-interview`, `nfs-outline` (both agents, every thesis revision pass included) and `nfs-research`. Each reads the agent's reply or the files it wrote in its next step. A new tree test fails the build if any skill's dispatch step leaves the setting unset.
 
 ## [0.4.0] - 2026-12-07
 

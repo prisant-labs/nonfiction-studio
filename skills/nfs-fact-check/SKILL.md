@@ -7,8 +7,8 @@ when_to_use: "Use when the author finishes drafting and wants claims verified, n
 chain:
   - fact-checker
 metadata:
-  version: "0.4.1"
-  updated: 2026-12-04
+  version: "0.4.2"
+  updated: 2026-12-08
 ---
 
 This skill is the verification front door. It resolves the chapter argument, runs an engine-backed marker inventory via `bin/ns-claims`, states the web gate status, delegates the authoritative verification pass to the `fact-checker` agent, confirms agent writes via Read checks, and formats the three counts from the agent's per-chapter report. The `fact-checker` agent is the sole writer of chapter markers and EV status transitions; the skill orchestrates, confirms, and reports. The skill writes no `<state-dir>/progress.json` - the open-claims total is maintained by the PostToolBatch hook per D-06 (single-writer state discipline).
@@ -149,6 +149,8 @@ Use the Read tool on `<state-dir>/config.json` to check whether `research.web_en
 - **Gate open** (`research.web_enabled: true`, running on CLI or Cowork): "Online pass enabled. The agent will attempt DOI and URL resolution for SRC records referenced by the chapter's EV entries."
 - **Gate closed** (field absent, `false`, or any other value): "Online pass is not enabled for this project (`research.web_enabled` is not `true` in `<state-dir>/config.json`). To enable it, add `\"research\": { \"web_enabled\": true }` to `<state-dir>/config.json`. For claims that remain unresolved, source text can be pasted; the agent analyzes pasted content with the same quote-and-attribute discipline per D-13 (security posture)."
 - **On chat** (even when gate is open): "Note: WebSearch and WebFetch may not be available on the chat surface. Paste source content for any claims the agent cannot resolve from the evidence ledger alone."
+
+Run this dispatch in the foreground: set `run_in_background` to `false`. A dispatch that leaves it unset can start in the background, and then Step 5 checks for the agent's writes before it has made them.
 
 Spawn `fact-checker` via the `nfs-fact-check -> fact-checker` chain edge, passing:
 - The chapter slug and file path (`<chapters-dir>/<slug>.md`)

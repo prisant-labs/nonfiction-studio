@@ -8,8 +8,8 @@ chain:
   - thesis-architect
   - structure-architect
 metadata:
-  version: "0.2.0"
-  updated: 2026-10-04
+  version: "0.2.1"
+  updated: 2026-12-08
 ---
 
 This skill is the outline front door. It confirms the project brief via a deterministic Bash guard, optionally invokes `thesis-architect` when the controlling idea is absent, delegates all chapter architecture to `structure-architect`, presents the draft outline for author review, and confirms the written structure files via Read checks. The agents perform all structure file writes; the skill orchestrates, confirms, and reports.
@@ -77,6 +77,8 @@ Use the Read tool on `structure/thesis.md`.
 
 - **File is absent or empty:** invoke `thesis-architect` via the `nfs-outline -> thesis-architect` chain edge to produce the controlling idea.
 
+Run this dispatch in the foreground: set `run_in_background` to `false`. A dispatch that leaves it unset can start in the background, and then the author is asked to confirm a thesis the agent has not yet written. This holds for every `thesis-architect` dispatch in this step, including each revision pass.
+
 **Two-revision-pass cap.** After each thesis-architect run, present the produced thesis to the author for confirmation.
 - If the author accepts: continue to Step 3 (`full`) or close (`thesis`).
 - If the author rejects: note this as revision pass 1 and re-invoke `thesis-architect` with the rejection rationale.
@@ -106,6 +108,8 @@ Use the Read tool on `structure/thesis.md`.
 ## Step 3 - Invoke structure-architect (full and chapters scopes)
 
 Use the Read tool on `research/evidence-log.md`. If the file exists and contains evidence entries, note this for the agent context. If the file is absent or empty, note the absence.
+
+Run this dispatch in the foreground: set `run_in_background` to `false`. A dispatch that leaves it unset can start in the background, and then Step 4 presents an outline the agent has not yet written.
 
 Spawn `structure-architect` via the `nfs-outline -> structure-architect` chain edge, passing:
 - The content of `context/brief.md`

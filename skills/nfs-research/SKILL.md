@@ -7,8 +7,8 @@ when_to_use: "Use when the author wants to gather sources before drafting, or nf
 chain:
   - research-librarian
 metadata:
-  version: "0.2.0"
-  updated: 2026-10-04
+  version: "0.2.1"
+  updated: 2026-12-08
 ---
 
 This skill is the research front door. It confirms the chapter outline is present via a deterministic Bash guard, resolves any chapter scope argument against the slug registry, presents the research agenda with the web gate status, delegates all ledger writes to the `research-librarian` agent, and reports the three counts from the agent's session output. The `research-librarian` agent is the sole allocator of EV and SRC identifiers and the sole writer of the ledger files; the skill writes no ledger files and no `<state-dir>/` state.
@@ -87,6 +87,8 @@ Use the Read tool on `research/evidence-log.md` to note the current highest EV I
 Present the research agenda to the author: the chapter scope (or general scope label), the open-question items to resolve, the source and evidence high-water marks, and the web gate status. Wait for author approval before delegating.
 
 ## Step 4 - Delegate to research-librarian
+
+Run this dispatch in the foreground: set `run_in_background` to `false`. A dispatch that leaves it unset can start in the background, and then Step 5 reports from a session that has not finished.
 
 Spawn `research-librarian` via the `nfs-research -> research-librarian` chain edge, passing:
 - The chapter scope and its evidence-needed items and claim list from `structure/outline.md` (or the label "general research, no chapter scope" if omitted)

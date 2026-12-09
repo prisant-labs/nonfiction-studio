@@ -7,8 +7,8 @@ when_to_use: "Use when the author says 'capture my voice', 'set my writing style
 chain:
   - voice-capture
 metadata:
-  version: "0.2.2"
-  updated: 2026-11-30
+  version: "0.2.3"
+  updated: 2026-12-08
 ---
 
 This skill is the voice-capture front door. It orients the author to the profile's purpose, collects writing samples, assesses their word count against the calibration floor, discloses the calibration cost before delegating, delegates all computation and file writes to the `voice-capture` agent, confirms the output files via Read checks, relays the agent's regime disclosure, and previews selected baseline marker values in plain language. The `voice-capture` agent performs all computation and all writes.
@@ -100,6 +100,8 @@ Use the Read tool on `context/brief.md` to load genre and tone context. If the f
 Before delegating, state one sentence of cost disclosure: calibration resamples the corpus a large, fixed number of times to measure natural same-voice variation, and this takes real time - seconds to roughly a minute, proportional to corpus size.
 
 **Register bucketing eligibility (silent unless eligible).** If the author labeled two or more sample groups while submitting in Step 2, use the Bash tool to count words in each labeled group separately. When two or more groups each reach at least 300 words, note this as an eligible register-bucketing addendum to forward to the agent. When fewer than two groups qualify - including when the author gave no labels at all - say nothing about register bucketing; continue exactly as if it had never come up. This is never a blocker: the addendum, when eligible, rides along with the delegation below and never changes what happens in the rest of this step.
+
+Run this dispatch in the foreground: set `run_in_background` to `false`. A dispatch that leaves it unset can start in the background, and then Step 4 checks for the profile files before the agent has written them.
 
 Spawn the `voice-capture` agent via the `nfs-capture-voice -> voice-capture` chain edge, passing:
 - All submitted samples (pasted text or the paths if already on disk), or the Path B instruction if no samples were provided
