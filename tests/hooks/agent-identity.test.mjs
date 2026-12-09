@@ -131,10 +131,11 @@ test('resolveAgentLabel: field present but not a string returns null', () => {
 });
 
 // ---------------------------------------------------------------------------
-// AGENT_WRITE_SCOPES: the exact six-agent table (brief section 1b; developmental-editor added by ADR-0028).
+// AGENT_WRITE_SCOPES: the exact eight-agent table (brief section 1b; developmental-editor added by
+// ADR-0028; voice-guardian and continuity-checker added by ADR-0029).
 // ---------------------------------------------------------------------------
 
-test('AGENT_WRITE_SCOPES: exactly the six table agents with their exact allowed prefixes', () => {
+test('AGENT_WRITE_SCOPES: exactly the eight table agents with their exact allowed prefixes', () => {
   assert.equal(STATE_DIR_SCOPE, '<state-dir>/', 'the state-folder token is resolved per book at check time');
   assert.equal(CHAPTERS_DIR_SCOPE, '<chapters-dir>/', 'the chapters-folder token is resolved per book at check time (ADR-0016)');
   assert.deepEqual(
@@ -167,6 +168,16 @@ test('AGENT_WRITE_SCOPES: exactly the six table agents with their exact allowed 
     [STATE_DIR_SCOPE],
     'developmental-editor per agents/developmental-editor.md, Reads and writes (ADR-0028)'
   );
+  assert.deepEqual(
+    AGENT_WRITE_SCOPES['voice-guardian'],
+    ['.claude/agent-memory/'],
+    'voice-guardian per agents/voice-guardian.md, Reads and writes (ADR-0029)'
+  );
+  assert.deepEqual(
+    AGENT_WRITE_SCOPES['continuity-checker'],
+    ['.claude/agent-memory/'],
+    'continuity-checker per agents/continuity-checker.md, Reads and writes (ADR-0029)'
+  );
 });
 
 test('AGENT_WRITE_SCOPES: fact-checker, interviewer, voice-capture, citation-manager are deliberately absent', () => {
@@ -182,8 +193,8 @@ test('AGENT_WRITE_SCOPES: fact-checker, interviewer, voice-capture, citation-man
   );
 });
 
-test('AGENT_WRITE_SCOPES: exactly six keys total (no accidental extra entries)', () => {
-  assert.equal(Object.keys(AGENT_WRITE_SCOPES).length, 6);
+test('AGENT_WRITE_SCOPES: exactly eight keys total (no accidental extra entries)', () => {
+  assert.equal(Object.keys(AGENT_WRITE_SCOPES).length, 8);
 });
 
 test('checkAgentWriteConstraint: developmental-editor may write only under the state folder (ADR-0028)', () => {
