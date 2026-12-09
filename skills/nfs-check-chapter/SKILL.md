@@ -266,7 +266,7 @@ Each brief ends with the sentence "Return your findings as text and write no fil
 
 ### 6d - Present the review
 
-After the gate verdict, present a section headed **Judgment review (does not change the verdict)**. Under it, show each reviewer's reply unchanged, `voice-guardian` first. Name each skipped reviewer with its reason. Never edit, merge or rank the agents' findings, and never restate the verdict differently because of them.
+After the gate verdict, present a section headed **Judgment review (does not change the verdict)**. Under it, show each reviewer's reply unchanged, `voice-guardian` first: paste the whole reply as the agent returned it, quoted passages and locations included. Do not summarize, shorten or paraphrase a reply, even when it is long. Name each skipped reviewer with its reason. Never edit, merge or rank the agents' findings, and never restate the verdict differently because of them.
 
 When the gate's `claim_coverage` check warned or blocked, end the section with: "Claims are checked by a separate flow: `/nonfiction-studio:nfs-fact-check <slug>`."
 

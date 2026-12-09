@@ -143,6 +143,9 @@ test('Step 6b skips only the reviewer whose engine failed, and 6c and 6d keep vo
   assert.ok(c.indexOf('Dispatch `voice-guardian` first') !== -1, 'voice-guardian is dispatched first');
   assert.ok(c.indexOf('Then dispatch `continuity-checker`') > c.indexOf('Dispatch `voice-guardian` first'), 'continuity-checker follows');
   assert.match(c, /Run both in the foreground/);
+  // A live run on 2026-12-08 showed a dispatch with this setting unset starting in the background.
+  assert.match(c, /set `run_in_background` to `false` on each dispatch/, 'each dispatch names the foreground setting');
+  assert.match(step6(text, 'd'), /Do not summarize, shorten or paraphrase a reply/, 'replies are pasted whole, quotes included');
   assert.match(step6(text, 'd'), /`voice-guardian` first/, 'the replies are shown in dispatch order');
   assert.match(c, /Only when it is adopted may the agent read `research\/evidence-log\.md`/, 'the evidence log is read only when claims is adopted');
 });
