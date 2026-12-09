@@ -70,7 +70,7 @@ Five case texts changed. Each was checked against the shipped skill or agent bef
 
 The threshold stays at 70%. Against 18 graded cases, 13 must pass, so the gate absorbs 5 misses and fails at 6. A chain file holds one or two cases, so three two-case files misrouting completely fail the run. The report lists every failed case, and that list is the per-edge signal.
 
-The budget cap falls from $1.50 to $0.50. A run costs about $0.066. Every call retried once would cost about $0.14, and every reply also trying a tool and taking three turns would cost about $0.41.
+The budget cap falls from $1.50 to $0.50. A run costs about $0.066. Every call retried once would cost about $0.14, and every reply also trying a tool and taking three turns would cost about $0.41. [ADR-0029 (nfs-check-chapter deep mode)](ADR-0029-check-chapter-deep-mode.md) later raised the cap to $0.60, when the graded set grew to 24 cases.
 
 Three live runs on 2026-10-14, all on the maintainer's login with CLI 2.1.299 and the isolation above, ground these numbers.
 

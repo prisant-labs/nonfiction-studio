@@ -93,7 +93,7 @@ Both run on `sonnet`, in the foreground, one after the other. The reviewers stil
 
 Both agents keep project memory: `voice-guardian` remembers which markers flagged in which chapter, and `continuity-checker` keeps a glossary of names, figures and dates. When memory is unavailable, each works without it and says so.
 
-Typing `deep` is the consent to the extra cost. `continuity-checker` reads every chapter to compare it with the target, so on a long book one deep run costs about as much as reading the book once on `sonnet`.
+Typing `deep` is the consent to the extra cost. `continuity-checker` reads every chapter to compare it with the target, so on a long book one deep run costs about as much as reading the book once on `sonnet`. For scale, one deep run on the two-chapter sample book, about 1,100 words, cost about $0.44 on 2026-12-08, with the session and both reviewers on `sonnet`.
 
 ## Exit-Code Mapping
 

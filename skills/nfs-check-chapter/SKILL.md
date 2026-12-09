@@ -256,7 +256,7 @@ node "<plugin-root>/bin/ns-scrub" --project=. --mode=continuity --chapter=<slug>
 
 ### 6c - Dispatch the reviewers, one after the other
 
-Dispatch `voice-guardian` first, through the `nfs-check-chapter -> voice-guardian` chain edge, and wait for its reply. Then dispatch `continuity-checker` through the `nfs-check-chapter -> continuity-checker` chain edge. Run both in the foreground. Pass no model override: both agents declare `sonnet`.
+Dispatch `voice-guardian` first, through the `nfs-check-chapter -> voice-guardian` chain edge, and wait for its reply. Then dispatch `continuity-checker` through the `nfs-check-chapter -> continuity-checker` chain edge. Run both in the foreground: set `run_in_background` to `false` on each dispatch, because a dispatch that leaves it unset can start in the background, and the second reviewer must not start until the first has replied. Pass no model override: both agents declare `sonnet`.
 
 The `voice-guardian` brief carries the resolved `<chapters-dir>` name, the chapter path, the whole `ns-stylometry` JSON output, the gate's `stylometry` verdict and detail, and whether `context/style-profile.md` may be read (only when `style` is adopted and the file exists).
 

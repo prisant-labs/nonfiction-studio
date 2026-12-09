@@ -59,7 +59,7 @@ The agent writes no report file. Its findings are its final reply, and the skill
 
 1. **Check the brief.** The brief must name the chapters folder, the chapter and the engine output. If any is missing, the agent writes nothing and says what is missing.
 2. **Read memory.** The agent loads the book's drift history, which is the markers that flagged for each chapter and the date.
-3. **Explain each flagged marker, worst first.** Markers come in the engine's order, largest distance first. The worst marker gets the fullest note. Each note below it takes two or three lines, and a marker with a small distance gets one line.
+3. **Explain each flagged marker, worst first.** Markers come in the engine's order, largest distance first. The worst marker gets the fullest note. Each note below it takes two or three lines, and a marker with a small distance gets one line. The agent finds each marker's passage by reading the chapter. The engine's `explain.passage` word range belongs to one marker, the one with the largest distance, which may not be a flagged one, so the agent starts from it only when that marker is the one it is explaining.
 4. **Add a book-wide note** when memory shows the same marker flagged in three or more chapters, including this one. A pattern across chapters usually points at the baseline or at a deliberate change of voice, and the author decides which.
 5. **Update memory.** The agent records this chapter's flagged markers and today's date, replacing the chapter's earlier entry.
 6. **Reply** in the fixed shape described below.
