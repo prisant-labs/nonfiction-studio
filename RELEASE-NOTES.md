@@ -2,6 +2,43 @@
 
 Curated, author-facing highlights of each Nonfiction Studio release, newest first: what a release means for someone writing a book with the plugin. For the complete, chronological record of every change, see [CHANGELOG.md](https://github.com/prisant-labs/nonfiction-studio/blob/main/CHANGELOG.md).
 
+## 0.5.0 - 2026-12-08
+
+A feature release. A chapter check can now go deeper: two reviewers explain your voice markers and look for places where the chapter disagrees with the rest of the book.
+
+### What this means for you
+
+- **A deeper chapter check, when you ask for it.** Run `/nonfiction-studio:nfs-check-chapter <chapter> deep`. The gate runs exactly as before and gives the same verdict. Then two reviewers run, one after the other, and their findings appear in a separate section.
+- **`voice-guardian` explains your voice markers.** For each marker the gate flagged, it quotes the passage that drives it, names a likely cause and suggests a direction. It never scores the chapter.
+- **`continuity-checker` reads across the book.** It looks for figures, timelines and cross-references in the chapter that disagree with your other chapters, and, when you track claims, claim wordings that disagree. The gate's own continuity engine cannot see these.
+- **Your verdict is never changed by a reviewer.** Their findings are advice. Neither reviewer edits a chapter or your bible, and a hook stops both from writing anywhere but their own memory folder. No reviewer runs when the gate itself fails to run.
+- **Reviewers remember your book.** Both keep project memory, so later runs can build on what earlier runs learned.
+- **Agents now finish before the next step starts.** Every skill that hands work to an agent now waits for that agent to finish. Before this, Claude Code could start an agent in the background, so a skill could look for a draft, a report or a profile before the agent had written it.
+
+Deep mode runs on Sonnet. Three live runs of the whole deep check on the sample book cost between $0.44 and $0.53 each.
+
+To update an existing install, run `/plugin update nonfiction-studio@prisant-labs`. No book needs a migration step. A new book's config now routes `continuity-checker` to Sonnet, and an existing book that still says Haiku behaves the same, because nothing reads that key yet. This is a MINOR release because it adds two agents and a mode and changes nothing that already works.
+
+### Install
+
+```
+/plugin marketplace add prisant-labs/agent-plugins
+/plugin install nonfiction-studio@prisant-labs
+```
+
+The marketplace entry pins to `v0.5.0`.
+
+### Surface support
+
+Unchanged from 0.4.0: the Claude Code CLI is fully supported. Cowork and claude.ai chat cannot install the plugin as shipped, because it keeps executables in a top-level `bin/` folder.
+
+### Known limitations
+
+- No live run has yet taken one of deep mode's skip paths: a gate that fails to run, a book whose voice profile is not adopted, or a book with a single chapter. Tree tests cover each.
+- The fix that makes skills wait for their agents was confirmed live in `nfs-check-chapter` only. The other skills use the same wording, but no live run has exercised it there.
+- TIER-B-LINE
+- Everything listed under 0.4.0's known limitations still applies.
+
 ## 0.4.0 - 2026-12-07
 
 A feature release. You can now ask for a developmental read of your whole book: an editor's read of how the book works from start to finish, not a check of one chapter.
