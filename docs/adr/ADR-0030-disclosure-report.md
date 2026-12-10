@@ -2,7 +2,7 @@
 
 **TL;DR:** `nfs-disclosure-report` drafts the AI-use disclosure from the book's AI-use log without an agent. A new read-only mode, `ns-doctor --ai-use`, groups the log's records by file and proposes a category per chapter. The skill shows the proposals, asks the author to confirm or correct every one and to answer for images, translations and any AI-created text the table does not cover, and only then writes `production/disclosure-report.md`. Any `generated` record proposes `ai-generated`; a chapter with no record gets no proposal. The skill writes no log record, no decision entry and no chapter status. No new CLI, hook or agent is added.
 
-- Status: Proposed. The implementer drafted every decision below and built the skill to it. Decision 1 departs from the planning spec, so it waits for the maintainer's acceptance.
+- Status: Accepted. The implementer drafted every decision below and built the skill to it. The maintainer accepted the record, including Decision 1's departure from the planning spec, on 2026-12-09, after two live runs on the sample book.
 - Date: 2026-12-09
 - Related: [ADR-0027 (Wave 2 roster refresh)](ADR-0027-wave-2-roster-refresh.md), whose Decision 6 makes the log's `scope` a proposal the author confirms and fixes the output path. [ADR-0013 (wave 1 exit surfaces)](ADR-0013-wave-1-exit-surfaces.md), whose Decision 4 says this report inherits the doctor's coverage fraction rather than computing it again. [ADR-0016 (adopting an existing book)](ADR-0016-adopting-an-existing-book.md) is the precedent for a new `ns-doctor` mode instead of a new CLI. [ADR-0017 (per-skill versioning)](ADR-0017-per-skill-versioning.md) governs the skill's version. In the planning canon this record amends S-06 (skills and invocation surface) section 3.15 and R-03 (compliance, ethics and disclosure) FR-C-04 to FR-C-06.
 - Decision: THE SKILL RUNS `ns-doctor --ai-use`, PRESENTS ONE PROPOSED CATEGORY PER CHAPTER, AND WRITES `production/disclosure-report.md` ONLY FROM CATEGORIES AND ANSWERS THE AUTHOR CONFIRMED IN THAT RUN; NO AGENT, NO CHAIN EDGE, NO NEW CLI; IT WRITES NOTHING ELSE.
@@ -23,7 +23,7 @@ ADR-0027's Decision 6 already moved categorization to the author. The log's `sco
 
 S-06 section 3.15 has the skill delegate to `compliance-auditor` to sort records into generated and assisted. After ADR-0027, that sorting is a rule over the `scope` field followed by the author's confirmation, so an agent adds a model call and nothing else. The skill invokes no agent and joins the chain contract with no edge. The `disclosure-report` to `compliance-auditor` edge that S-05 lists is withdrawn. `compliance-auditor` keeps its role in `publish-readiness`, where it reviews this report with the other compliance files.
 
-This is the decision that departs from the planning spec, and it is why the record is Proposed.
+This is the decision that departs from the planning spec. The maintainer accepted it explicitly.
 
 ### 2. A new `ns-doctor` mode, not a new CLI
 
