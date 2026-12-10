@@ -221,7 +221,7 @@ Skills are what you invoke, as `/nonfiction-studio:<name>`. Each one orchestrate
 **Ship it (2)**
 
 - **[nfs-build-apparatus](docs/reference/skills/nfs-build-apparatus.md)** - turns the evidence ledger into publisher-ready back matter: Chicago-style endnotes with real locators, a deduplicated bibliography, and index-term candidates. It also produces an honest needs-attention list naming every ledger entry still missing a locator or a source, so you find out before a copy editor does. Read-then-emit only: it never writes to your ledger, your sources, or your chapters.
-- **[nfs-disclosure-report](docs/reference/skills/nfs-disclosure-report.md)** - drafts the AI-use disclosure that Amazon KDP and similar platforms ask for, from the AI-use log the plugin keeps as you work. It proposes a category for each chapter (AI-generated, AI-assisted, or no AI content), asks you to confirm or correct every one, and asks about what the log cannot see: images, translations, and AI tools used outside the plugin. Only then does it write `production/disclosure-report.md`, a draft you review before answering any platform. It submits nothing.
+- **[nfs-disclosure-report](docs/reference/skills/nfs-disclosure-report.md)** - drafts the AI-use disclosure that Amazon KDP and similar platforms ask for, from the AI-use log the plugin keeps as you work. It proposes a category for each chapter (AI-generated, AI-assisted, or no AI content), asks you to confirm or correct every one, and asks about what the log cannot see: images, translations, and AI-created text outside the chapters, since the log records only chapter writes. Only then does it write `production/disclosure-report.md`, a draft you review before answering any platform. It submits nothing.
 
 ### Subagents
 

@@ -8,7 +8,7 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ### Added
 
-- `nfs-disclosure-report`, which drafts the AI-use disclosure that Amazon KDP and similar platforms ask for. It proposes a category for each chapter from the AI-use log (any `generated` record proposes AI-generated, `assisted` alone proposes AI-assisted, `mechanical` alone proposes no AI content, and a chapter with no record gets no proposal), asks the author to confirm or correct every one and to answer for images, translations and AI tools used outside the plugin, and only then writes `production/disclosure-report.md`. It invokes no agent, writes no log record and no decisions entry, and submits nothing (ADR-0030, disclosure report; proposed).
+- `nfs-disclosure-report`, which drafts the AI-use disclosure that Amazon KDP and similar platforms ask for. It proposes a category for each chapter from the AI-use log (any `generated` record proposes AI-generated, `assisted` alone proposes AI-assisted, `mechanical` alone proposes no AI content, and a chapter with no record gets no proposal), asks the author to confirm or correct every one and to answer for images, translations and any AI-created text the log does not cover (the hook logs only chapter writes), and only then writes `production/disclosure-report.md`. It invokes no agent, writes no log record and no decisions entry, and submits nothing (ADR-0030, disclosure report; proposed).
 - `ns-doctor --ai-use`, a read-only mode that summarizes the AI-use log by file: record counts by scope, agents, surfaces, first and last record, a proposed category per chapter, and the coverage sentence. A chapter path the log names that is no longer on disk is reported instead of dropped.
 
 ### Changed

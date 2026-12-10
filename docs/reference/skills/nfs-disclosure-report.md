@@ -27,8 +27,8 @@ The skill takes no argument.
 ## How it works
 
 1. **It reads the summary.** The skill runs `ns-doctor --ai-use`, which groups the log's records by file and proposes a category per chapter. See the [ns-doctor CLI reference](../cli/ns-doctor.md#ai-use-summary---ai-use) for the fields.
-2. **It shows you a numbered table.** One row per chapter, then one per front- or back-matter file under `production/` that the log names. Each row shows the records found, the agents that made them, and the proposed category. It also lists working files such as research notes, and any chapter path the log names that no longer exists, which usually means a chapter was renamed.
-3. **It asks once, in one line.** You confirm or correct each row, and you answer three questions the log cannot: whether an AI tool created any image, translated any text, or wrote any text outside this plugin.
+2. **It shows you a numbered table.** One row per chapter, then one per chapter path the log names that no longer exists (usually a renamed chapter, whose text may still be in the book), then one per front- or back-matter file under `production/` that the log names. Each row shows the records found, the agents that made them, and the proposed category. Working files such as research notes are listed below the table, without a question.
+3. **It asks once, in one line.** You confirm or correct each row, and you answer three questions the log cannot: whether an AI tool created any image, translated any text, or created any text the table does not cover.
 4. **It writes the report** only when everything has an answer.
 
 ## How a category is proposed
@@ -47,12 +47,14 @@ The log marks a record by the tool used, not by where the words came from. A cha
 Answer in one line, for example:
 
 ```
-ok, 3 none, images no, translations no, other-tools no
+ok, 3 none, images no, translations no, other-text no
 ```
 
 - `ok` confirms every proposal that exists. It does not cover a row with no proposal, and it does not answer the three questions.
 - A row number followed by `generated`, `assisted` or `none` sets that row.
-- `images`, `translations` and `other-tools` each need `yes` or `no`. After a `yes`, the skill asks what it covers, such as "the cover", and records your words.
+- `images`, `translations` and `other-text` each need `yes` or `no`. After a `yes`, the skill asks what it covers, such as "the cover", and records your words.
+
+For a row whose chapter path no longer exists, you can also say which chapter it became, such as `5 became 2`. The report records that.
 
 Whatever is left unanswered is asked again. If you stop, nothing is written.
 
@@ -72,7 +74,7 @@ It never writes an AI-use log record, an entry in `context/decisions.md`, or a c
 
 ## What the log cannot see
 
-The log records what the plugin's hooks and skills saw. It does not see text written in another tool, an edit made where no hook was running, an image, or a translation. The skill asks you about those directly.
+The plugin's hook logs only writes to chapter files. So the log does not see text written anywhere else in the book, even by Claude, such as a preface in `production/front-matter.md`. Nor does it see text written in another tool, an edit made where no hook was running, an image, or a translation. The skill asks you about all of those directly, with the `other-text`, `images` and `translations` questions.
 
 A chapter can show "modified after its newest record" for an innocent reason: a fresh clone or checkout stamps every file with the checkout time. It can also mean an edit the log missed. The report states which files carry the note, and you decide.
 

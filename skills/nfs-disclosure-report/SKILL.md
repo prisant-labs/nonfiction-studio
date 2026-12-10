@@ -2,7 +2,7 @@
 name: nfs-disclosure-report
 user-invocable: true
 argument-hint: ""
-description: "Drafts the AI-use disclosure that Amazon KDP and similar platforms ask for, from the book's AI-use log: runs the read-only `bin/ns-doctor --ai-use` summary, proposes a category per chapter (ai-generated, ai-assisted or no AI content) from the logged records, asks the author to confirm or correct every category and to answer for images, translations and other AI tools, and only then writes `production/disclosure-report.md`. Never states a category the author has not confirmed, never submits anything, and invokes no agent. Use when the author is preparing to publish and asks for the AI disclosure, the KDP AI question, or what the log says about AI use."
+description: "Drafts the AI-use disclosure that Amazon KDP and similar platforms ask for, from the book's AI-use log: runs the read-only `bin/ns-doctor --ai-use` summary, proposes a category per chapter (ai-generated, ai-assisted or no AI content) from the logged records, asks the author to confirm or correct every category and to answer for images, translations and AI-created text the log does not cover, and only then writes `production/disclosure-report.md`. Never states a category the author has not confirmed, never submits anything, and invokes no agent. Use when the author is preparing to publish and asks for the AI disclosure, the KDP AI question, or what the log says about AI use."
 when_to_use: "Use when the author types /nfs-disclosure-report, asks to prepare the AI-use disclosure for KDP or another platform, or asks which chapters the AI-use log shows as AI-generated. Do not invoke to check log integrity alone (use nfs-doctor), to run the pre-publication checklist (publish-readiness is not shipped yet), or to attest a chapter final (that is an entry the author writes in context/decisions.md)."
 metadata:
   version: "0.1.0"
@@ -81,7 +81,7 @@ node "<plugin-root>/bin/ns-doctor" --ai-use --project=. --json
 - **Exit 0:** parse stdout as the summary JSON and continue to Step 3.
 - **Exit 2:** the doctor found no book, or a bad state-folder pointer. State the doctor's message, write nothing, and name `/nonfiction-studio:nfs-doctor` as the next step. Halt.
 
-Then check whether `production/disclosure-report.md` exists, with the Glob tool. If it does, read its second line for the date it was prepared. Carry both facts to Step 3.
+Then check whether `production/disclosure-report.md` exists, with the Glob tool. If it does, read the date from its line that starts with `Prepared`. Carry both facts to Step 3.
 
 ---
 
@@ -90,22 +90,23 @@ Then check whether `production/disclosure-report.md` exists, with the Glob tool.
 Present, in this order:
 
 1. **The log.** State `log.path` and `log.records`. If `log.present` is `false`, or `log.records` is 0, say plainly that the log is missing or empty, so every chapter below has no record and the author must answer for each one. Then state `coverage.message` verbatim.
-2. **The table.** Number every row from 1. First one row per entry in `chapters`, in array order. Then one row per entry in `other_targets` whose `path` starts with `production/` and whose `on_disk` is `true`: front and back matter are published too. Columns:
+2. **The table.** Number every row from 1. First one row per entry in `chapters`, in array order. Then one row per entry in `other_targets` whose `in_chapters_folder` is `true` and whose `on_disk` is `false`: a chapter path that no longer exists, most likely a chapter renamed or deleted after AI work was logged on it, whose text may now be in the book under another name. Then one row per entry in `other_targets` whose `path` starts with `production/` and whose `on_disk` is `true`: front and back matter are published too. Columns:
    - `#`;
    - `File` - the entry's `path`;
    - `Records` - `generated / assisted / mechanical` counts from `scopes`;
    - `Agents` - the entry's `agents`, joined with commas, or `-`;
    - `Proposed` - `ai-generated`, `ai-assisted` or `no-ai-content`, by the table above; for `no-record`, write `? (no record)`;
-   - `Note` - `modified after its newest record` when `modified_after_last_record` is `true`, otherwise empty.
-3. **What else the log names.** List, without asking about them, every other entry in `other_targets`:
-   - an entry whose `in_chapters_folder` is `true` and `on_disk` is `false` is a chapter path that no longer exists, most likely a chapter renamed or deleted after AI work was logged on it. Name it and its proposal, and ask the author to say in their answer which current chapter it became, if any;
-   - every other entry is a working file, such as research notes, which a reader never sees. Name each with its proposal on one line.
+   - `Note` - `modified after its newest record` when `modified_after_last_record` is `true`; `no longer on disk` for a chapter path that no longer exists; otherwise empty.
+
+   A row for a chapter path that no longer exists is answered like any other row, and its confirmed category counts toward the draft answers in Step 5, because its text may still be in the book. Ask the author, in the same answer, which current chapter it became, if any, such as `5 became 2`. That mapping is recorded in the report and changes no other row.
+3. **What else the log names.** List, without asking about them, every other entry in `other_targets`. Each is a working file, such as research notes, which a reader never sees. Name each with its proposal on one line.
 4. **Log problems.** One line each when present: the `log.malformed_lines` numbers; `log.unusable_records` records without a parseable time or target list; `log.untargeted_records` records that name no file. Point to `/nonfiction-studio:nfs-doctor` for the malformed lines.
 5. **About "modified after".** When any row carries that note, add one sentence: a fresh clone or checkout stamps every file with the checkout time, so the note can appear on a book whose log is complete, but it can also mean an edit made where no hook was running.
+6. **What the log never records.** Say in one sentence that the plugin's hook logs only writes to chapter files. Text that Claude or any other AI tool wrote anywhere else in the book, such as a preface in the front matter, leaves no record and gets no row, which is why the third question below asks about it.
 
 Then ask, in one message, for one answer line:
 
-> Answer in one line. For the categories: `ok` accepts every proposal, or name rows to change, such as `2 assisted, 4 none`. Use `generated`, `assisted` or `none` (no AI content). Rows marked `?` need an answer of their own; `ok` does not cover them. Also answer three questions the log cannot see, each `yes` or `no`: did an AI tool create any image in the book, including the cover (`images`); did an AI tool translate any of the text (`translations`); and did you use an AI tool outside this plugin to write any of the text (`other-tools`). Example: `ok, 3 none, images no, translations no, other-tools no`.
+> Answer in one line. For the categories: `ok` accepts every proposal, or name rows to change, such as `2 assisted, 4 none`. Use `generated`, `assisted` or `none` (no AI content). Rows marked `?` need an answer of their own; `ok` does not cover them. Also answer three questions the log cannot see, each `yes` or `no`: did an AI tool create any image in the book, including the cover (`images`); did an AI tool translate any of the text (`translations`); and did any AI tool, this plugin included, create text in the book that the table does not cover, such as front or back matter, or text pasted in from another tool (`other-text`). Example: `ok, 3 none, images no, translations no, other-text no`.
 
 If an earlier report exists, add: "Your answer also replaces the existing report, prepared `<date>`."
 
@@ -115,9 +116,9 @@ If an earlier report exists, add: "Your answer also replaces the existing report
 
 Only an explicit answer confirms anything. Silence, a question, or an answer about something else confirms nothing.
 
-- `ok` confirms the proposal of every row that has one. It never confirms a `?` row, and it never answers `images`, `translations` or `other-tools`.
+- `ok` confirms the proposal of every row that has one. It never confirms a `?` row, and it never answers `images`, `translations` or `other-text`.
 - A row number with `generated`, `assisted` or `none` sets that row, whether or not it had a proposal.
-- `images`, `translations` and `other-tools` each need `yes` or `no`. When one is `yes`, ask one short follow-up for what it covers, such as "the cover", and record the author's words.
+- `images`, `translations` and `other-text` each need `yes` or `no`. When one is `yes`, ask one short follow-up for what it covers, such as "the cover", and record the author's words.
 
 When anything is still unanswered, ask again for those items only, naming them. Repeat until every row and all three questions have an answer, or the author says to stop. If the author stops, or the session cannot ask the author at all (a non-interactive run), write nothing and say that no report was written.
 
@@ -136,7 +137,7 @@ Prepared [today's date, YYYY-MM-DD] with /nonfiction-studio:nfs-disclosure-repor
 
 ## Draft answers for the publishing platform
 
-- AI-generated text: [Yes, if any row is confirmed `generated` or other-tools is yes; otherwise No]. [When Yes: the files confirmed generated, and the author's words on other tools.]
+- AI-generated text: [Yes, if any row is confirmed `generated` or other-text is yes; otherwise No]. [When Yes: the files confirmed generated, and the author's words on other text.]
 - AI-generated images: [the author's answer, with their words when yes]
 - AI-generated translations: [the author's answer, with their words when yes]
 
@@ -146,7 +147,7 @@ Platforms ask about AI-generated content and do not ask about AI-assisted conten
 
 | File | Log records (generated / assisted / mechanical) | Agents | First and last record | Proposed by the log | Confirmed by the author |
 |---|---|---|---|---|---|
-[one row per table row from Step 3; first and last record are first_ts and last_ts, or "-"]
+[one row per table row from Step 3; first and last record are first_ts and last_ts, or "-"; a chapter path no longer on disk carries "(no longer on disk; became <chapter>)" or "(no longer on disk)" after its path]
 
 ## What the log could not see
 
@@ -154,7 +155,7 @@ Platforms ask about AI-generated content and do not ask about AI-assisted conten
 - [Each file modified after its newest record, with the checkout sentence from Step 3.]
 - [Each chapter path no longer on disk, with the author's note on what it became.]
 - [Malformed, unusable or untargeted records, when any.]
-- The log records only what this plugin's hooks and skills saw. Text written in another tool, an edit made where no hook ran, an image, and a translation are not in it, which is why this report asks the author about them.
+- The plugin's hook logs only writes to chapter files. Text written anywhere else in the book, text written in another tool, an edit made where no hook ran, an image, and a translation are not in the log, which is why this report asks the author about them.
 - The log's category comes from the tool used (a file write is logged as generated, an edit as assisted), not from where the words came from. The confirmed column is the author's account.
 
 ## Working files the log names

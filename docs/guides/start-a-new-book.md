@@ -195,7 +195,7 @@ When several chapters are drafted, run `/nonfiction-studio:nfs-read-through`. It
 
 ## Step 13. Draft the AI-use disclosure
 
-Before you publish, run `/nonfiction-studio:nfs-disclosure-report`. It reads the AI-use log the plugin has kept as you worked and proposes a category for each chapter: AI-generated, AI-assisted, or no AI content. You confirm or correct every row in one answer line, and say whether an AI tool made any image, translated any text, or wrote text outside the plugin. Then it writes `production/disclosure-report.md`, a draft you read before answering any platform's AI question. It submits nothing. See [nfs-disclosure-report](../reference/skills/nfs-disclosure-report.md).
+Before you publish, run `/nonfiction-studio:nfs-disclosure-report`. It reads the AI-use log the plugin has kept as you worked and proposes a category for each chapter: AI-generated, AI-assisted, or no AI content. You confirm or correct every row in one answer line, and say whether an AI tool made any image, translated any text, or created text the table does not cover, such as a preface, since the log records only chapter writes. Then it writes `production/disclosure-report.md`, a draft you read before answering any platform's AI question. It submits nothing. See [nfs-disclosure-report](../reference/skills/nfs-disclosure-report.md).
 
 ## What "final" requires
 

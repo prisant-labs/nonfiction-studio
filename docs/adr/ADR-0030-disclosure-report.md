@@ -1,6 +1,6 @@
 # ADR-0030: The AI-Use Disclosure Report
 
-**TL;DR:** `nfs-disclosure-report` drafts the AI-use disclosure from the book's AI-use log without an agent. A new read-only mode, `ns-doctor --ai-use`, groups the log's records by file and proposes a category per chapter. The skill shows the proposals, asks the author to confirm or correct every one and to answer for images, translations and AI tools used outside the plugin, and only then writes `production/disclosure-report.md`. Any `generated` record proposes `ai-generated`; a chapter with no record gets no proposal. The skill writes no log record, no decision entry and no chapter status. No new CLI, hook or agent is added.
+**TL;DR:** `nfs-disclosure-report` drafts the AI-use disclosure from the book's AI-use log without an agent. A new read-only mode, `ns-doctor --ai-use`, groups the log's records by file and proposes a category per chapter. The skill shows the proposals, asks the author to confirm or correct every one and to answer for images, translations and any AI-created text the table does not cover, and only then writes `production/disclosure-report.md`. Any `generated` record proposes `ai-generated`; a chapter with no record gets no proposal. The skill writes no log record, no decision entry and no chapter status. No new CLI, hook or agent is added.
 
 - Status: Proposed. The implementer drafted every decision below and built the skill to it. Decision 1 departs from the planning spec, so it waits for the maintainer's acceptance.
 - Date: 2026-12-09
@@ -39,13 +39,15 @@ Per file, any `generated` record proposes `ai-generated`; otherwise any `assiste
 
 The summary keeps three kinds of record that a simpler reader would drop:
 
-- **A chapter path that is no longer on disk.** Check 12 ignores a target that is not a chapter file today, so a chapter generated under an old name and then renamed would read as having no record. The summary lists such paths, and the skill asks the author which chapter each became.
+- **A chapter path that is no longer on disk.** Check 12 ignores a target that is not a chapter file today, so a chapter generated under an old name and then renamed would read as having no record. The summary lists such paths. The skill gives each its own row, whose confirmed category counts toward the draft answers because its text may still be in the book, and asks which chapter it became.
 - **Files outside the chapters folder.** Front and back matter under `production/` are published, so the skill asks the author to confirm them like chapters. Research and context files are listed as working files.
 - **Unusable or untargeted records, and malformed lines.** Each is counted and reported.
 
 ### 4. Confirmation is explicit, and every run asks again
 
-Only an explicit answer confirms a category. `ok` confirms every proposal that exists, never a file with no proposal, and never the three questions the log cannot answer: images, translations, and AI tools used outside the plugin. The skill repeats the question for whatever is unanswered. If the author stops, or the session cannot ask, nothing is written.
+Only an explicit answer confirms a category. `ok` confirms every proposal that exists, never a file with no proposal, and never the three questions the log cannot answer: images, translations, and AI-created text the table does not cover.
+
+The third question exists because the `PostToolBatch` hook logs only writes to chapter files. Text Claude writes elsewhere in the book, such as a preface in the front matter, leaves no record, so without the question the draft could answer "No" to AI-generated text for a book that has some. The skill repeats the question for whatever is unanswered. If the author stops, or the session cannot ask, nothing is written.
 
 A rerun asks again from the start and replaces the earlier report, after saying that it will. It does not read answers from an earlier report, because the book may have changed since.
 
@@ -77,7 +79,7 @@ The skill writes `production/disclosure-report.md` and nothing else.
 
 - **The author confirms without reading.** `ok` accepts every proposal in one word. The table shows each file's records and agents first, and the report states that the categories are the author's account. The skill cannot do more without refusing a legitimate answer.
 - **KDP changes its wording.** The report links the guidelines and dates the check, and tells the author to check the platform's current wording before answering.
-- **Writes the log never saw.** Edits outside the plugin, or in a session without hooks, leave no record. The skill asks about outside tools directly, and the report names the limit.
+- **Writes the log never saw.** Writes outside the chapters folder, edits outside the plugin, and edits in a session without hooks leave no record. The skill asks about such text directly, and the report names the limit.
 
 ## Not decided here
 
