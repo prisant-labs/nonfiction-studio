@@ -19,7 +19,7 @@ Most AI writing tools generate plausible prose and leave the verification to you
 <p>
   <img src="https://img.shields.io/badge/status-pre--1.0-orange?style=flat-square" alt="Status: pre-1.0">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/version-0.4.0-blue?style=flat-square" alt="Version 0.4.0">
+  <img src="https://img.shields.io/badge/version-0.5.0-blue?style=flat-square" alt="Version 0.5.0">
   <img src="https://img.shields.io/badge/tier-universal%20(Bronze)-CD7F32?style=flat-square" alt="Conformance tier: universal (Bronze)">
   <a href="#the-catalog"><img src="https://img.shields.io/badge/skills-16-brightgreen?style=flat-square" alt="16 skills"></a>
   <a href="#subagents"><img src="https://img.shields.io/badge/subagents-11-brightgreen?style=flat-square" alt="Subagents: 11"></a>
@@ -315,13 +315,13 @@ Whether to move the CLIs so that Cowork and chat can install the plugin is an op
 
 ## Project status
 
-**`v0.4.0`, pre-1.0.** `v0.1.0` was the first tagged release. Phase 1, the core authoring workflow, is complete and covered by the test suites. Real-book use so far is the maintainer's own book, on an earlier release. Later work (deeper research tooling, a revision pass, manuscript export, and further publishing-compliance features) is still being built, and rough edges are expected.
+**`v0.5.0`, pre-1.0.** `v0.1.0` was the first tagged release. Phase 1, the core authoring workflow, is complete and covered by the test suites. Real-book use so far is the maintainer's own book, on an earlier release. Later work (deeper research tooling, a revision pass, manuscript export, and further publishing-compliance features) is still being built, and rough edges are expected.
 
 ### At a glance
 
 |  |  |
 |---|---|
-| **Current version** | `0.4.0` (source of truth: [`library.json`](library.json)) |
+| **Current version** | `0.5.0` (source of truth: [`library.json`](library.json)) |
 | **Status** | Pre-1.0; Phase 1 complete, later phases in progress |
 | **Components** | 16 skills, 11 subagents, 9 CLIs, 2 output styles, hooks on six events |
 | **Conformance** | `universal` (Bronze) at Standard 0.12 |
@@ -352,7 +352,7 @@ nonfiction-studio/
 
 ### Changelog
 
-Full technical detail in [`CHANGELOG.md`](CHANGELOG.md); curated, author-facing highlights in [`RELEASE-NOTES.md`](RELEASE-NOTES.md). `0.1.0`, tagged 2026-09-23, was the first release; `0.2.0` was tagged 2026-10-13, `0.2.1` was tagged 2026-10-16, `0.2.2` was tagged 2026-11-17, `0.2.3` was tagged 2026-11-24, `0.2.4` was tagged 2026-11-30, `0.3.0` was tagged 2026-12-04, `0.3.1` was tagged 2026-12-07, and `0.4.0`, tagged 2026-12-07, is the latest. Changes since then accumulate under `Unreleased` in `CHANGELOG.md` until the next version is cut.
+Full technical detail in [`CHANGELOG.md`](CHANGELOG.md); curated, author-facing highlights in [`RELEASE-NOTES.md`](RELEASE-NOTES.md). `0.1.0`, tagged 2026-09-23, was the first release; `0.2.0` was tagged 2026-10-13, `0.2.1` was tagged 2026-10-16, `0.2.2` was tagged 2026-11-17, `0.2.3` was tagged 2026-11-24, `0.2.4` was tagged 2026-11-30, `0.3.0` was tagged 2026-12-04, `0.3.1` was tagged 2026-12-07, `0.4.0` was tagged 2026-12-07, and `0.5.0`, tagged 2026-12-09, is the latest. Changes since then accumulate under `Unreleased` in `CHANGELOG.md` until the next version is cut.
 
 <div align="right">(<a href="#readme-top">back to top</a>)</div>
 
