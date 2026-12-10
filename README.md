@@ -352,7 +352,7 @@ nonfiction-studio/
 
 ### Changelog
 
-Full technical detail in [`CHANGELOG.md`](CHANGELOG.md); curated, author-facing highlights in [`RELEASE-NOTES.md`](RELEASE-NOTES.md). `0.1.0`, tagged 2026-09-23, was the first release; `0.2.0` was tagged 2026-10-13, `0.2.1` was tagged 2026-10-16, `0.2.2` was tagged 2026-11-17, `0.2.3` was tagged 2026-11-24, `0.2.4` was tagged 2026-11-30, `0.3.0` was tagged 2026-12-04, `0.3.1` was tagged 2026-12-07, `0.4.0` was tagged 2026-12-07, and `0.5.0`, tagged 2026-12-08, is the latest. Changes since then accumulate under `Unreleased` in `CHANGELOG.md` until the next version is cut.
+Full technical detail in [`CHANGELOG.md`](CHANGELOG.md); curated, author-facing highlights in [`RELEASE-NOTES.md`](RELEASE-NOTES.md). `0.1.0`, tagged 2026-09-23, was the first release; `0.2.0` was tagged 2026-10-13, `0.2.1` was tagged 2026-10-16, `0.2.2` was tagged 2026-11-17, `0.2.3` was tagged 2026-11-24, `0.2.4` was tagged 2026-11-30, `0.3.0` was tagged 2026-12-04, `0.3.1` was tagged 2026-12-07, `0.4.0` was tagged 2026-12-07, and `0.5.0`, tagged 2026-12-09, is the latest. Changes since then accumulate under `Unreleased` in `CHANGELOG.md` until the next version is cut.
 
 <div align="right">(<a href="#readme-top">back to top</a>)</div>
 

@@ -6,7 +6,7 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
-## [0.5.0] - 2026-12-08
+## [0.5.0] - 2026-12-09
 
 ### Added
 

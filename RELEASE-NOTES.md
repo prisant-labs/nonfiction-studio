@@ -2,7 +2,7 @@
 
 Curated, author-facing highlights of each Nonfiction Studio release, newest first: what a release means for someone writing a book with the plugin. For the complete, chronological record of every change, see [CHANGELOG.md](https://github.com/prisant-labs/nonfiction-studio/blob/main/CHANGELOG.md).
 
-## 0.5.0 - 2026-12-08
+## 0.5.0 - 2026-12-09
 
 A feature release. A chapter check can now go deeper: two reviewers explain your voice markers and look for places where the chapter disagrees with the rest of the book.
 
@@ -36,7 +36,7 @@ Unchanged from 0.4.0: the Claude Code CLI is fully supported. Cowork and claude.
 
 - No live run has yet taken one of deep mode's skip paths: a gate that fails to run, a book whose voice profile is not adopted, or a book with a single chapter. Tree tests cover each.
 - The fix that makes skills wait for their agents was confirmed live in `nfs-check-chapter` only. The other skills use the same wording, but no live run has exercised it there.
-- TIER-B-LINE
+- Tier B (maintainer-run, model-integration CI) ran live from the maintainer's own `claude` login on the release candidate, not as a dispatched GitHub run. The integration run passed every assertion. The evals passed 23 of 24 graded dispatch cases (96%, threshold 70%), including all four new deep-mode cases. The one failure was an `nfs-capture-voice` case whose answer named the skill instead of its agent; three reruns of that eval file passed all six cases.
 - Everything listed under 0.4.0's known limitations still applies.
 
 ## 0.4.0 - 2026-12-07
