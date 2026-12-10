@@ -21,7 +21,7 @@ Most AI writing tools generate plausible prose and leave the verification to you
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/version-0.5.0-blue?style=flat-square" alt="Version 0.5.0">
   <img src="https://img.shields.io/badge/tier-universal%20(Bronze)-CD7F32?style=flat-square" alt="Conformance tier: universal (Bronze)">
-  <a href="#the-catalog"><img src="https://img.shields.io/badge/skills-16-brightgreen?style=flat-square" alt="16 skills"></a>
+  <a href="#the-catalog"><img src="https://img.shields.io/badge/skills-17-brightgreen?style=flat-square" alt="17 skills"></a>
   <a href="#subagents"><img src="https://img.shields.io/badge/subagents-11-brightgreen?style=flat-square" alt="Subagents: 11"></a>
   <a href="#command-line-engines"><img src="https://img.shields.io/badge/CLIs-9-brightgreen?style=flat-square" alt="9 CLIs"></a>
   <a href="https://agentskills.io/specification"><img src="https://img.shields.io/badge/spec-agentskills.io-orange?style=flat-square" alt="Agent Skills Spec"></a>
@@ -182,7 +182,7 @@ A verdict is `pass`, `warn`, or `block`, and a block names the check and the fin
 
 ## The catalog
 
-**16 skills, 11 subagents, 9 CLIs, and 2 output styles**, plus hooks on six events. Every component has a reference page under `docs/reference/`, indexed from [docs/README.md](docs/README.md), and most ship a worked example alongside it.
+**17 skills, 11 subagents, 9 CLIs, and 2 output styles**, plus hooks on six events. Every component has a reference page under `docs/reference/`, indexed from [docs/README.md](docs/README.md), and most ship a worked example alongside it.
 
 ### Skills
 
@@ -218,9 +218,10 @@ Skills are what you invoke, as `/nonfiction-studio:<name>`. Each one orchestrate
 - **[nfs-status-dashboard](docs/reference/skills/nfs-status-dashboard.md)** - narrates the per-chapter board straight from `ns-status`: status, word count, open claims, drift statistic, and latest gate verdict for each chapter, plus whole-book totals. Rows the engine itself flags, meaning drift above that same row's own calibrated threshold or a blocking verdict, are marked as such. It computes nothing and writes nothing of its own, so what you read is exactly what the engine reports.
 - **[nfs-doctor](docs/reference/skills/nfs-doctor.md)** - the diagnostic front door, and the first thing to run when something looks wrong. Its default report checks bible integrity end to end: folder structure, file schemas, evidence and source marker grammar, orphan markers, cross-references, word-count coherence, config validity, snapshot naming, style-profile structure, and AI-use-log coverage (which chapters have a covering disclosure record, and the coverage fraction), then groups the findings by type with a routing hint for each. Read-only by default; the single write it can perform, installing the status line, is offered explicitly and never happens without a yes.
 
-**Ship it (1)**
+**Ship it (2)**
 
 - **[nfs-build-apparatus](docs/reference/skills/nfs-build-apparatus.md)** - turns the evidence ledger into publisher-ready back matter: Chicago-style endnotes with real locators, a deduplicated bibliography, and index-term candidates. It also produces an honest needs-attention list naming every ledger entry still missing a locator or a source, so you find out before a copy editor does. Read-then-emit only: it never writes to your ledger, your sources, or your chapters.
+- **[nfs-disclosure-report](docs/reference/skills/nfs-disclosure-report.md)** - drafts the AI-use disclosure that Amazon KDP and similar platforms ask for, from the AI-use log the plugin keeps as you work. It proposes a category for each chapter (AI-generated, AI-assisted, or no AI content), asks you to confirm or correct every one, and asks about what the log cannot see: images, translations, and AI-created text outside the chapters, since the log records only chapter writes. Only then does it write `production/disclosure-report.md`, a draft you review before answering any platform. It submits nothing.
 
 ### Subagents
 
@@ -323,7 +324,7 @@ Whether to move the CLIs so that Cowork and chat can install the plugin is an op
 |---|---|
 | **Current version** | `0.5.0` (source of truth: [`library.json`](library.json)) |
 | **Status** | Pre-1.0; Phase 1 complete, later phases in progress |
-| **Components** | 16 skills, 11 subagents, 9 CLIs, 2 output styles, hooks on six events |
+| **Components** | 17 skills, 11 subagents, 9 CLIs, 2 output styles, hooks on six events |
 | **Conformance** | `universal` (Bronze) at Standard 0.12 |
 | **Agent targets** | Claude Code (Cowork and chat cannot install it as shipped; see Surfaces) |
 | **Runtime** | Node 22.12 or later; nothing to install at runtime (hooks and CLIs parse YAML with a vendored subset parser, `hooks/lib/mini-yaml.mjs`; the `yaml` package in `package.json` is used only by the repository's CI checkers) |

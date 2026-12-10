@@ -73,6 +73,8 @@ const SKILLS = [
   // ADR-0024 (running plugin root first): nfs-capture-voice resolves the root itself and hands
   // it to the voice-capture agent, which gets no substitution of its own.
   'nfs-capture-voice',
+  // ADR-0030 (disclosure report): nfs-disclosure-report runs ns-doctor --ai-use.
+  'nfs-disclosure-report',
 ];
 const SKILL_COUNT_LABEL = SKILLS.length + ' resolver-carrying skills';
 

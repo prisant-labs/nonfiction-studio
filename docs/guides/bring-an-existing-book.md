@@ -25,7 +25,7 @@ This table reflects the current release. Adoption is described in [ADR-0016 (ado
 | Word counts per chapter, counted on prose only | The voice check: run `nfs-adopt style` | Claim coverage and quote fidelity |
 | The status board and the status line | A project brief: run `nfs-adopt brief` | Fact-checking with `nfs-fact-check` |
 | A snapshot before each chapter edit Claude makes | A thesis, outline, and chapter list: run `nfs-adopt structure` after the brief | Research sessions with `nfs-research` |
-| The AI-use log for chapter writes Claude makes | | Drafting with the plugin's agents (`nfs-draft`) |
+| The AI-use log for chapter writes Claude makes, and a disclosure draft from it with `nfs-disclosure-report` (text written before adoption has no record, so you choose its category) | | Drafting with the plugin's agents (`nfs-draft`) |
 | The doctor's integrity report | | Back matter with `nfs-build-apparatus` |
 | The gate's `prompt_scrub`, `continuity`, `state_coherence`, and `overlap` checks | | |
 

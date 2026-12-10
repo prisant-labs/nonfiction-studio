@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 
 import { parseEvidenceLog, parseSources } from './ledger.mjs';
 import { scanChapter } from './claims-engine.mjs';
+import { readAiUseLog, chapterCoverage } from './ai-use-log.mjs';
 import { countWords } from './stylometry-engine.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -627,74 +628,23 @@ function checkStyleProfile(root, config, findings, notices) {
 // ---------------------------------------------------------------------------
 
 function checkAiUseLogCoverage(root, findings, notices) {
-  const AI_USE_LOG_REL_PATH = stateDirNameOf(root) + '/ai-use-log.jsonl';
-  const chaptersName = chaptersDirNameOf(root);
-  const chaptersDir = join(root, chaptersName);
-  let chapterFiles = [];
-  if (existsSync(chaptersDir)) {
-    try {
-      chapterFiles = readdirSync(chaptersDir)
-        .filter((f) => f.endsWith('.md'))
-        .sort();
-    } catch {
-      chapterFiles = [];
-    }
+  // The log is read and the coverage computed in ai-use-log.mjs, which ns-doctor --ai-use
+  // shares, so the disclosure summary and this check can never disagree (ADR-0013 Decision 4).
+  const log = readAiUseLog(root);
+  for (const m of log.malformed) {
+    findings.push({
+      type: 'ai-use-log.malformed-line',
+      path: log.path + ':' + m.line,
+      message: log.path + ' line ' + m.line + ' is not valid JSON: "' + m.raw + '"'
+    });
   }
 
-  // Map: "<chapters folder>/<file>.md" -> newest covering record's ts, as epoch ms (-Infinity = none yet).
-  const newestCoveringTs = new Map();
-  for (const f of chapterFiles) newestCoveringTs.set(chaptersName + '/' + f, -Infinity);
-
-  const logPath = join(stateDirOf(root), 'ai-use-log.jsonl');
-  if (existsSync(logPath)) {
-    let logText = null;
-    try {
-      logText = readFileSync(logPath, 'utf8');
-    } catch {
-      logText = null;
-    }
-    if (logText !== null) {
-      const lines = logText.split(/\r?\n/);
-      for (let i = 0; i < lines.length; i++) {
-        const raw = lines[i];
-        if (raw.trim() === '') continue; // blank lines (including the trailing-newline artifact) are tolerated
-
-        let record;
-        try {
-          record = JSON.parse(raw);
-        } catch {
-          findings.push({
-            type: 'ai-use-log.malformed-line',
-            path: AI_USE_LOG_REL_PATH + ':' + (i + 1),
-            message: AI_USE_LOG_REL_PATH + ' line ' + (i + 1) + ' is not valid JSON: "' + raw + '"'
-          });
-          continue;
-        }
-
-        if (!record || typeof record !== 'object' || Array.isArray(record) || !Array.isArray(record.targets)) {
-          continue; // valid JSON but not a usable record shape; not this check's job to grade grammar
-        }
-        const tsMs = typeof record.ts === 'string' ? Date.parse(record.ts) : NaN;
-        if (Number.isNaN(tsMs)) continue;
-
-        for (const target of record.targets) {
-          if (typeof target !== 'string') continue;
-          const normalized = target.split('\\').join('/');
-          if (!newestCoveringTs.has(normalized)) continue; // not a chapter file on disk today
-          if (tsMs > newestCoveringTs.get(normalized)) {
-            newestCoveringTs.set(normalized, tsMs);
-          }
-        }
-      }
-    }
-  }
-
-  let covered = 0;
-  for (const f of chapterFiles) {
-    const rel = chaptersName + '/' + f;
-    const newestTs = newestCoveringTs.get(rel);
+  const coverage = chapterCoverage(root, log);
+  const chaptersDir = join(root, coverage.chaptersName);
+  for (const f of coverage.chapterFiles) {
+    const rel = coverage.chaptersName + '/' + f;
+    const newestTs = coverage.newestTs.get(rel);
     const hasAnyRecord = newestTs !== -Infinity;
-    if (hasAnyRecord) covered++;
 
     let mtimeMs;
     try {
@@ -710,16 +660,16 @@ function checkAiUseLogCoverage(root, findings, notices) {
         path: rel,
         message: hasAnyRecord
           ? 'uncovered writing window: ' + rel + ' was modified after its newest covering record in ' +
-            AI_USE_LOG_REL_PATH + '; the most recent edit may not be reflected in the compliance ledger'
-          : 'uncovered writing window: ' + rel + ' has no covering record in ' + AI_USE_LOG_REL_PATH + ' at all'
+            log.path + '; the most recent edit may not be reflected in the compliance ledger'
+          : 'uncovered writing window: ' + rel + ' has no covering record in ' + log.path + ' at all'
       });
     }
   }
 
   notices.push({
     type: 'ai-use-log.coverage-fraction',
-    path: AI_USE_LOG_REL_PATH,
-    message: 'ai-use-log covers ' + covered + ' of ' + chapterFiles.length + ' chapters with writes'
+    path: log.path,
+    message: coverage.message
   });
 }
 

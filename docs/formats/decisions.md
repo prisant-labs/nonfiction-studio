@@ -1,6 +1,6 @@
 # Decision Log Format
 
-**Purpose.** This is the normative grammar for `context/decisions.md`, the append-only editorial and attestation trail defined in S-08 (schemas and file formats) section 12 and D-10 (compliance layer). The `SubagentStop` hook (Phase 2, not yet shipped) will write editorial outcome entries once built; the `publish-readiness` skill (Phase 2, not yet shipped) writes human-final-pass attestation entries; the `disclosure-report` skill (Phase 2, not yet shipped) and the export path read the file. Every field name, value constraint, and structural rule below is authoritative. A parser author must be able to implement a conformant reader without consulting any other document.
+**Purpose.** This is the normative grammar for `context/decisions.md`, the append-only editorial and attestation trail defined in S-08 (schemas and file formats) section 12 and D-10 (compliance layer). The `SubagentStop` hook (Phase 2, not yet shipped) will write editorial outcome entries once built; the `publish-readiness` skill (Phase 2, not yet shipped) writes human-final-pass attestation entries; the export path reads the file. The `nfs-disclosure-report` skill neither reads nor writes it (ADR-0030, disclosure report). Every field name, value constraint, and structural rule below is authoritative. A parser author must be able to implement a conformant reader without consulting any other document.
 
 Paths on this page use the default state folder, `_nonfiction-studio/`. A book can give that folder another name, recorded in `nonfiction-studio.json` at the book root; see [ADR-0015 (state folder name)](../adr/ADR-0015-state-folder-name.md).
 
@@ -91,6 +91,6 @@ An editorial outcome that will be written by the `SubagentStop` hook (Phase 2, n
 - `hooks/lib/claims-engine.mjs` (shipped): reads the log through `decisionEntriesAt` in `hooks/lib/status-engine.mjs` to clear the unmarked-chapter warning; see "Claim-free attestation shape" above. `bin/ns-claims` and `bin/ns-gate` both call it.
 
 - `publish-readiness` skill (Phase 2, not yet shipped): appends the human-final-pass attestation entry required by D-10 (compliance layer) before clearing the publish gate; part of the TSK-045 era compliance flow.
-- `disclosure-report` skill (Phase 2, not yet shipped): reads the decision log to include editorial decisions and attestations in the AI disclosure report; part of the TSK-045 era compliance flow.
+- `nfs-disclosure-report` skill (shipped): does not read or write this file. Its report records the author's confirmed categories itself, and the typed compliance attestations wait for `publish-readiness`, so that no disclosure entry can make a chapter eligible for `final` (ADR-0030, disclosure report).
 - `nfs-interview` flow: the structured author interview that seeds the initial voice profile; any decision entries from this flow are the earliest entries in the log.
 - Export path: reads the log to include the attestation trail in the exported manuscript package.
