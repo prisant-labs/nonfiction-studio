@@ -1,0 +1,94 @@
+---
+title: "nfs-disclosure-report skill reference"
+description: "Reference for the nfs-disclosure-report skill - drafts the AI-use disclosure from the book's AI-use log, with every category confirmed by the author before production/disclosure-report.md is written"
+audience: "non-engineer"
+level: "beginner"
+tags: ["skill", "disclosure", "compliance", "kdp", "ai-use-log", "production"]
+---
+
+# nfs-disclosure-report
+
+The `nfs-disclosure-report` skill drafts the AI-use disclosure that Amazon KDP and similar platforms ask for. It reads the AI-use log the plugin keeps as you work, proposes a category for each chapter, asks you to confirm or correct every one, and then writes `production/disclosure-report.md`. It is a Wave 2 skill, designed in [ADR-0030 (disclosure report)](../../adr/ADR-0030-disclosure-report.md) under [ADR-0027 (Wave 2 roster refresh)](../../adr/ADR-0027-wave-2-roster-refresh.md). It invokes no agent.
+
+## Purpose
+
+KDP asks whether a book contains AI-generated content: text, images or translations that an AI tool created. It does not ask about AI-assisted content, meaning your own work that an AI tool edited or improved. Text an AI tool created counts as AI-generated even after you edit it heavily. This skill gathers what the plugin recorded about each chapter so that you can answer that question from evidence rather than memory.
+
+The report is a draft for you. The skill never submits anything to a platform.
+
+## Invocation
+
+```
+/nonfiction-studio:nfs-disclosure-report
+```
+
+The skill takes no argument.
+
+## How it works
+
+1. **It reads the summary.** The skill runs `ns-doctor --ai-use`, which groups the log's records by file and proposes a category per chapter. See the [ns-doctor CLI reference](../cli/ns-doctor.md#ai-use-summary---ai-use) for the fields.
+2. **It shows you a numbered table.** One row per chapter, then one per front- or back-matter file under `production/` that the log names. Each row shows the records found, the agents that made them, and the proposed category. It also lists working files such as research notes, and any chapter path the log names that no longer exists, which usually means a chapter was renamed.
+3. **It asks once, in one line.** You confirm or correct each row, and you answer three questions the log cannot: whether an AI tool created any image, translated any text, or wrote any text outside this plugin.
+4. **It writes the report** only when everything has an answer.
+
+## How a category is proposed
+
+| What the log shows for a file | Proposed category |
+|---|---|
+| Any record marked `generated` | AI-generated |
+| Records marked `assisted`, none marked `generated` | AI-assisted |
+| Only `mechanical` records, such as snapshots | No AI content |
+| No record at all | No proposal: you choose |
+
+The log marks a record by the tool used, not by where the words came from. A chapter file Claude wrote in one step is logged as generated, even if you dictated every word, and an edit is logged as assisted, even if it inserted new AI-written paragraphs. That is why every proposal needs your confirmation, and why a chapter with no record is never treated as free of AI use.
+
+## Answering
+
+Answer in one line, for example:
+
+```
+ok, 3 none, images no, translations no, other-tools no
+```
+
+- `ok` confirms every proposal that exists. It does not cover a row with no proposal, and it does not answer the three questions.
+- A row number followed by `generated`, `assisted` or `none` sets that row.
+- `images`, `translations` and `other-tools` each need `yes` or `no`. After a `yes`, the skill asks what it covers, such as "the cover", and records your words.
+
+Whatever is left unanswered is asked again. If you stop, nothing is written.
+
+## What it writes and what it never writes
+
+It writes one file, `production/disclosure-report.md`, and creates `production/` when the book has none. A rerun asks every question again and replaces the earlier report, after saying so.
+
+The report holds:
+
+- the plugin's standing statement that it is not legal advice;
+- draft answers for the platform's questions on text, images and translations;
+- a table of each file, its log records, the proposed category and your confirmed one;
+- what the log could not see, including the coverage sentence from `ns-doctor`, files changed after their newest record, and log lines that could not be read;
+- a link to KDP's current guidelines, with the date the plugin last checked them.
+
+It never writes an AI-use log record, an entry in `context/decisions.md`, or a chapter status. Attesting a chapter `final` stays your own entry in the decisions file.
+
+## What the log cannot see
+
+The log records what the plugin's hooks and skills saw. It does not see text written in another tool, an edit made where no hook was running, an image, or a translation. The skill asks you about those directly.
+
+A chapter can show "modified after its newest record" for an innocent reason: a fresh clone or checkout stamps every file with the checkout time. It can also mean an edit the log missed. The report states which files carry the note, and you decide.
+
+## In an adopted book
+
+The log starts when the book is adopted, so text written before adoption has no record. Those chapters show no proposal, and you choose their category yourself.
+
+## Failure behavior
+
+- **No book, or a bad state-folder pointer.** The skill stops, writes nothing, and names `/nonfiction-studio:nfs-doctor`.
+- **A missing or empty log.** The skill continues. Every chapter needs your answer, and the report says the log was missing or empty.
+- **Malformed log lines.** The skill uses the lines that parse and names the others in the report.
+- **The write is refused.** The skill pastes the report into the conversation so you can save it.
+
+## Related
+
+- [ns-doctor CLI reference](../cli/ns-doctor.md) - the `--ai-use` summary this skill reads, and check 12, which reports the same coverage sentence
+- [AI-use log format](../../formats/ai-use-log.md) - the log's fields and its writers
+- [nfs-doctor skill reference](nfs-doctor.md) - for malformed log lines and other integrity problems

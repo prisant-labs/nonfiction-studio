@@ -273,8 +273,9 @@ test('ai-use-log.jsonl: every line in the golden fixture is valid JSON with requ
 // REQUIRED_PATHS only checks that _nonfiction-studio/ai-use-log.jsonl exists (structure.missing-path);
 // it never inspects line content or emits a finding about a missing "agent" field.
 // hooks/post-tool-batch.mjs WRITES the agent field but never reads/validates it back.
-// docs/formats/ai-use-log.md confirms the only readers are the disclosure-report and
-// publish-readiness skills (LLM-driven skill prompts, not deterministic repo code).
+// When this test was deleted, docs/formats/ai-use-log.md named only LLM-driven skill readers.
+// The deterministic readers since added (hooks/lib/ai-use-log.mjs, used by ns-doctor) do not
+// validate the agent field either; tests/engines/ai-use-summary.test.mjs covers what they read.
 // A test that cannot fail is worse than no test, so it is deleted rather than dressed up.
 
 // ---------------------------------------------------------------------------

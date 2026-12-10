@@ -193,6 +193,10 @@ Run `/nonfiction-studio:nfs-status-dashboard`. It shows one row per chapter with
 
 When several chapters are drafted, run `/nonfiction-studio:nfs-read-through`. It shows the reading order and a size plan first, and it waits for your yes before it starts. Then it reads every drafted chapter in order and writes a report under `_nonfiction-studio/read-throughs/`: what the reader knows, believes, expects and is owed after each chapter, where the energy sags, and where the book first turns predictable. It changes nothing in the book. See [nfs-read-through](../reference/skills/nfs-read-through.md).
 
+## Step 13. Draft the AI-use disclosure
+
+Before you publish, run `/nonfiction-studio:nfs-disclosure-report`. It reads the AI-use log the plugin has kept as you worked and proposes a category for each chapter: AI-generated, AI-assisted, or no AI content. You confirm or correct every row in one answer line, and say whether an AI tool made any image, translated any text, or wrote text outside the plugin. Then it writes `production/disclosure-report.md`, a draft you read before answering any platform's AI question. It submits nothing. See [nfs-disclosure-report](../reference/skills/nfs-disclosure-report.md).
+
 ## What "final" requires
 
 A chapter reaches `final` only through your own decision. The studio never sets it for you.

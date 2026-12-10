@@ -29,6 +29,7 @@ finding before any model call).
 ```
 ns-doctor [--check | --report] [--migrate] [--validate-packs] [--project=<dir>] [--json]
 ns-doctor --adopt-plan [--chapters-dir=<name>] [--project=<dir>] [--json]
+ns-doctor --ai-use [--project=<dir>] [--json]
 ```
 
 ## Windows invocation
@@ -54,6 +55,7 @@ or use the same `node` plus full-path form.
 | `--migrate` | boolean | Check whether a migration is available for the current schema version; exits 0 with a nothing-to-migrate message when the schema is already current, exits 2 when migration is required (an incompatible version). |
 | `--validate-packs` | boolean | Validate craft-model packs in `packs/`; exits 0 cleanly when no packs directory exists (Phase 2 feature). |
 | `--adopt-plan` | boolean | Print the read-only adoption plan for the directory itself, without walking up; see "Adoption plan" below. Always prints JSON; `--json` is accepted and changes nothing. |
+| `--ai-use` | boolean | Print the read-only AI-use summary: the log's records grouped by file, with a proposed disclosure category per chapter; see "AI-use summary" below. |
 | `--chapters-dir=<name>` | string | With `--adopt-plan`, list the chapters of that candidate folder instead of the one with the most Markdown files. A name that is not a candidate exits 2 and names the candidates. |
 | `--project=<dir>` | string | Override the book root to `<dir>`. If omitted, walks up from the current directory looking for a book root: `context/` and `chapters/`, or a `nonfiction-studio.json` that names the book's chapters folder (an adopted book), with `meta.json` in the state folder (`_nonfiction-studio/`, or the name recorded in `nonfiction-studio.json`). |
 | `--json` | boolean | Emit the full result as JSON to stdout. |
@@ -93,6 +95,26 @@ The `nfs-doctor` skill reads these findings to offer its `migrate` fix, or to de
 10. **Snapshot naming** - `_nonfiction-studio/snapshots/` files must match `<slug>.<YYYYMMDDTHHMMSS[mmm]Z>[-N].md`
 11. **Style profile structure** - `context/style-profile.md` (F-CI-08, voice quality unchecked, deterministic half): a pre-capture stub (no `# Style profile` heading) is a NOTICE unless `config.json` already carries a stylometry baseline, in which case it is a finding; once populated, the seven required sections (`## Voice`, `## Diction`, `## Rhythm`, `## Do`, `## Do not`, `## Exemplars`, `## Baseline reference`) must be present and in order, the `Baseline reference` block's `vector`, `captured`, and `sample_count` fields must be present, `captured` and `sample_count` must agree with `config.json`'s stylometry baseline when one exists, and every `Exemplars` path must resolve relative to the book root
 12. **ai-use-log coverage** - `_nonfiction-studio/ai-use-log.jsonl` (Task 5, Wave 1 exit: chat compliance parity), parsed tolerantly (blank lines are fine; a non-blank line that fails to parse as JSON is a named finding, naming its line number - the one place this checker does not silently discard a partial line the way other readers do). Per `chapters/*.md` file: a filesystem mtime newer than the newest record whose `targets` array names it, or no covering record at all, is an "uncovered writing window" NOTICE (never a finding). The report always states the coverage fraction: `ai-use-log covers N of M chapters with writes`, where `M` is chapters on disk and `N` is chapters with at least one covering record by presence, independent of mtime. A fresh git checkout stamps every file's mtime to checkout time, which postdates any committed log record, so the uncovered-writing-window notice can legitimately fire even on a fully, currently-covered book.
+
+Check 12 reads the log through `hooks/lib/ai-use-log.mjs`, the same module as `--ai-use` below, so the coverage sentence is computed once.
+
+## AI-use summary (`--ai-use`)
+
+`ns-doctor --ai-use` is the read-only summary that the [nfs-disclosure-report skill](../skills/nfs-disclosure-report.md) puts to the author, per [ADR-0030 (disclosure report)](../../adr/ADR-0030-disclosure-report.md). It reads the AI-use log and the chapter file listing, and writes nothing. It exits 0 with a summary, even when the log is missing or holds malformed lines, because the summary names both; it exits 2 only when no book is found. For a fixed tree and fixed file modification times, its output is byte-identical across runs: every list is sorted by code unit, and nothing in it reads the clock. The `modified_after_last_record` field does depend on modification times, which a fresh checkout resets.
+
+A record is usable when it has a `targets` array and a `ts` that parses. Each usable record counts once for every distinct file it names, after backslashes become forward slashes.
+
+| Field | Value |
+|---|---|
+| `check` | `"ai-use"` |
+| `log` | `{ "path", "present", "records", "malformed_lines", "unusable_records", "untargeted_records" }`. `records` counts lines that parse as JSON; `malformed_lines` lists the 1-based numbers of those that do not; `unusable_records` counts parsed records with no usable `ts` or `targets`; `untargeted_records` counts usable records whose `targets` is empty |
+| `coverage` | `{ "covered", "total", "message" }`, where `message` is check 12's sentence, `ai-use-log covers N of M chapters with writes` |
+| `chapters` | One entry per `.md` file in the chapters folder, in code-unit order: `{ "path", "records", "scopes", "agents", "surfaces", "first_ts", "last_ts", "proposed", "modified_after_last_record" }`. `scopes` counts `generated`, `assisted`, `mechanical` and `other`; `first_ts` and `last_ts` are the record times as written, or `null` |
+| `other_targets` | The same fields, without `modified_after_last_record`, for every other file the log names, in code-unit order of path, plus `on_disk` and `in_chapters_folder`. A path in the chapters folder that is not on disk is most likely a renamed or deleted chapter |
+
+`proposed` is `ai-generated` when any record is `generated`, `ai-assisted` when records are `assisted` and none is `generated`, `mechanical-only` when every record is `mechanical`, and `no-record` when no usable record names the file. A `generated` record always wins, because Amazon KDP counts text an AI tool created as AI-generated even after human edits. The proposal is never a finding: the log assigns scope by tool, not by where the words came from, so the skill asks the author to confirm or correct each one.
+
+Without `--json`, the mode prints one `[ai-use]` line for the log, the coverage sentence, one line per chapter and per other file with its proposal and counts, and a `NOTICE` line for each malformed line and for unusable or untargeted records.
 
 ## Adoption plan (`--adopt-plan`)
 
@@ -163,3 +185,4 @@ invokes `ns-doctor` interactively and formats its output for author consumption.
 - [ns-gate CLI reference](./ns-gate.md) - orchestrator that includes the doctor's coherence check
 - [ai-use-log.jsonl format reference](../../formats/ai-use-log.md) - the compliance-log grammar the ai-use-log coverage check (12) reads
 - [nfs-doctor skill reference](../skills/nfs-doctor.md) - user-facing skill that invokes ns-doctor
+- [nfs-disclosure-report skill reference](../skills/nfs-disclosure-report.md) - the skill that runs `ns-doctor --ai-use`

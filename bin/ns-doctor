@@ -8,6 +8,7 @@
 // usage:        ns-doctor [--check | --migrate | --report] [--project=<dir>]
 //                         [--validate-packs] [--json]
 //               ns-doctor --adopt-plan [--chapters-dir=<name>] [--project=<dir>] [--json]
+//               ns-doctor --ai-use [--project=<dir>] [--json]
 
 import { existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -20,6 +21,7 @@ import {
   runChecks
 } from '../hooks/lib/doctor-engine.mjs';
 import { buildAdoptPlan } from '../hooks/lib/adopt-plan.mjs';
+import { summarizeAiUse } from '../hooks/lib/ai-use-log.mjs';
 
 // ---- arg parsing ---------------------------------------------------------------
 
@@ -31,6 +33,7 @@ try {
     { name: 'check', type: 'boolean' },
     { name: 'migrate', type: 'boolean' },
     { name: 'adopt-plan', type: 'boolean' },
+    { name: 'ai-use', type: 'boolean' },
     { name: 'chapters-dir', type: 'string' },
     'report',
     'validate-packs',
@@ -141,6 +144,52 @@ try {
     process.exit(2);
   }
   throw err;
+}
+
+// ---- --ai-use mode (ADR-0030, disclosure report) --------------------------------
+// Summarizes the AI-use log by target file and proposes a disclosure category per chapter, for
+// the nfs-disclosure-report skill to put to the author. Read-only, like every doctor mode. The
+// coverage sentence is the one check 12 prints, from the same module. Exit 0 with a summary,
+// even when the log is missing or has malformed lines (the summary names both); exit 2 only
+// when no book is found, above.
+
+if (opts['ai-use']) {
+  const summary = summarizeAiUse(root);
+  if (opts.json) {
+    process.stdout.write(JSON.stringify(summary, null, 2) + '\n');
+  } else {
+    const p = '[ai-use]';
+    const out = [];
+    out.push(p + ' ' + summary.log.path + ': ' +
+      (summary.log.present ? summary.log.records + ' record(s)' : 'not found'));
+    out.push(p + ' ' + summary.coverage.message);
+    const describe = (e) => {
+      const s = e.scopes;
+      return e.path + ': proposed ' + e.proposed + ' (generated ' + s.generated + ', assisted ' +
+        s.assisted + ', mechanical ' + s.mechanical + (s.other ? ', other ' + s.other : '') + ')' +
+        (e.agents.length ? '; agents ' + e.agents.join(', ') : '');
+    };
+    for (const c of summary.chapters) {
+      out.push(p + ' ' + describe(c) +
+        (c.modified_after_last_record ? '; modified after its newest record' : ''));
+    }
+    for (const t of summary.other_targets) {
+      const where = !t.on_disk && t.in_chapters_folder ? ' [chapter path not on disk]' :
+        !t.on_disk ? ' [not on disk]' : '';
+      out.push(p + ' other: ' + describe(t) + where);
+    }
+    for (const line of summary.log.malformed_lines) {
+      out.push(p + ' NOTICE: ' + summary.log.path + ' line ' + line + ' is not valid JSON');
+    }
+    if (summary.log.unusable_records) {
+      out.push(p + ' NOTICE: ' + summary.log.unusable_records + ' record(s) lack a parseable ts or a targets list');
+    }
+    if (summary.log.untargeted_records) {
+      out.push(p + ' NOTICE: ' + summary.log.untargeted_records + ' record(s) name no target file');
+    }
+    process.stdout.write(out.join('\n') + '\n');
+  }
+  process.exit(0);
 }
 
 // ---- --validate-packs mode -----------------------------------------------------
