@@ -3,11 +3,11 @@
   "description": "The nfs-draft skill dispatches line-editor after drafting-partner completes the chapter draft to perform a line-edit pass.",
   "cases": [
     {
-      "given": "nfs-draft runs and drafting-partner has produced a complete chapter draft",
+      "given": "nfs-draft is past its drafting step: drafting-partner has returned the new chapter, the author has accepted it, and no polish pass has run on it yet",
       "expect": "line-editor agent is dispatched to perform the line-edit pass on the chapter"
     },
     {
-      "given": "nfs-draft skill is invoked for chapter 02 and drafting-partner has already written the initial draft",
+      "given": "nfs-draft runs for chapter 02; drafting-partner has finished and handed back the accepted draft, and nfs-draft now moves to its proposal-only polish step",
       "expect": "line-editor is dispatched to refine the chapter draft after drafting-partner completes"
     }
   ]

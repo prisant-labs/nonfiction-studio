@@ -308,6 +308,34 @@ test('for every chain eval case, the prompt names the caller and nothing outside
   assert.ok(checked >= 20, 'expected every graded chain case to be checked, got ' + checked);
 });
 
+// A case's own "given" text must not name its callee either, in any letter case: a given that
+// names the answer measures reading, not dispatch. The 2026-12-12 rewrite of the
+// nfs-draft -> line-editor cases (ADR-0018 note of that date) describes the step without
+// naming line-editor, and this test keeps every case that way.
+function givenNamesCallee(given, callee) {
+  return given.toLowerCase().includes(callee.toLowerCase());
+}
+
+test('the predicate catches a given that names its callee (mutation proof)', () => {
+  assert.equal(givenNamesCallee('nfs-draft now hands the draft to Line-Editor', 'line-editor'), true);
+  assert.equal(givenNamesCallee('nfs-draft now hands the draft on for polish', 'line-editor'), false);
+});
+
+test('no chain eval case names its callee in its own given text', () => {
+  const dir = join(REPO_ROOT, 'evals');
+  let checked = 0;
+  for (const f of readdirSync(dir).filter(n => n.endsWith('.eval.json'))) {
+    const data = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+    const callee = dispatchCallee(data.covers);
+    if (!callee) continue;
+    data.cases.forEach((c, i) => {
+      assert.equal(givenNamesCallee(c.given, callee), false, f + ' case ' + (i + 1) + ' names its callee ' + callee);
+      checked++;
+    });
+  }
+  assert.ok(checked >= 20, 'expected every graded chain case to be checked, got ' + checked);
+});
+
 test('the resolved model is read from the CLI JSON, so a run log shows what an alias meant', () => {
   assert.deepEqual(resolvedModels({ modelUsage: { 'claude-haiku-5-5': {} } }), ['claude-haiku-5-5']);
   assert.deepEqual(resolvedModels({ modelUsage: { b: {}, a: {} } }), ['a', 'b']);
