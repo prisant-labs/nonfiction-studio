@@ -6,6 +6,8 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+## [0.6.0] - 2026-12-11
+
 ### Added
 
 - `nfs-disclosure-report`, which drafts the AI-use disclosure that Amazon KDP and similar platforms ask for. It proposes a category for each chapter from the AI-use log (any `generated` record proposes AI-generated, `assisted` alone proposes AI-assisted, `mechanical` alone proposes no AI content, and a chapter with no record gets no proposal), asks the author to confirm or correct every one and to answer for images, translations and any AI-created text the log does not cover (the hook logs only chapter writes), and only then writes `production/disclosure-report.md`. It invokes no agent, writes no log record and no decisions entry, and submits nothing (ADR-0030, disclosure report).
