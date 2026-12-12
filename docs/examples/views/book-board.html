@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Quiet Network - Book board</title>
+<style>
+:root{color-scheme:light dark;--fg:#1d1d1f;--muted:#5f6368;--bg:#ffffff;--line:#d9d9de;--panel:#f5f5f7;
+--ok:#1a7f37;--warn:#9a6700;--bad:#cf222e;--none:#8c959f;--bar:#4c6ef5;}
+@media (prefers-color-scheme: dark){:root{--fg:#e6e6e9;--muted:#a1a1aa;--bg:#141416;--line:#34343a;--panel:#1d1d21;
+--ok:#3fb950;--warn:#d29922;--bad:#f85149;--none:#6e7681;--bar:#748ffc;}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);background:var(--bg)}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px}
+.sub{color:var(--muted);margin:0 0 16px}
+.tiles{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;padding:0}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:140px}
+.tile dt{color:var(--muted);font-size:12px}.tile dd{margin:0;font-size:18px;font-weight:600}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;border:1px solid currentColor;border-radius:4px;padding:0 6px;font-size:12px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.none{color:var(--none)}
+svg{vertical-align:middle}
+.bar-track{fill:var(--line)}.bar-fill{fill:var(--bar)}
+.cell-ok{fill:var(--ok)}.cell-warn{fill:var(--warn)}.cell-bad{fill:var(--bad)}.cell-none{fill:var(--none)}
+.flag{font-weight:700;color:var(--bad)}
+.seg-0{fill:var(--none)}.seg-1{fill:#7c3aed}.seg-2{fill:#a78bfa}.seg-3{fill:#15803d}.seg-4{fill:#86efac}.seg-5{fill:#9ca3af}
+.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.key.seg-1{background:#7c3aed}.key.seg-2{background:#a78bfa}.key.seg-3{background:#15803d}.key.seg-4{background:#86efac}.key.seg-5{background:#9ca3af}
+.scroll{overflow-x:auto}.col{fill:var(--panel);stroke:var(--line)}.col-unwritten{stroke-dasharray:4 3}
+.lbl{fill:var(--fg);font-size:12px}.lbl-muted{fill:var(--muted);font-size:11px}
+.tone-ok{fill:var(--ok)}.tone-warn{fill:var(--warn)}.tone-bad{fill:var(--bad)}.tone-none{fill:var(--muted)}
+.arc{stroke-width:2;fill:none}.arc-ok{stroke:var(--ok)}.arc-warn{stroke:var(--warn)}.arc-bad{stroke:var(--bad)}.arc-none{stroke:var(--none)}.arc-dash{stroke-dasharray:6 4}
+.due{fill:none;stroke:var(--fg);stroke-width:1.5}
+.notice{border:1px solid var(--warn);border-left-width:4px;border-radius:6px;padding:8px 12px;margin:0 0 16px;background:var(--panel)}
+ul.legend{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:16px;margin:0 0 12px}
+.foot{color:var(--muted);font-size:12px;margin-top:24px}
+@media print{body{padding:0}.tile{border-color:#999}}
+</style>
+</head>
+<body>
+<h1>The Quiet Network - book board</h1>
+<p class="sub">Drawn by <code>ns-status --html</code> from the book's own files. Every number below is a field of <code>ns-status --json</code>.</p>
+<dl class="tiles"><div class="tile"><dt>Words</dt><dd data-field="total-words">1058</dd></div><div class="tile"><dt>Open claims</dt><dd data-field="total-open-claims">0</dd></div><div class="tile"><dt>Chapters final</dt><dd data-field="chapters-final">0 of 6</dd></div><div class="tile"><dt>Remaining to final</dt><dd data-field="chapters-remaining">6</dd></div></dl>
+<h2>Chapters</h2>
+<table>
+<thead><tr><th>#</th><th>Title</th><th>Status</th><th>Words</th><th></th><th>Drift</th><th>Threshold</th><th>Open claims</th><th>Gate</th><th>Gate history</th></tr></thead>
+<tbody>
+<tr data-slug="01-listening-before-speaking"><td data-field="number">01</td><td data-field="title">Listening Before Speaking</td><td data-field="status">drafted</td><td data-field="words" class="n">501</td><td data-field="words-bar"><svg width="120" height="10" role="img" aria-label="501"><title>501</title><rect class="bar-track" x="0" y="0" width="120" height="10" rx="2"></rect><rect class="bar-fill" x="0" y="0" width="114" height="10" rx="2"></rect></svg></td><td data-field="drift" class="n">10.86</td><td data-field="threshold" class="n">-</td><td data-field="open-claims" class="n">0</td><td data-field="gate"><span class="tag ok">pass</span></td><td data-field="history"><svg width="10" height="10" role="img" aria-label="pass"><rect class="cell-ok" x="0" y="0" width="10" height="10" rx="2"><title>pass</title></rect></svg></td></tr>
+<tr data-slug="02-finding-your-network"><td data-field="number">02</td><td data-field="title">Finding Your Network</td><td data-field="status">drafted</td><td data-field="words" class="n">527</td><td data-field="words-bar"><svg width="120" height="10" role="img" aria-label="527"><title>527</title><rect class="bar-track" x="0" y="0" width="120" height="10" rx="2"></rect><rect class="bar-fill" x="0" y="0" width="120" height="10" rx="2"></rect></svg></td><td data-field="drift" class="n">-</td><td data-field="threshold" class="n">-</td><td data-field="open-claims" class="n">0</td><td data-field="gate">-</td><td data-field="history">-</td></tr>
+<tr data-slug="03-new-ground"><td data-field="number">03</td><td data-field="title">New Ground</td><td data-field="status">drafting</td><td data-field="words" class="n">30</td><td data-field="words-bar"><svg width="120" height="10" role="img" aria-label="30"><title>30</title><rect class="bar-track" x="0" y="0" width="120" height="10" rx="2"></rect><rect class="bar-fill" x="0" y="0" width="7" height="10" rx="2"></rect></svg></td><td data-field="drift" class="n">-</td><td data-field="threshold" class="n">-</td><td data-field="open-claims" class="n">0</td><td data-field="gate">-</td><td data-field="history">-</td></tr>
+</tbody>
+</table>
+<p class="foot">"!" marks a chapter whose drift is above its own threshold, or whose latest gate blocked. Drift and threshold come from the chapter's latest gate report; "-" means that report has no value. Gate history shows one square per gate report, oldest first, with its verdict as a tooltip. This page is a snapshot: run the command again to redraw it.</p>
+</body>
+</html>

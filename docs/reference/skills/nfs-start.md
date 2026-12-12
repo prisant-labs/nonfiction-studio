@@ -76,7 +76,7 @@ Before its first step, the skill locates the state folder and the chapters folde
    - Path 1: confirms, then proceeds with `nfs-new-book`; chains to `nfs-interview` on completion. In an adopted book, Path 1 becomes adopting another element with `nfs-adopt <element>`, and Paths 2 and 3 are marked not available until their elements are adopted, rather than hidden.
    - Path 2: runs the chapter-list registry probe; routes to `nfs-outline` on `NO_REGISTRY`; on `HAS_REGISTRY` inspects the progress layer and chapter-list registry for the next chapter to work on, then routes to `nfs-draft`.
    - Path 3: asks whether to gather research or verify claims; routes to `nfs-research` or `nfs-fact-check`.
-   - Path 4: proceeds with `nfs-status-dashboard`; offers `nfs-check-chapter` for chapters flagged by the dashboard.
+   - Path 4: proceeds with `nfs-status-dashboard`; offers `nfs-check-chapter` for chapters flagged by the dashboard; then mentions once the three HTML views and the [keep track of your book](../../guides/track-your-book.md) guide.
    - Path 5: asks whether it is a structural problem (routes to `nfs-doctor`) or a general question (answers inline from bible context).
    - Path 6: asks whether to paste writing for a fast read (`nfs-quick-scan`) or see a guided demo of the quality gate (`nfs-tour`); routes to the named skill. Neither target reads a project file.
 

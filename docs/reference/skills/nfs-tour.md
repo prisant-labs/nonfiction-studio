@@ -59,7 +59,7 @@ The skill runs nine steps:
 6. **Run the gate again and watch it block.** A `ns-gate` run scoped to the chapter and check just planted (`--check=scrub`), keeping the demonstration focused on the one problem introduced; presents the block verdict, exit code 1, and the named reason.
 7. **Fix it.** Removes exactly the planted lines, restoring the chapter to its original content.
 8. **Run the gate one more time and watch it pass again.** The same full, unscoped run as step 4; confirms recovery and that the stylometry line reads exactly as it did in step 4.
-9. **Close.** Recaps what the gate's seven checks cover, restates that the copy is disposable and the shipped example was never touched, and points to a next step.
+9. **Close.** Recaps what the gate's seven checks cover, and the eighth, promise coverage, that appears only with a promise ledger, and offers to draw the tour copy's book board as an HTML page with `ns-status --html`, saved inside the copy's state folder. It then restates that the copy is disposable and the shipped example was never touched, and points to a next step.
 
 ## Why Block Mode
 

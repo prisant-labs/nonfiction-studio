@@ -116,7 +116,7 @@ Nonfiction Studio is a Claude Code plugin that runs a structured authoring workf
 - **A team of specialist subagents.** An interviewer that captures the brief, a thesis architect, a structure architect, a voice-capture agent, a research librarian, a drafting partner, an adversarial fact-checker, a developmental editor that reads the whole book in order, a line editor, and a voice guardian and a continuity checker that review a chapter in the gate's deep mode. Each has a bounded role and a defined moment it is invoked.
 - **A plain-Markdown project bible.** Your book's state lives in ordinary files in your own folder: `context/`, `structure/`, `chapters/`, `research/`, `production/`. No database, no proprietary format, no lock-in. You can read, diff, and version-control every one of them.
 - **Deterministic engines behind every measurement.** Voice drift, claim coverage, quote fidelity, and state coherence are computed by Node programs you can run yourself, not judged by a model. The same engine that scores your chapter scores it identically tomorrow.
-- **A quality gate that runs before anything counts as done.** Seven checks, a named verdict, and a written report. It fires automatically as a Stop hook where hooks are available, and it is a command you can run by hand anywhere.
+- **A quality gate that runs before anything counts as done.** Seven checks, plus an eighth when the book keeps a promise ledger, a named verdict, and a written report. It fires automatically as a Stop hook where hooks are available, and it is a command you can run by hand anywhere.
 
 ## What makes it different
 
@@ -127,7 +127,7 @@ Nonfiction Studio is a Claude Code plugin that runs a structured authoring workf
 | **Author-governed** - a chapter reaches its terminal status only on a dated author attestation, and falls back automatically if it is edited afterward | An autonomous writer that decides when it is finished |
 | **Yours, in plain files** - a Markdown bible in your own folder, readable and diffable without this plugin | A proprietary project format |
 | **Self-sufficient** - runs on the Claude login you already have, with no API key and no service beyond Anthropic's own | A tool that needs a separate account or paid backend |
-| **Honest about compliance** - an AI-use log, chapter snapshots, and back-matter drafts are first-class outputs | A tool that hides how the manuscript was made |
+| **Honest about compliance** - an AI-use log, a measured provenance record of who wrote each paragraph, chapter snapshots, and back-matter drafts are first-class outputs | A tool that hides how the manuscript was made |
 
 <div align="right">(<a href="#readme-top">back to top</a>)</div>
 
@@ -154,7 +154,7 @@ flowchart LR
     class A human;
 ```
 
-**The gate runs seven checks**, each producing its own verdict rather than a single opaque score:
+**The gate runs seven checks**, plus an eighth, `promise_coverage`, in a book that keeps a promise ledger. Each produces its own verdict rather than a single opaque score:
 
 | Check | What it asks |
 |---|---|
@@ -165,6 +165,7 @@ flowchart LR
 | `continuity` | Is each name spelled and capitalized the same way across chapters? |
 | `state_coherence` | Do the recorded word counts and project state agree with what is actually on disk? |
 | `overlap` | Does chapter prose overlap, unattributed, with the author's own research packets, verbatim quotes, or prior work? It compares local files only and is not a plagiarism check. |
+| `promise_coverage` | Is every promise in `structure/promise-ledger.md` paid by a later anchor once its due chapter is written? It warns by default, and it is left out of the report when the book has no ledger. See [docs/formats/promise-ledger.md](docs/formats/promise-ledger.md). |
 
 A verdict is `pass`, `warn`, or `block`, and a block names the check and the finding. The report is written into your project, so the next run, the status board, and you are all reading the same artifact. See [docs/formats/gate-report.md](docs/formats/gate-report.md) for the report format.
 
@@ -298,6 +299,7 @@ Whether to move the CLIs so that Cowork and chat can install the plugin is an op
 - **Want to know how a measurement works** - the CLI reference in [docs/README.md](docs/README.md) and the file-format specs in [docs/formats/](docs/formats/gate-report.md); every number has an engine behind it.
 - **Want to know why it is built this way** - the architecture decision records in [docs/adr/](docs/adr/ADR-0011-tranche-2-decisions.md).
 - **Worried about disclosure and compliance** - [docs/privacy.md](docs/privacy.md) and the AI-use log format in [docs/formats/ai-use-log.md](docs/formats/ai-use-log.md).
+- **Want to see where your book stands** - [keep track of your book](docs/guides/track-your-book.md): the gate, the promise ledger, the provenance record, and the HTML pages that draw them.
 
 <div align="right">(<a href="#readme-top">back to top</a>)</div>
 
@@ -305,7 +307,7 @@ Whether to move the CLIs so that Cowork and chat can install the plugin is an op
 
 - [`docs/README.md`](docs/README.md) - the documentation index: a reference page for every skill, subagent, and CLI the plugin ships.
 - [`docs/quickstart.md`](docs/quickstart.md) - the fuller walkthrough, from install to a first drafted chapter.
-- [`docs/guides/`](docs/guides/README.md) - step-by-step author guides: [start a new book](docs/guides/start-a-new-book.md), or [bring an existing book](docs/guides/bring-an-existing-book.md) into the studio in place.
+- [`docs/guides/`](docs/guides/README.md) - step-by-step author guides: [start a new book](docs/guides/start-a-new-book.md), [bring an existing book](docs/guides/bring-an-existing-book.md) into the studio in place, or [keep track of your book](docs/guides/track-your-book.md).
 - [`docs/privacy.md`](docs/privacy.md) - what is stored, where, and how to delete it, including the AI-use log and chapter snapshots.
 - [`docs/formats/`](docs/formats/gate-report.md) - the file-format specs for the project bible: evidence log, sources, claim markers, gate report, decisions, style profile, and more.
 - [`docs/adr/`](docs/adr/ADR-0011-tranche-2-decisions.md) - architecture decision records behind the major engineering calls.

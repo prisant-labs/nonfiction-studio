@@ -106,8 +106,8 @@ export function renderProvenanceHtml(summary, options = {}) {
     out.push('<ul>' + orphans.map((o) => '<li><code>' + escapeHtml(o) + '</code></li>').join('') + '</ul>');
   }
 
-  out.push('<p class="foot">"ai" is text an AI write produced. "ai, author-edited" is AI text the author then edited, ' +
-    'and "author, ai-edited" is the reverse. "unknown" is text from before the record began, or from a shell command. ' +
+  out.push('<p class="foot">"ai" is text the assistant wrote with Claude Code\'s file tools. "ai, author-edited" is such text the author then edited, ' +
+    'and "author, ai-edited" is the reverse. "unknown" is text from before the record began, or text a shell command rewrote. ' +
     'Shares are of the words in each row. This page is a snapshot: run the command again to redraw it.</p>');
 
   return page({ title: (bookTitle ? bookTitle + ' - ' : '') + 'Provenance', body: out.join('\n') });
