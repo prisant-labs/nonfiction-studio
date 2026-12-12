@@ -6,6 +6,8 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+## [0.7.0] - 2026-12-12
+
 ### Added
 
 - **ADR-0031 (claim risk field), accepted.** A decision record, not yet built: evidence-log entries may carry one of five `risk` values, a missing value changes nothing, and a book can opt in so that open claims marked `routine` take a milder gate mode. Agents never write `routine`.
