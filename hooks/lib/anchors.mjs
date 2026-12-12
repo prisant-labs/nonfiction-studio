@@ -9,8 +9,9 @@
 //               and the strip, so a reservation changes no current behavior. The claim family
 //               ([claim:], [quote:], [UNVERIFIED], [SOURCE-UNVERIFIABLE]) keeps its own regexes
 //               in docs/formats/claim-markers.md and is not moved here.
-// used-by:      hooks/lib/promise-engine.mjs, hooks/lib/ledger.mjs (the ID grammar), and
-//               hooks/lib/stylometry-engine.mjs (preprocess)
+// used-by:      hooks/lib/promise-engine.mjs, hooks/lib/ledger.mjs (the ID grammar),
+//               hooks/lib/stylometry-engine.mjs (preprocess), and hooks/lib/provenance.mjs
+//               (paragraph tokens, through evaluatedAnchorRegex)
 
 // The promise ID prefix lives here and nowhere else. Every grammar below, and the ledger's
 // heading pattern in hooks/lib/ledger.mjs, is built from it.
@@ -73,6 +74,20 @@ export function scanAnchors(text, file) {
     for (const a of onLine) found.push(a);
   }
   return found;
+}
+
+/**
+ * One global regular expression matching any evaluated anchor, built from the table. For a caller
+ * that replaces anchors with a separator instead of deleting them, such as the provenance record,
+ * which must not fuse the words on either side. Reserved kinds do not match.
+ *
+ * @returns {RegExp}
+ */
+export function evaluatedAnchorRegex() {
+  const alts = ANCHOR_KINDS
+    .filter(row => row.status === 'evaluated')
+    .map(row => '\\[' + row.kind + ': (?:' + row.target + ')\\]');
+  return new RegExp(alts.join('|'), 'g');
 }
 
 /**

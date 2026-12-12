@@ -25,6 +25,7 @@ This file is written from the commit history of the branch it ships from, not fr
 - `nfs-disclosure-report` (0.2.0) shows a measured provenance column. When the book has a provenance record, each chapter row shows the share of its words in each provenance class, read from `ns-doctor --provenance`, and the report carries the record's proxy caveat. A measured share never changes the log's proposal and never confirms a category; a row proposed as no AI content that the record measures AI words in carries the note `measured AI text`.
 - `ns-doctor` runs a thirteenth check: a provenance record that is not readable is a finding. The `nfs-doctor` skill (0.3.0) names the check and gives its routing hint.
 - `nfs-check-chapter` (0.4.0) now includes the `promise_coverage` check in the gate it runs, and its degraded check subset gains `promises`. A book without a promise ledger sees no change.
+- The provenance record ignores the `[promise:]` and `[pays:]` anchors, as it ignores claim markers, so marking where a promise is paid never turns an author's paragraph into an AI edit or raises the measured AI share.
 - The stylometry preprocessor strips the `[promise:]` and `[pays:]` anchors, as it strips claim markers, so adding an anchor never moves a word count or a voice measurement. `[see:]` and `[defines:]` are reserved and are not stripped. The marker-set version stays 5.
 
 ### Fixed
