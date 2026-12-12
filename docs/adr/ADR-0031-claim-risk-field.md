@@ -2,7 +2,7 @@
 
 **TL;DR:** An evidence-log entry may carry one `risk` value from a closed list of five. A missing value means "unclassified," and the gate treats an unclassified claim exactly as it does today. A book can opt in to tiering with one config key. When it does, an open claim whose entry says `risk: routine` is reported at the milder mode the author chose, and every other open claim keeps the check's own mode. Tiering can only soften `routine` claims. It never raises a verdict, and it never lifts the top-level `gate.mode` cap. Agents never write `routine`.
 
-- Status: Proposed. The implementer drafted every decision below. The maintainer has not yet ruled on it.
+- Status: Accepted. The implementer drafted every decision below. The maintainer accepted the record as written on 2026-12-11.
 - Date: 2026-12-11
 - Related: D-07 (claim ledger with stable IDs), the canon decision this record amends. OPP-D08 (claim risk tiering and permissions), the portfolio item this record enables. [ADR-0013 (wave 1 exit surfaces)](ADR-0013-wave-1-exit-surfaces.md), whose precedence chain this record must not loosen. [ADR-0020 (zero-marker guard)](ADR-0020-zero-marker-guard.md) and [ADR-0021 (orphan sources in the gate)](ADR-0021-orphan-sources-in-the-gate.md), which set the pattern for a finding with a fixed verdict inside `claim_coverage`. [ADR-0032 (provenance record and typed attestations)](ADR-0032-provenance-and-attestations.md), which takes the permissions log that OPP-D08 also proposed.
 - Decision: ADD AN OPTIONAL, CLOSED-VOCABULARY `risk` FIELD TO EVIDENCE-LOG ENTRIES; MISSING MEANS UNCLASSIFIED AND CHANGES NOTHING; A BOOK OPTS IN TO TIERING WITH `claim_coverage.routine_mode`; TIERING ONLY SOFTENS ENTRIES MARKED `routine`, AND ONLY THE AUTHOR MARKS THEM.
