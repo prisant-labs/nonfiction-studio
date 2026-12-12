@@ -2,6 +2,41 @@
 
 Curated, author-facing highlights of each Nonfiction Studio release, newest first: what a release means for someone writing a book with the plugin. For the complete, chronological record of every change, see [CHANGELOG.md](https://github.com/prisant-labs/nonfiction-studio/blob/main/CHANGELOG.md).
 
+## 0.6.0 - 2026-12-11
+
+A feature release. The plugin can now draft the AI-use disclosure that Amazon KDP asks for, from the record it keeps of AI writing in your book.
+
+### What this means for you
+
+- **A draft AI disclosure, built from your book's own record.** Run `/nonfiction-studio:nfs-disclosure-report`. It reads the AI-use log, the record the plugin keeps of each AI write to a chapter, and proposes a category for every chapter: AI-generated, AI-assisted, or no AI content. A chapter the log never mentions gets no proposal, and you answer for it yourself.
+- **Nothing is written until you confirm it.** You confirm or correct each chapter's category. You also answer three questions the log cannot: whether the book has AI-created images, AI translations, or AI-created text outside the chapters, such as a preface. Only then does the skill write `production/disclosure-report.md`.
+- **It submits nothing.** The report is a draft for you to copy into the publisher's form, and it says that it is not legal advice. It writes no other file, and it never records a decision on your behalf.
+- **You can read the log's summary yourself.** `ns-doctor --ai-use` lists the log's records by file, with the agents that made them, the proposed category, and how many chapters the log covers. It changes nothing.
+
+To update an existing install, run `/plugin update nonfiction-studio@prisant-labs`. No book needs a migration step. This is a MINOR release because it adds a skill and a read-only CLI mode and changes nothing that already works.
+
+### Install
+
+```
+/plugin marketplace add prisant-labs/agent-plugins
+/plugin install nonfiction-studio@prisant-labs
+```
+
+The marketplace entry pins to `v0.6.0`.
+
+### Surface support
+
+Unchanged from 0.5.0: the Claude Code CLI is fully supported. Cowork and claude.ai chat cannot install the plugin as shipped, because it keeps executables in a top-level `bin/` folder.
+
+### Known limitations
+
+- The AI-use log records only writes to chapter files. AI text in front matter, back matter or notes is not logged, which is why the skill asks you about it.
+- The proposed category comes from the kind of write, not from who wrote the words: writing a whole chapter file counts as AI-generated, and an edit counts as AI-assisted. An edit that inserts new AI prose is therefore proposed as assisted. Confirm each category against what you know.
+- The report does not yet warn about research text that may expose an unpublished manuscript to an AI provider, because the log has no field that records web use.
+- No Tier B eval case covers `nfs-disclosure-report`. Two live runs on a copy of the sample book tested it before it merged.
+- Tier B (maintainer-run, model-integration CI) ran live from the maintainer's own `claude` login on the release candidate, not as a dispatched GitHub run. The integration run passed every assertion. The evals passed 23 of 24 graded dispatch cases (96%, threshold 70%). The one failure was an `nfs-draft` case that should name `line-editor` as the next agent; the model named `nfs-fact-check` instead. Three reruns of that eval file passed 3 of its 6 cases, so the `nfs-draft` hand-off to `line-editor` is unreliable in this eval. This release does not change `nfs-draft`.
+- Everything listed under 0.5.0's known limitations still applies.
+
 ## 0.5.0 - 2026-12-09
 
 A feature release. A chapter check can now go deeper: two reviewers explain your voice markers and look for places where the chapter disagrees with the rest of the book.
