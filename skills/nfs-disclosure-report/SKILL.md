@@ -5,8 +5,8 @@ argument-hint: ""
 description: "Drafts the AI-use disclosure that Amazon KDP and similar platforms ask for, from the book's AI-use log: runs the read-only `bin/ns-doctor --ai-use` summary, proposes a category per chapter (ai-generated, ai-assisted or no AI content) from the logged records, asks the author to confirm or correct every category and to answer for images, translations and AI-created text the log does not cover, and only then writes `production/disclosure-report.md`. Never states a category the author has not confirmed, never submits anything, and invokes no agent. Use when the author is preparing to publish and asks for the AI disclosure, the KDP AI question, or what the log says about AI use."
 when_to_use: "Use when the author types /nfs-disclosure-report, asks to prepare the AI-use disclosure for KDP or another platform, or asks which chapters the AI-use log shows as AI-generated. Do not invoke to check log integrity alone (use nfs-doctor), to run the pre-publication checklist (publish-readiness is not shipped yet), or to attest a chapter final (that is an entry the author writes in context/decisions.md)."
 metadata:
-  version: "0.1.0"
-  updated: 2026-12-09
+  version: "0.2.0"
+  updated: 2026-12-12
 ---
 
 This skill drafts the book's AI-use disclosure. It reads the AI-use log only through `bin/ns-doctor --ai-use`, which groups the log's records by file and proposes a category for each chapter. The author confirms or corrects every category, and the skill writes `production/disclosure-report.md` from those answers. [ADR-0030 (disclosure report)](../../docs/adr/ADR-0030-disclosure-report.md) records the design.
@@ -24,12 +24,15 @@ This skill drafts the book's AI-use disclosure. It reads the AI-use log only thr
 
 Any `generated` record proposes `ai-generated` because Amazon KDP counts text an AI tool created as AI-generated even after substantial human edits. A file with no record is never presented as free of AI use: the log only sees what the plugin's hooks and skills recorded.
 
+**The measured column.** When the book has a provenance record, the skill also shows, beside each chapter's proposal, the share of its words that the record measures in each class: written by the AI, written by the AI and edited by the author, written by the author, written by the author and edited by the AI, or unknown ([ADR-0032 (provenance and attestations)](../../docs/adr/ADR-0032-provenance-and-attestations.md)). The record is a measured proxy, not ground truth. A measured share informs the author's answer: it never changes a proposal and never confirms a category. Only the author's answer does.
+
 **What this skill writes.** One file, `production/disclosure-report.md`, and only after the author's confirming answer. The skill writes nothing else: no AI-use log record, no entry in `context/decisions.md`, and no chapter status. It does not submit anything to any platform.
 
 **No agents invoked.** No chain edges exist for this skill.
 
 Skill inputs read:
 - the JSON output of `bin/ns-doctor --ai-use --project=. --json`, which reads the state folder's `ai-use-log.jsonl` and the chapter file listing;
+- the JSON output of `bin/ns-doctor --provenance --project=. --json`, which reads the state folder's provenance records and the chapters, and writes nothing;
 - `production/disclosure-report.md`, only to say whether an earlier report exists and when it was prepared.
 
 ---
@@ -81,6 +84,14 @@ node "<plugin-root>/bin/ns-doctor" --ai-use --project=. --json
 - **Exit 0:** parse stdout as the summary JSON and continue to Step 3.
 - **Exit 2:** the doctor found no book, or a bad state-folder pointer. State the doctor's message, write nothing, and name `/nonfiction-studio:nfs-doctor` as the next step. Halt.
 
+Then run the provenance summary, with the Bash tool:
+
+```
+node "<plugin-root>/bin/ns-doctor" --provenance --project=. --json
+```
+
+On exit 0, parse stdout as the provenance summary and carry it to Step 3. On any other exit, or output that does not parse, carry no provenance summary: the report goes ahead without the measured column, and Step 3 says the measurement was unavailable. The provenance summary never stops this skill.
+
 Then check whether `production/disclosure-report.md` exists, with the Glob tool. If it does, read the date from its line that starts with `Prepared`. Carry both facts to Step 3.
 
 ---
@@ -96,13 +107,15 @@ Present, in this order:
    - `Records` - `generated / assisted / mechanical` counts from `scopes`;
    - `Agents` - the entry's `agents`, joined with commas, or `-`;
    - `Proposed` - `ai-generated`, `ai-assisted` or `no-ai-content`, by the table above; for `no-record`, write `? (no record)`;
-   - `Note` - `modified after its newest record` when `modified_after_last_record` is `true`; `no longer on disk` for a chapter path that no longer exists; otherwise empty.
+   - `Measured` - only when the provenance summary's `folder.present` is `true`. For a row whose `path` equals the `path` of an entry in the summary's `chapters`, list that entry's nonzero `fractions` as whole percentages (`<1%` for a share that rounds to 0), in this order and with these labels: `ai`, `ai, author-edited` (`ai-edited-by-author`), `author`, `author, ai-edited` (`author-edited-by-ai`), `unknown`. For example, `ai 39%, ai, author-edited 10%, author 51%`. A chapter with no words reads `empty`. Any other row reads `-`;
+   - `Note` - `modified after its newest record` when `modified_after_last_record` is `true`; `no longer on disk` for a chapter path that no longer exists; `measured AI text` when the row is proposed `no-ai-content` or has no proposal and its `ai` plus `ai-edited-by-author` fractions are above zero; otherwise empty. Join two notes with a semicolon.
 
    A row for a chapter path that no longer exists is answered like any other row, and its confirmed category counts toward the draft answers in Step 5, because its text may still be in the book. Ask the author, in the same answer, which current chapter it became, if any, such as `5 became 2`. That mapping is recorded in the report and changes no other row.
 3. **What else the log names.** List, without asking about them, every other entry in `other_targets`. Each is a working file, such as research notes, which a reader never sees. Name each with its proposal on one line.
 4. **Log problems.** One line each when present: the `log.malformed_lines` numbers; `log.unusable_records` records without a parseable time or target list; `log.untargeted_records` records that name no file. Point to `/nonfiction-studio:nfs-doctor` for the malformed lines.
 5. **About "modified after".** When any row carries that note, add one sentence: a fresh clone or checkout stamps every file with the checkout time, so the note can appear on a book whose log is complete, but it can also mean an edit made where no hook was running.
-6. **What the log never records.** Say in one sentence that the plugin's hook logs only writes to chapter files. Text that Claude or any other AI tool wrote anywhere else in the book, such as a preface in the front matter, leaves no record and gets no row, which is why the third question below asks about it.
+6. **The measured column.** When the column is shown, state the summary's `proxy_notice` verbatim, then one sentence: the measurement starts on the day the book first ran this version of the plugin, so text that existed before then reads `unknown`. Then say that the column is there to help the author answer, and that it never changes a proposal. When `folder.present` is `false`, say in one sentence that the book has no provenance record yet, so the table has no measured column. When the summary was unavailable, say so in one sentence.
+7. **What the log never records.** Say in one sentence that the plugin's hook logs only writes to chapter files. Text that Claude or any other AI tool wrote anywhere else in the book, such as a preface in the front matter, leaves no record and gets no row, which is why the third question below asks about it.
 
 Then ask, in one message, for one answer line:
 
@@ -145,9 +158,9 @@ Platforms ask about AI-generated content and do not ask about AI-assisted conten
 
 ## Files and confirmed categories
 
-| File | Log records (generated / assisted / mechanical) | Agents | First and last record | Proposed by the log | Confirmed by the author |
-|---|---|---|---|---|---|
-[one row per table row from Step 3; first and last record are first_ts and last_ts, or "-"; a chapter path no longer on disk carries "(no longer on disk; became <chapter>)" or "(no longer on disk)" after its path]
+| File | Log records (generated / assisted / mechanical) | Agents | First and last record | Proposed by the log | Measured provenance (proxy) | Confirmed by the author |
+|---|---|---|---|---|---|---|
+[one row per table row from Step 3; first and last record are first_ts and last_ts, or "-"; a chapter path no longer on disk carries "(no longer on disk; became <chapter>)" or "(no longer on disk)" after its path; the measured cell is the row's `Measured` value from Step 3. When the provenance summary's `folder.present` was not `true`, or the summary was unavailable, drop the measured column from both lines above and from every row]
 
 ## What the log could not see
 
@@ -157,6 +170,7 @@ Platforms ask about AI-generated content and do not ask about AI-assisted conten
 - [Malformed, unusable or untargeted records, when any.]
 - The plugin's hook logs only writes to chapter files. Text written anywhere else in the book, text written in another tool, an edit made where no hook ran, an image, and a translation are not in the log, which is why this report asks the author about them.
 - The log's category comes from the tool used (a file write is logged as generated, an edit as assisted), not from where the words came from. The confirmed column is the author's account.
+- [Only when the measured column is shown:] Measured provenance: [proxy_notice] The measurement starts on the day the book first ran a plugin version that keeps the record, so text from before then reads unknown. It informed the author's answers and decided none of them.
 
 ## Working files the log names
 
