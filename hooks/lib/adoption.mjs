@@ -24,7 +24,7 @@ export const ELEMENTS = ['chapters', 'style', 'brief', 'structure', 'claims'];
  */
 export const PLUGIN_FILES = {
   context: ['audience.md', 'brief.md', 'decisions.md', 'project-init.md', 'style-profile.md'],
-  structure: ['chapter-list.md', 'comps.md', 'outline.md', 'thesis.md'],
+  structure: ['chapter-list.md', 'comps.md', 'outline.md', 'promise-ledger.md', 'thesis.md'],
   research: ['evidence-log.md', 'open-questions.md', 'packets/', 'sources.md'],
   production: ['README.md', 'back-matter.md', 'exports/', 'front-matter.md'],
 };

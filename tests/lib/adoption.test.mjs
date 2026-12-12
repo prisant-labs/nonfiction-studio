@@ -82,6 +82,11 @@ test('an unknown element name is an error, not a silent false', () => {
 test('PLUGIN_FILES names the plugin\'s own files in each bible folder', () => {
   assert.deepEqual(adoption.PLUGIN_FILES.research, ['evidence-log.md', 'open-questions.md', 'packets/', 'sources.md']);
   assert.ok(adoption.PLUGIN_FILES.structure.includes('chapter-list.md'));
+  assert.deepEqual(
+    adoption.PLUGIN_FILES.structure,
+    ['chapter-list.md', 'comps.md', 'outline.md', 'promise-ledger.md', 'thesis.md'],
+    'the structure element lists the promise ledger (ADR-0033), in code-unit order',
+  );
   assert.ok(adoption.PLUGIN_FILES.context.includes('style-profile.md'));
 });
 
@@ -137,6 +142,12 @@ test('a shared structure/ narrows structure-architect and thesis-architect alike
     assert.equal(allow(agent, join(root, 'structure', 'thesis.md'), root), null, agent);
     assert.equal(typeof allow(agent, join(root, 'structure', 'my-plan.md'), root), 'string', agent);
   }
+});
+
+test('the promise ledger counts as the plugin\'s own file in a shared structure/ (ADR-0033)', () => {
+  const root = track(adoptFixture('scope-ledger', { sharedFolders: [{ folder: 'structure', consented: '2026-10-05' }] }));
+  assert.equal(allow('structure-architect', join(root, 'structure', 'promise-ledger.md'), root), null);
+  assert.equal(typeof allow('structure-architect', join(root, 'structure', 'promise-ledger-notes.md'), root), 'string');
 });
 
 test('a shared context/ narrows thesis-architect to the plugin\'s context files', () => {

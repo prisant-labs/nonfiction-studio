@@ -38,7 +38,7 @@ Alternate entry points:
 | Path | When to use | Target skill(s) |
 |---|---|---|
 | 1 - Start a new book | No active project, or starting fresh | `nfs-new-book`, then `nfs-interview` |
-| 2 - Continue writing | Active project, chapter to start or continue | `nfs-outline` (no registry) or `nfs-draft` |
+| 2 - Continue writing | Active project, chapter to start or continue | `nfs-outline` (no registry) or `nfs-draft`, with `nfs-promise-pass` offered once an outline exists |
 | 3 - Research and verify | Gathering sources or checking claims | `nfs-research` or `nfs-fact-check` |
 | 4 - Review quality and status | Project overview or gate run needed | `nfs-status-dashboard`, then `nfs-check-chapter` |
 | 5 - Troubleshoot or get help | Structural problem or general question | `nfs-doctor` or inline answer from bible context |
