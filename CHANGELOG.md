@@ -11,6 +11,10 @@ This file is written from the commit history of the branch it ships from, not fr
 - **ADR-0031 (claim risk field), accepted.** A decision record, not yet built: evidence-log entries may carry one of five `risk` values, a missing value changes nothing, and a book can opt in so that open claims marked `routine` take a milder gate mode. Agents never write `routine`.
 - **ADR-0032 (provenance record and typed attestations), accepted.** A decision record, not yet built: hooks keep a per-chapter record of which paragraphs came from AI writes and which from the author, decision entries gain an optional `kind` so that only a human final pass confers `final`, and `research/permissions.md` holds a permissions log.
 
+### Fixed
+
+- The Tier B eval for the `nfs-draft -> line-editor` hand-off was flaky because its two case texts never said which step `nfs-draft` had reached. It passed 7 of 16 live cases around the v0.6.0 release. Both texts now name the step without naming the callee, and the edge passed 10 of 10 in five live runs. A new test fails if any eval case's own text names the agent it expects (ADR-0018, Tier B eval harness contract, note of 2026-12-12).
+
 ## [0.6.0] - 2026-12-11
 
 ### Added

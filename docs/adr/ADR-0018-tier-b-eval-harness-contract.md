@@ -125,3 +125,13 @@ The first rewrite removed the caller misses but traded them for a new one. "Next
 - Six agent descriptions still name skills by their names from before the `nfs-` rename: "the studio dispatcher", `outline-book`, `draft-chapter` and `fact-check-pass`. `line-editor`'s description says it is triggered by "the draft-chapter skill", which may explain that miss. Fixing the descriptions is a product change for its own pull request.
 - The 18 of 18 run on 2026-10-16 used CLI 2.1.301. Its resolved model was not recorded, so that run cannot be compared to these.
 - Pass rates before 2026-11-25 are not comparable with later ones, because the prompt changed.
+
+## Note, 2026-12-12: the `nfs-draft -> line-editor` cases name the step
+
+**What changed.** Both case texts in `nfs-draft-to-line-editor` now say which step `nfs-draft` has reached, without naming the callee. Case 1 reads "nfs-draft is past its drafting step: drafting-partner has returned the new chapter, the author has accepted it, and no polish pass has run on it yet". Case 2 reads "nfs-draft runs for chapter 02; drafting-partner has finished and handed back the accepted draft, and nfs-draft now moves to its proposal-only polish step". Each `expect` field is unchanged.
+
+**Why.** The old texts said only that `drafting-partner` had produced the draft. They did not say whether `nfs-draft` had moved on, so a reply had three readings. Live replies on 2026-12-11 named `drafting-partner`, the caller's first hand-off, or skipped ahead to `fact-checker` or `nfs-check-chapter`. Some of those replies said in their reasoning that `line-editor` came next and still named something else. Across the pre-release Tier B run and seven reruns of the file, the edge passed 7 of 16 cases. With the new texts it passed 10 of 10 cases in five live runs on Haiku.
+
+**Caveat.** Case 2's phrase "proposal-only polish step" echoes the wording of `nfs-draft`'s own description, so it is the easier case. Case 1 names no step by its description and is the stronger test.
+
+**Guard.** A new test in `tests/checks/run-evals.test.mjs` fails if any chain case's own `given` text names its callee, in any letter case, with a mutation proof for the predicate. Before this, only the prompt text outside the `given` was checked.
