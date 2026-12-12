@@ -1,0 +1,6 @@
+[
+  { "actor": "ai", "state": "v1.md" },
+  { "actor": "author", "state": "v2.md" },
+  { "actor": "ai", "state": "v2.md" },
+  { "actor": "author", "state": "v4.md" }
+]

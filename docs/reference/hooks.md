@@ -15,8 +15,10 @@ Nonfiction Studio wires six hook events, declared in `hooks/hooks.json`: `Sessio
 hooks' output field contracts in detail: `SessionStart`, because it is the hook an author's first
 turn in a session actually depends on, and `PreToolUse`'s dispatch-routing behavior, an enforcement
 surface an author can configure directly (via `routing_enforce` in the per-project settings file,
-alongside that same file's `gate_mode` for the Stop gate). The remaining internal enforcement and
-state-maintenance machinery is out of scope here.
+alongside that same file's `gate_mode` for the Stop gate). A short section also describes the
+provenance record that `PreToolUse` and `PostToolBatch` keep together, because an author reads it
+through `ns-doctor --provenance`. The remaining internal enforcement and state-maintenance machinery
+is out of scope here.
 
 ## SessionStart output fields
 
@@ -176,9 +178,33 @@ it let an explicitly configured `routing_enforce: block` go silently dark whenev
 unrelated key in the same file was also invalid, which is worse than the narrower
 fail-open behavior above.
 
+## PreToolUse and PostToolBatch: the provenance record
+
+Two hooks keep the provenance record described in [the provenance record format](../formats/provenance.md),
+per [ADR-0032 (provenance and attestations)](../adr/ADR-0032-provenance-and-attestations.md) and
+[ADR-0034 (provenance record amendments)](../adr/ADR-0034-provenance-record-amendments.md). The record
+says, paragraph by paragraph, whether the AI or the author wrote each part of a chapter. The engine is
+`hooks/lib/provenance.mjs`, and `ns-doctor --provenance` reads it through the same module.
+
+- **`PreToolUse`**, before a `Write` or `Edit` to a chapter, takes the chapter's lock, reconciles
+  the record against the chapter as it stands, and marks the call pending. Any change found at this
+  point was made outside the plugin, so it is credited to the author. Before a `Bash` or `PowerShell`
+  command whose text names the chapters folder, it does the same for every chapter, marked as a shell
+  call.
+- **`PostToolBatch`**, after the batch, reconciles each chapter that a pending call named. Paragraphs
+  that changed are credited to the AI for a `Write` or `Edit` that landed, and to `unknown` for a
+  shell command, because a script's text cannot be attributed. A call that did not land, such as a
+  denied or failed write, clears its pending mark and changes nothing.
+
+Both steps fail open like every other hook. A lock that cannot be taken within two seconds, an
+unreadable record, or a failed write is logged to `_nonfiction-studio/logs/errors.jsonl`, and the hook tries to note it as an `update-failed`
+gap in the record; the tool call itself always proceeds. A record whose pending mark was never cleared,
+for example after a crash, is closed at the next write with its changes counted as `unknown`.
+
 ## See also
 
 - [ADR-0001 (hooks.json schema)](../adr/ADR-0001-hooks-json-schema.md) - the full schema every hook declaration in `hooks/hooks.json` follows
 - [nfs-new-book skill reference](skills/nfs-new-book.md) - the skill that generates the `book-context` skill this page's `reloadSkills` section describes
 - [nfs-start skill reference](skills/nfs-start.md) - the studio dispatcher `initialUserMessage` opens
+- [The provenance record format](../formats/provenance.md) - the file layout, matching rules and classes the two hooks above maintain
 - [Privacy and data](../privacy.md) - what the generated `book-context` skill contains and how to remove it

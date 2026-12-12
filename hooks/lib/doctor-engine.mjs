@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { parseEvidenceLog, parseSources } from './ledger.mjs';
 import { scanChapter } from './claims-engine.mjs';
 import { readAiUseLog, chapterCoverage } from './ai-use-log.mjs';
+import { unreadableRecordFindings } from './provenance.mjs';
 import { countWords } from './stylometry-engine.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -1116,6 +1117,12 @@ export function runChecks(root) {
 
   // ---- 12. ai-use-log coverage and uncovered writing windows ---------------
   checkAiUseLogCoverage(root, findings, notices);
+
+  // ---- 13. Provenance records that cannot be read (ADR-0032, ADR-0034) -----
+  // Only an unparseable record, or one whose version is not 1, is a finding. A book whose
+  // records parse, or that has no provenance folder, prints exactly what it printed before.
+  // The rest of the record is read through `ns-doctor --provenance`.
+  findings.push(...unreadableRecordFindings(root));
 
   return { findings, notices };
 }

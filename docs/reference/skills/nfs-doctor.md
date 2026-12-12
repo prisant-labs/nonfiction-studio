@@ -12,7 +12,7 @@ The `nfs-doctor` skill is the bible integrity front door per D-12 (versioned bib
 
 ## Purpose
 
-`nfs-doctor` bridges the deterministic bible integrity engine and the author conversation. The `bin/ns-doctor` engine it invokes runs up to twelve checks (bible structure, progress.json schema, meta.json and config.json shape, EV grammar, SRC grammar, orphan claim markers, orphan SRC references, word-count coherence, config-coercion notice, snapshot naming, style-profile structure and baseline consistency, and ai-use-log coverage) composed into a single pass. The skill's role is to select the right mode flag, invoke the engine, and present the verdict honestly with per-group counts and routing hints.
+`nfs-doctor` bridges the deterministic bible integrity engine and the author conversation. The `bin/ns-doctor` engine it invokes runs up to thirteen checks (bible structure, progress.json schema, meta.json and config.json shape, EV grammar, SRC grammar, orphan claim markers, orphan SRC references, word-count coherence, config-coercion notice, snapshot naming, style-profile structure and baseline consistency, ai-use-log coverage, and provenance-record readability) composed into a single pass. The skill's role is to select the right mode flag, invoke the engine, and present the verdict honestly with per-group counts and routing hints.
 
 **`bin/ns-doctor` is read-only without exception.** Proven by the grep in the engine's own header (`hooks/lib/doctor-engine.mjs:13-14`; TSK-028, ns-doctor engine). The skill's `report` and `packs` modes add no log file and write nothing, and `migrate` writes nothing unless it finds a state-folder problem and the author consents to the fix. The `_nonfiction-studio/logs/doctor-<ts>.json` write and bible mutations that appear in the S-06 3.11 specification predate the built engine and describe the Phase 2 `fix` mode contract, unrelated to `install-statusline`.
 
@@ -64,6 +64,7 @@ Alternate entry points:
 | `chapters/*.md` | Step 3 (via engine) | Scanned for `[claim: EV-nnnn]` markers in the orphan-marker check |
 | `context/style-profile.md` | Step 3 (via engine) | Style-profile structure (seven sections, present and in order); Baseline reference field completeness; agreement with `config.json`'s stylometry baseline; Exemplars path resolution; a pre-capture stub is a notice unless `config.json` already carries a baseline |
 | `_nonfiction-studio/ai-use-log.jsonl` | Step 3 (via engine) | ai-use-log coverage: parsed tolerantly (a malformed non-blank line is a finding naming its line number); per chapter, an "uncovered writing window" notice when the file's mtime is newer than its newest covering record, or there is no covering record at all; the coverage fraction is always stated as a notice |
+| Provenance records | 13 | `provenance` | Each record in the state folder's `provenance/` folder must be readable JSON of the current record version ([ADR-0032 (provenance and attestations)](../../adr/ADR-0032-provenance-and-attestations.md)); an unreadable one is a finding, and the next chapter write restarts it |
 | `~/.claude/settings.json` | `install-statusline` mode only, by the skill itself (not the engine) | Read first to merge into, never to validate against the bible; a user-scope file, outside any book project |
 
 ### Outputs
@@ -95,7 +96,7 @@ that never invokes `bin/ns-doctor` at all; see "Install-statusline Mode" below.
 3. **Single Bash invocation (one call per mode).** Runs one Bash call: `node "<plugin-root>/bin/ns-doctor" --project=. [--report|--migrate|--validate-packs] --json`; `move-state` uses `--report` to confirm that the book resolves. Captures exit code, stdout (JSON), and stderr. No individual sub-CLI calls are made; the engine composes its checks internally.
 
 4. **Present the result (exit-code mapping).** Maps exit code to the presented verdict:
-   - **Report mode, exit 0:** clean pass; no findings; names the twelve checks run.
+   - **Report mode, exit 0:** clean pass; no findings; names the thirteen checks run.
    - **Report mode, exit 1:** findings grouped by check-type prefix with per-group counts and routing hints; closes with total count and re-run invitation.
    - **Report mode, exit 2 with a state-folder status:** stdout JSON with status `state-folder-unpointed` or `state-pointer-invalid`; presents the findings and routes to `migrate` or to a hand repair of `nonfiction-studio.json`; NEVER treated as a pass.
    - **Report mode, any other exit 2:** surfaces stderr error; NEVER treated as a pass.
@@ -107,7 +108,7 @@ that never invokes `bin/ns-doctor` at all; see "Install-statusline Mode" below.
 
 | Mode | Exit code | Meaning | Skill action |
 |---|---|---|---|
-| `report` | 0 | All checks passed; no findings | Present clean pass; name the twelve checks; note any notices |
+| `report` | 0 | All checks passed; no findings | Present clean pass; name the thirteen checks; note any notices |
 | `report` | 1 | One or more findings | Present grouped findings with counts and routing hints; invite re-run |
 | `report` | 2 | State folder unresolved: stdout JSON status `state-folder-unpointed` or `state-pointer-invalid` | Present the findings; route to `nfs-doctor migrate`, or to a hand repair of `nonfiction-studio.json`; NEVER treat as a pass |
 | `report` | 2 | Operational error (e.g. BibleError, bad args) or schema-version prelude | Surface stderr; NEVER treat as a pass; route to `nfs-doctor migrate` if version mismatch indicated |
@@ -121,7 +122,7 @@ that never invokes `bin/ns-doctor` at all; see "Install-statusline Mode" below.
 
 ## Check Inventory (Report Mode)
 
-The engine runs twelve checks in order. The `type` prefix of each finding identifies the group.
+The engine runs thirteen checks in order. The `type` prefix of each finding identifies the group.
 
 | Check | Engine section | Finding type prefix | What it checks |
 |---|---|---|---|
@@ -154,6 +155,7 @@ When exit 1 is returned, findings are grouped by the prefix of their `type` fiel
 | `snapshot` | Snapshot naming | Rename the file in `_nonfiction-studio/snapshots/` to match the pattern `<slug>.<YYYYMMDDTHHMMSS[mmm]Z>[-N].md`. |
 | `style-profile` | Style profile structure | Edit `context/style-profile.md` to add the named missing section, reorder sections, fill in the named `Baseline reference` field, or fix the named `Exemplars` path. A `captured` or `sample_count` disagreement, or a stub sitting alongside an existing `config.json` baseline, typically means re-running `/nonfiction-studio:nfs-capture-voice` to resynchronize both files. |
 | `ai-use-log` | AI use log | Edit or remove the named line (by line number) in `_nonfiction-studio/ai-use-log.jsonl`; every other line is unaffected, since the file is append-only and each line is an independent record. |
+| `provenance` | Provenance record | Nothing needs fixing by hand: the next write to that chapter restarts its record with every paragraph unknown and notes the restart. To restart it now, delete the named `.json` file and its `.last.md` baseline. |
 
 ## Migrate Mode
 

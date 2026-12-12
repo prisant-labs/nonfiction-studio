@@ -5,8 +5,8 @@ argument-hint: "[mode: report | migrate | move-state <name> | packs | install-st
 description: "Fronts the read-only bin/ns-doctor engine: report (default) runs the full bible integrity check inventory (structure, schemas, EV/SRC grammar, orphan markers, cross-references, word-count coherence, config coercion, snapshot naming, style-profile structure, ai-use-log coverage) and maps exit 0 to a pass, exit 1 to grouped findings with routing hints, exit 2 to an error never treated as a pass; migrate fixes a legacy or unpointed state folder after an explicit yes, else diagnoses the schema version without writing; move-state <name> renames the state folder after an explicit yes; packs confirms craft-pack validity; install-statusline (OPP-P03, studio HUD) writes the status line once, after explicit consent; fix is Phase 2+ scope. Use when the author says 'something is broken in my project' or 'my project structure looks wrong', wants a diagnostic check separate from status or a gate run, wants to rename the state folder, or asks to see book status in their status bar."
 when_to_use: "Use when the author types /nfs-doctor, reports unexpected structural or schema errors from other skills, another skill or the session start reports an unpointed state folder or a bad nonfiction-studio.json, the author wants to rename the book's state folder, nfs-start routes here from Path 5 (Troubleshoot or get help), nfs-status-dashboard routes here on a malformed progress.json, or nfs-check-chapter exits 2 with an engine error. Do not invoke for normal project status overviews (use nfs-status-dashboard), quality-gate runs (use nfs-check-chapter), or new project setup (use nfs-new-book)."
 metadata:
-  version: "0.2.1"
-  updated: 2026-11-30
+  version: "0.3.0"
+  updated: 2026-12-12
 ---
 
 This skill is the bible integrity front door per D-12 (versioned bible with a doctor) and S-06 3.11 (skills and invocation surface). It fronts `bin/ns-doctor`, maps the exit code to a presented result, and groups findings by check type with routing hints. **`bin/ns-doctor` and its engine (`hooks/lib/doctor-engine.mjs`) are read-only without exception, in every mode**, proven by the grep in the engine's own header (D-12, versioned bible with a doctor). The `report` and `packs` modes of this skill write nothing either. **Three modes write, each only after the author answers an explicit yes to a stated proposal:**
@@ -33,6 +33,7 @@ Skill inputs read (by the engine via `--project=.`, in the `report`, `migrate`, 
 - `chapters/*.md` (scanned for `[claim: EV-nnnn]` markers in the orphan-marker check)
 - `context/style-profile.md` (style-profile structure and baseline-consistency check: seven required sections present and in order once populated, `Baseline reference` field completeness, agreement with `config.json`'s stylometry baseline, Exemplars path resolution; a pre-capture stub is a notice unless `config.json` already carries a baseline)
 - the state folder's `ai-use-log.jsonl` and the `chapters/*.md` file listing (ai-use-log coverage check: parsed tolerantly, a malformed non-blank line is a finding naming its line number; per chapter, a filesystem mtime newer than its newest covering record - or no covering record at all - is an "uncovered writing window" notice; the report always states the coverage fraction)
+- the state folder's `provenance/` folder, when present (provenance record check: a record that is not readable JSON of the current record version is a finding; the next chapter write restarts it)
 
 In `install-statusline` mode only, the skill itself (not the engine, and not via `--project=.`)
 also reads, and conditionally writes, `~/.claude/settings.json` - a user-scope file outside any
@@ -56,7 +57,7 @@ Parse the mode argument from the supplied tokens. The default mode when no argum
   section, immediately after this Step 1).
 - **`validate`:** The `validate` argument is subsumed into `report` in v1. The full check inventory already includes all schema validation. State the following and continue with mode `report`:
 
-  > The `validate` argument is an alias for `report` in v1: the full check inventory (structure, schemas, EV/SRC grammar, orphan markers, cross-references, word-count coherence, config coercion, snapshot naming, style-profile structure, ai-use-log coverage) covers all schema validation. Running `report` now.
+  > The `validate` argument is an alias for `report` in v1: the full check inventory (structure, schemas, EV/SRC grammar, orphan markers, cross-references, word-count coherence, config coercion, snapshot naming, style-profile structure, ai-use-log coverage, provenance records) covers all schema validation. Running `report` now.
 
 - **`fix`:** State the following and halt without making any tool calls:
 
@@ -221,7 +222,7 @@ Parse stdout as JSON. Present the clean pass:
 
 > Doctor verdict: PASS. Bible integrity check complete; no issues found.
 >
-> Schema version: 2. Checks run: bible structure, progress.json schema, meta.json and config.json shape, EV grammar, SRC grammar, orphan claim markers, orphan SRC references, word-count coherence, config-coercion notice, snapshot naming, style-profile structure, ai-use-log coverage.
+> Schema version: 2. Checks run: bible structure, progress.json schema, meta.json and config.json shape, EV grammar, SRC grammar, orphan claim markers, orphan SRC references, word-count coherence, config-coercion notice, snapshot naming, style-profile structure, ai-use-log coverage, provenance records.
 >
 > The doctor wrote no files. All reads were against the committed bible tree.
 
@@ -245,6 +246,7 @@ Parse stdout as JSON. Group findings by the prefix of the `type` field (the segm
 | `snapshot` | Snapshot naming | A file in the state folder's `snapshots/` does not match the naming convention `<slug>.<YYYYMMDDTHHMMSSZ>.md`. Rename the file to conform. |
 | `style-profile` | Style profile structure | `context/style-profile.md` is missing a required section, has sections out of order, is missing a `Baseline reference` field, disagrees with `config.json`'s stylometry baseline, has a broken `Exemplars` path, or is a stub alongside an already-captured baseline. Edit the named section, field, or path directly, or re-run `/nonfiction-studio:nfs-capture-voice` to resynchronize both files. |
 | `ai-use-log` | AI use log | A line in the state folder's `ai-use-log.jsonl` is not valid JSON. Edit or remove the named line (by line number); every other line is unaffected, since the file is append-only and each line is an independent record. |
+| `provenance` | Provenance record | A file in the state folder's `provenance/` folder is not a readable provenance record. Nothing needs fixing by hand: the next write to that chapter restarts its record with every paragraph unknown and notes the restart. To restart it now, delete the named `.json` file and its `.last.md` baseline. |
 
 Present the grouped findings in this order (any group with zero findings is omitted):
 

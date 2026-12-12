@@ -51,3 +51,5 @@ After this write, if 10 previous snapshots for `03-the-signal` already exist, th
 - `PreToolUse` hook (TSK-032 (pre-tool-use hook)): writes one snapshot per tool call that would write to a file under `chapters/`; prunes to the last 10 per slug immediately after writing.
 - `nfs-doctor` skill (`bin/ns-doctor`): reads the snapshot directory to surface available snapshots per chapter and to verify retention compliance.
 - Author: copies a snapshot over the live chapter file to restore a prior state.
+
+The [provenance record](provenance.md) is a separate file kept by the same hook. It never reads the snapshots, so pruning them does not affect it. A snapshot keeps a whole chapter so that it can be restored; the record keeps one hash and one class per paragraph, plus one copy of the chapter as it stood at the last update, so that it can say who wrote each part.

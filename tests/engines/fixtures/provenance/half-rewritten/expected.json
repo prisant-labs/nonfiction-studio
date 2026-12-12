@@ -1,0 +1,22 @@
+{
+  "classes": [
+    "ai",
+    "author",
+    "ai-edited-by-author",
+    "author",
+    "ai",
+    "author",
+    "ai",
+    "author",
+    "ai",
+    "author",
+    "ai",
+    "author",
+    "ai",
+    "author",
+    "ai"
+  ],
+  "words": 528,
+  "by_class": { "ai": 207, "ai-edited-by-author": 52, "author": 269, "author-edited-by-ai": 0, "unknown": 0 },
+  "fractions": { "ai": 0.392, "ai-edited-by-author": 0.0985, "author": 0.5095, "author-edited-by-ai": 0, "unknown": 0 }
+}

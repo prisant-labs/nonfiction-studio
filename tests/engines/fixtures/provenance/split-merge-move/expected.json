@@ -1,0 +1,5 @@
+{
+  "classes": ["ai", "author", "author", "ai-edited-by-author", "ai-edited-by-author", "ai"],
+  "words": 60,
+  "by_class": { "ai": 10, "ai-edited-by-author": 30, "author": 20, "author-edited-by-ai": 0, "unknown": 0 }
+}
