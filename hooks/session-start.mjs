@@ -44,6 +44,7 @@ import { findBookRoot, stateDirOf } from './lib/bible.mjs';
 import { buildOrientation } from './lib/orientation.mjs';
 import { findExistingWriting } from './lib/existing-writing.mjs';
 import { loadSettings } from './lib/settings.mjs';
+import { seedMissingRecords } from './lib/provenance.mjs';
 
 // Wave 1 exit Task 4 (zero-friction first session): entries tolerated in an otherwise-empty
 // directory before the initialUserMessage front-door nudge is withheld. NO_BOOK_ROOT alone is
@@ -256,6 +257,30 @@ try {
   } catch {
     // Cannot write the error log; nothing further to do.
   }
+}
+
+// ---------------------------------------------------------------------------
+// Provenance seeding (ADR-0034, provenance record amendments, Decision 3): a record for every
+// chapter that has none, every paragraph unknown, so that an author's rewrite before the next
+// AI write can read `author`. It writes only missing records and adds nothing to stdout.
+// Fail-open: each failure is logged and swallowed, never suppressing the block assembled above.
+// ---------------------------------------------------------------------------
+function logSeedingError(err, slug) {
+  try {
+    const logsDir = join(stateDirOf(bookRoot), 'logs');
+    mkdirSync(logsDir, { recursive: true });
+    const record = { ts: new Date().toISOString(), hook: 'SessionStart', msg: 'provenance seeding failed', err: String(err) };
+    if (slug) record.slug = slug;
+    appendFileSync(join(logsDir, 'errors.jsonl'), JSON.stringify(record) + '\n', 'utf8');
+  } catch {
+    // Cannot write the error log; nothing further to do.
+  }
+}
+try {
+  const { errors } = seedMissingRecords(bookRoot);
+  for (const { slug, err } of errors) logSeedingError(err, slug);
+} catch (err) {
+  logSeedingError(err, null);
 }
 
 // ---------------------------------------------------------------------------
