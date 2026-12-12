@@ -26,8 +26,8 @@ The skill takes no argument.
 
 ## How it works
 
-1. **It reads the summary.** The skill runs `ns-doctor --ai-use`, which groups the log's records by file and proposes a category per chapter. See the [ns-doctor CLI reference](../cli/ns-doctor.md#ai-use-summary---ai-use) for the fields.
-2. **It shows you a numbered table.** One row per chapter, then one per chapter path the log names that no longer exists (usually a renamed chapter, whose text may still be in the book), then one per front- or back-matter file under `production/` that the log names. Each row shows the records found, the agents that made them, and the proposed category. Working files such as research notes are listed below the table, without a question.
+1. **It reads the summary.** The skill runs `ns-doctor --ai-use`, which groups the log's records by file and proposes a category per chapter. See the [ns-doctor CLI reference](../cli/ns-doctor.md#ai-use-summary---ai-use) for the fields. It also runs `ns-doctor --provenance`, which reads the provenance record that the hooks keep; see the [ns-doctor CLI reference](../cli/ns-doctor.md#provenance-record---provenance).
+2. **It shows you a numbered table.** One row per chapter, then one per chapter path the log names that no longer exists (usually a renamed chapter, whose text may still be in the book), then one per front- or back-matter file under `production/` that the log names. Each row shows the records found, the agents that made them, and the proposed category. When the book has a provenance record, each chapter row also shows the measured share of its words in each class, such as `ai 39%, author 51%, unknown 10%`. Working files such as research notes are listed below the table, without a question.
 3. **It asks once, in one line.** You confirm or correct each row, and you answer three questions the log cannot: whether an AI tool created any image, translated any text, or created any text the table does not cover.
 4. **It writes the report** only when everything has an answer.
 
@@ -41,6 +41,14 @@ The skill takes no argument.
 | No record at all | No proposal: you choose |
 
 The log marks a record by the tool used, not by where the words came from. A chapter file Claude wrote in one step is logged as generated, even if you dictated every word, and an edit is logged as assisted, even if it inserted new AI-written paragraphs. That is why every proposal needs your confirmation, and why a chapter with no record is never treated as free of AI use.
+
+## The measured column
+
+The provenance record measures, paragraph by paragraph, whether the words now in a chapter came from an AI write or from you ([ADR-0032 (provenance and attestations)](../../adr/ADR-0032-provenance-and-attestations.md)). The log says which tool wrote a file; the record says how much of the text that tool's writes still account for. The two can disagree, and both are shown so that you can answer with both in view.
+
+The record is a measured proxy, not ground truth. It cannot see text pasted in from an AI tool outside the plugin, a session without the plugin's hooks, or a shell command that does not name the chapters folder. It starts on the day your book first ran a plugin version that keeps it, so older text reads `unknown`. A measured share never changes a proposal and never confirms a category: only your answer does. A row proposed as no AI content, or with no proposal, carries the note `measured AI text` when the record measures any AI-written words in it.
+
+The column appears only when the book has a provenance record. If the record cannot be read, the skill says so and writes the report without the column.
 
 ## Answering
 
@@ -66,7 +74,7 @@ The report holds:
 
 - the plugin's standing statement that it is not legal advice;
 - draft answers for the platform's questions on text, images and translations;
-- a table of each file, its log records, the proposed category and your confirmed one;
+- a table of each file, its log records, the proposed category, the measured provenance when the book has a record, and your confirmed one;
 - what the log could not see, including the coverage sentence from `ns-doctor`, files changed after their newest record, and log lines that could not be read;
 - a link to KDP's current guidelines, with the date the plugin last checked them.
 
@@ -91,6 +99,7 @@ The log starts when the book is adopted, so text written before adoption has no 
 
 ## Related
 
-- [ns-doctor CLI reference](../cli/ns-doctor.md) - the `--ai-use` summary this skill reads, and check 12, which reports the same coverage sentence
+- [ns-doctor CLI reference](../cli/ns-doctor.md) - the `--ai-use` and `--provenance` summaries this skill reads, and check 12, which reports the same coverage sentence
+- [Provenance record format](../../formats/provenance.md) - how the measured shares are computed
 - [AI-use log format](../../formats/ai-use-log.md) - the log's fields and its writers
 - [nfs-doctor skill reference](nfs-doctor.md) - for malformed log lines and other integrity problems

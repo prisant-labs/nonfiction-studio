@@ -18,6 +18,7 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ### Changed
 
+- `nfs-disclosure-report` (0.2.0) shows a measured provenance column. When the book has a provenance record, each chapter row shows the share of its words in each provenance class, read from `ns-doctor --provenance`, and the report carries the record's proxy caveat. A measured share never changes the log's proposal and never confirms a category; a row proposed as no AI content that the record measures AI words in carries the note `measured AI text`.
 - `ns-doctor` runs a thirteenth check: a provenance record that is not readable is a finding. The `nfs-doctor` skill (0.3.0) names the check and gives its routing hint.
 
 ### Fixed
