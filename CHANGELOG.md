@@ -6,6 +6,11 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+### Added
+
+- **ADR-0031 (claim risk field), proposed.** A decision record, not yet built: evidence-log entries may carry one of five `risk` values, a missing value changes nothing, and a book can opt in so that open claims marked `routine` take a milder gate mode. Agents never write `routine`.
+- **ADR-0032 (provenance record and typed attestations), proposed.** A decision record, not yet built: hooks keep a per-chapter record of which paragraphs came from AI writes and which from the author, decision entries gain an optional `kind` so that only a human final pass confers `final`, and `research/permissions.md` holds a permissions log.
+
 ## [0.6.0] - 2026-12-11
 
 ### Added
