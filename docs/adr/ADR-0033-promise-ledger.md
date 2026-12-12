@@ -86,6 +86,14 @@ The portfolio proposed demoting the thesis-alignment prompt to an interpreter of
 - **A `[pays:]` anchor on a weak sentence still counts as paid.** The check measures anchored structure, not argument quality. Judging the payoff stays a reading task, and it never changes the gate verdict.
 - **An adopted book whose chapter file names do not sort in reading order gets a wrong book order.** This is the known cost of reusing the existing order instead of parsing the outline.
 
+## Amendment (2026-12-12): blank lines under an entry heading
+
+The maintainer delegated this ruling on 2026-12-12, after the v0.7.0 cold-reader review found that a Markdown formatter puts a blank line under a heading, and the entry then read as having no fields.
+
+The shared entry reader in `hooks/lib/ledger.mjs` now skips blank lines between an entry heading and its first field bullet. A blank line after the first bullet still ends the entry, and prose or another heading after the blank lines still leaves the entry with no fields. Writers keep the strict form, with the first bullet on the line under the heading.
+
+The reader is shared, so the change also applies to `research/evidence-log.md` and `research/sources.md`. An evidence entry or source record that was written with a blank line under its heading used to read as empty and now reads its fields. On an existing book that can change a gate result, for example a claim that now resolves.
+
 ## Not decided here
 
 - The evaluation of `[see:]` and `[defines:]`, a glossary format, and the restructure dry run. They belong to OPP-D15.

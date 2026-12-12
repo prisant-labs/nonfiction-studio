@@ -107,6 +107,15 @@ function parseBlocks(text, headingRe, known, coerce, trackLines = false) {
     if (trackLines) entry.line = i + 1;
     i++;
 
+    // Skip blank lines between the heading and its first field bullet, which Markdown formatters
+    // insert (ADR-0033 amendment, 2026-12-12). Only a bullet ends the skip: prose or another
+    // heading after the blank lines leaves this entry with no fields, as before.
+    let next = i;
+    while (next < lines.length && lines[next].trim() === '') next++;
+    if (next > i && next < lines.length && !headingRe.exec(lines[next]) && parseBulletLine(lines[next])) {
+      i = next;
+    }
+
     // Consume bullet lines until a blank line, another heading, or end of input.
     while (i < lines.length) {
       const line = lines[i];

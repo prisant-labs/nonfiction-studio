@@ -6,6 +6,10 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+### Changed
+
+- **Blank lines under an entry heading are now skipped (ADR-0033 amendment).** The shared reader for the promise ledger, the evidence log and the sources file skips blank lines between an entry heading and its first bullet, which Markdown formatters insert. Before, such an entry read as having no fields, and a promise read as `invalid`. A blank line after the first bullet still ends the entry. On an existing book, an evidence entry or source record written this way now reads its fields, so a claim that was open can now resolve and a gate result can change. `nfs-promise-pass` 0.1.1 corrects its explanation of the rule.
+
 ## [0.7.0] - 2026-12-12
 
 ### Added

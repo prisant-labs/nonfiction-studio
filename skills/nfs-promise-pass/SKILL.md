@@ -5,7 +5,7 @@ argument-hint: ""
 description: "Helps the author build and use the promise ledger at `structure/promise-ledger.md`: reads the ledger's current state through the read-only `bin/ns-claims --promises` CLI, proposes new entries from the thesis's promise to the reader and from each chapter's Promise and Payoff fields in the outline, waits for one answer line that accepts, edits or drops each proposal, appends only the accepted entries to the ledger, then proposes where each `[promise: PROM-nnnn]` and `[pays: PROM-nnnn]` anchor goes in the chapters and inserts only the insertions the author confirms one by one. Ends by running the check again and saying in plain words what is paid, pending and unpaid. Writes nothing before the author's answer, never rewrites an existing entry, and invokes no agent. Use when the author wants to record what the book promises its reader or check that each promise is paid."
 when_to_use: "Use when the author types /nfs-promise-pass, asks to record the promises the book makes to the reader, asks which promises are still unpaid, or wants to add promise anchors to the chapters. Do not invoke to judge whether a payoff is good enough (that is a reading task: use nfs-read-through), to run the quality gate (use nfs-check-chapter), or when the book has no `structure` element and no outline to propose from."
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   updated: 2026-12-12
 ---
 
@@ -138,7 +138,7 @@ Append the accepted entries to `structure/promise-ledger.md`, in the grammar of 
 - date: <today's date, YYYY-MM-DD>
 ```
 
-The line `added-by: author` records that the author confirmed the entry in this run. Put the first bullet on the line directly under the heading, with no blank line between them: a blank line ends an entry, so an entry written with one has no fields and reads as `invalid`. Separate each block from the one before it with one blank line.
+The line `added-by: author` records that the author confirmed the entry in this run. Put the first bullet on the line directly under the heading, with no blank line between them, and keep every bullet of the entry together: a blank line after the first bullet ends the entry, so the fields after it are not read. Separate each block from the one before it with one blank line.
 
 - **The file does not exist:** use the Write tool to create it, starting with the heading `# Promise Ledger`, one short line saying that whether a promise is paid is computed from the anchors and never stored here, and then the blocks.
 - **The file exists:** use the Read tool on it, then use the Edit tool to add the new blocks after its last line. The old text of the edit is the file's final lines and the new text is those same lines followed by the new blocks. The ledger is append-only: never rewrite or delete an existing entry, never reorder them, never change a status, and never remove a withdrawn entry. Unknown fields and the preamble stay exactly as they are.
