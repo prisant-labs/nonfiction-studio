@@ -18,7 +18,7 @@ Source record headings follow this pattern:
 
 ## Field grammar
 
-Each record is a Markdown bullet list directly under its heading. The parser reads each line as `- key: value`. The ten fields below are the complete set.
+Each record is a Markdown bullet list directly under its heading. Blank lines between the heading and the first bullet are skipped; once a field has been read, a blank line ends the record. The parser reads each line as `- key: value`. The ten fields below are the complete set.
 
 | Field | Type | Required | Allowed values and notes |
 |---|---|---|---|

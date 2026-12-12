@@ -293,6 +293,17 @@ test('AC-5 invalid-entry: a missing field, an empty due, and a status outside th
     'an invalid entry is not evaluated further');
 });
 
+test('a blank line under an entry heading does not make the entry invalid', () => {
+  const spaced = entry('PROM-0001').replace(')\n', ')\n\n');
+  const r = book(ledger(spaced), {
+    [CH1]: written('The inputs come first. [promise: PROM-0001]'),
+    [CH2]: written('Start with ten sources. [pays: PROM-0001]')
+  });
+  assert.deepEqual(r.findings, []);
+  assert.equal(stateOf(r, 'PROM-0001'), 'paid');
+  assert.equal(r.counts.invalid, 0);
+});
+
 // ---- paid is computed, never stored (AC-6) -----------------------------------------------------
 
 test('AC-6: a `paid: yes` field changes no state; a `status: paid` makes the entry invalid', () => {

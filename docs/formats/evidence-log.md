@@ -16,7 +16,7 @@ Evidence entry headings follow this pattern:
 
 ## Field grammar
 
-Each entry is a Markdown bullet list directly under its heading. The parser reads each line as `- key: value`. All keys are lowercase with hyphens. The eight fields below are the complete set; no additional keys are permitted in a valid entry.
+Each entry is a Markdown bullet list directly under its heading. Blank lines between the heading and the first bullet are skipped; once a field has been read, a blank line ends the entry. The parser reads each line as `- key: value`. All keys are lowercase with hyphens. The eight fields below are the complete set; no additional keys are permitted in a valid entry.
 
 | Field | Type | Required | Allowed values and notes |
 |---|---|---|---|

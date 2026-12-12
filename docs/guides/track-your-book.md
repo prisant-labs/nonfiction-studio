@@ -55,7 +55,7 @@ A promise is something the book tells the reader it will deliver, such as "by th
 - date: 2026-12-12
 ```
 
-Write the heading exactly as shown: three `#`, the ID, and a short handle in parentheses. Put the bullets directly under it, with no blank line between. A heading in any other form is not read as an entry, and a blank line ends the entry before its fields. Either mistake shows up as a finding that names the ID as missing from the ledger, or the entry as missing its fields. `due` is the file name of the chapter that should deliver the promise, without `.md`. A mistyped name is not reported as an error: the promise stays pending, and the pending list marks it `(no file)`.
+Write the heading exactly as shown: three `#`, the ID, and a short handle in parentheses. Put the bullets directly under it and keep them together. A blank line between the heading and the first bullet is fine, but a blank line after the first bullet ends the entry, so any field below it is lost. A heading in any other form is not read as an entry. Either mistake shows up as a finding that names the ID as missing from the ledger, or the entry as missing a field. `due` is the file name of the chapter that should deliver the promise, without `.md`. A mistyped name is not reported as an error: the promise stays pending, and the pending list marks it `(no file)`.
 
 Then mark the prose. Put `[promise: PROM-0001]` where the book makes the promise, and `[pays: PROM-0001]` where it delivers. The ledger never stores whether a promise is paid. The studio works it out from where the two anchors sit. The anchors never change a word count or a voice measurement, but they stay in your chapter files until you remove them, so take them out before publication.
 

@@ -107,6 +107,14 @@ function parseBlocks(text, headingRe, known, coerce, trackLines = false) {
     if (trackLines) entry.line = i + 1;
     i++;
 
+    // Skip blank lines between the heading and its first field. An author naturally leaves
+    // one there; ending the entry at it would read the entry as having no fields and drop
+    // the bullets below without a word. Only blank lines are skipped: the next heading still
+    // ends the entry, and once a field has been read a blank line ends it as before.
+    while (i < lines.length && lines[i].trim() === '') {
+      i++;
+    }
+
     // Consume bullet lines until a blank line, another heading, or end of input.
     while (i < lines.length) {
       const line = lines[i];

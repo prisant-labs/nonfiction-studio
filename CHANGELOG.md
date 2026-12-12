@@ -6,6 +6,10 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+### Fixed
+
+- The shared ledger parser in `hooks/lib/ledger.mjs`, which reads `research/evidence-log.md`, `research/sources.md` and `structure/promise-ledger.md`, now skips blank lines between an entry's heading and its first field. Before, a blank line under a heading ended the entry there, so the entry read as having no fields and the bullets below it were dropped without a message; in the promise ledger such an entry was reported as `invalid`. Once a field has been read, a blank line still ends the entry, and the next heading always does. The three format pages, `docs/guides/track-your-book.md` and `nfs-promise-pass` (0.1.1) now describe the rule instead of warning against the blank line.
+
 ## [0.7.0] - 2026-12-12
 
 ### Added

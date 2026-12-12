@@ -408,6 +408,51 @@ test('parseEvidenceLog entries gain no `line` property (the new line field is pr
   assert.equal(Object.prototype.hasOwnProperty.call(entries[0], 'line'), false);
 });
 
+// ---- Blank lines between a heading and its first field ------------------------------
+// An author naturally leaves a blank line under a heading. The parser once ended the entry
+// there, so the entry read as having no fields and the bullets below it were dropped
+// without a word. Blank lines before the first field are now skipped; once a field has been
+// read, a blank line still ends the entry.
+
+test('parsePromiseLedger reads the fields under a heading followed by blank lines', () => {
+  const text = '### PROM-0001 (spaced)\n\n- promise: p\n- due: 02-b\n- status: open\n- added-by: author\n- date: 2026-12-12\n\n\n### PROM-0002 (tight)\n- promise: q\n';
+  const entries = ledgerModule.parsePromiseLedger(text);
+  assert.deepEqual(entries.map(e => e.id), ['PROM-0001', 'PROM-0002']);
+  assert.equal(entries[0].promise, 'p');
+  assert.equal(entries[0].status, 'open');
+  assert.equal(entries[0].date, '2026-12-12');
+  assert.equal(entries[0].line, 1, 'the entry line is still the heading line');
+  assert.equal(entries[1].promise, 'q');
+});
+
+test('parseEvidenceLog and parseSources read fields under a heading followed by blank lines', () => {
+  const ev = parseEvidenceLog('### EV-0001 (spaced)\n\n\n- claim: c\n- status: verified\n');
+  assert.equal(ev[0].claim, 'c');
+  assert.equal(ev[0].status, 'verified');
+  const src = parseSources('### SRC-0001 (spaced)\n\n- type: book\n- year: 1999\n');
+  assert.equal(src[0].type, 'book');
+  assert.equal(src[0].year, 1999);
+});
+
+test('a blank line after the first field still ends the entry', () => {
+  const entries = parseEvidenceLog('### EV-0001 (a)\n- claim: c\n\n- status: verified\n');
+  assert.equal(entries[0].claim, 'c');
+  assert.equal(entries[0].status, undefined, 'a bullet after the blank line is not a field');
+  assert.deepEqual(entries[0]._fieldOrder, ['claim']);
+});
+
+test('blank lines under a heading never reach past the next heading', () => {
+  const entries = parseEvidenceLog('### EV-0001 (empty)\n\n### EV-0002 (b)\n- claim: c\n');
+  assert.deepEqual(entries.map(e => e.id), ['EV-0001', 'EV-0002']);
+  assert.deepEqual(entries[0]._fieldOrder, [], 'the empty entry stays empty');
+  assert.equal(entries[1].claim, 'c');
+});
+
+test('a spaced entry serializes back in the standard form, with no blank line under its heading', () => {
+  const entries = ledgerModule.parsePromiseLedger('### PROM-0003 (spaced)\n\n- promise: p\n- due: d\n');
+  assert.equal(ledgerModule.serializePromiseLedger(entries), '### PROM-0003 (spaced)\n- promise: p\n- due: d');
+});
+
 test('serializePromiseLedger writes a programmatic entry in the canonical field order', () => {
   const text = ledgerModule.serializePromiseLedger([{
     id: 'PROM-0009', handle: 'built in code', extra: {}, _fieldOrder: [],
