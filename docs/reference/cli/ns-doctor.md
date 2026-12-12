@@ -30,7 +30,7 @@ finding before any model call).
 ns-doctor [--check | --report] [--migrate] [--validate-packs] [--project=<dir>] [--json]
 ns-doctor --adopt-plan [--chapters-dir=<name>] [--project=<dir>] [--json]
 ns-doctor --ai-use [--project=<dir>] [--json]
-ns-doctor --provenance [--project=<dir>] [--json]
+ns-doctor --provenance [--project=<dir>] [--json | --html]
 ```
 
 ## Windows invocation
@@ -61,6 +61,7 @@ or use the same `node` plus full-path form.
 | `--chapters-dir=<name>` | string | With `--adopt-plan`, list the chapters of that candidate folder instead of the one with the most Markdown files. A name that is not a candidate exits 2 and names the candidates. |
 | `--project=<dir>` | string | Override the book root to `<dir>`. If omitted, walks up from the current directory looking for a book root: `context/` and `chapters/`, or a `nonfiction-studio.json` that names the book's chapters folder (an adopted book), with `meta.json` in the state folder (`_nonfiction-studio/`, or the name recorded in `nonfiction-studio.json`). |
 | `--json` | boolean | Emit the full result as JSON to stdout. |
+| `--html` | boolean | With `--provenance`, print the summary as one self-contained HTML page instead; see "The provenance view (`--html`)" below. Any other use, or `--html` with `--json`, exits 2. |
 
 ## Exit taxonomy
 
@@ -140,6 +141,18 @@ Every summary leads with the same caveat: the fractions are a measured proxy for
 `by_class` holds a word count for each of the five classes, and `fractions` holds each count divided by `words`, rounded to four decimal places. A chapter with no words has every fraction 0.
 
 Without `--json`, the mode prints the caveat on a `[provenance]` line, then one line per chapter with its percentages, word count and record state, then a line for the whole book, then a `NOTICE` line for each unreadable record and each orphan.
+
+### The provenance view (`--html`)
+
+With `--html`, the mode prints the same summary as one HTML page, drawn by the shared view renderer ([ADR-0035 (view renderer)](../../adr/ADR-0035-view-renderer.md)). The page states the caveat first, in a box, before any number. It then shows tiles for the book's words, chapters without a record, chapters with gaps and orphan records, and a table with a row for the whole book and one per chapter. Each row gives the record state, the word count, a stacked bar of the five classes, the words and share of each class, and notes for an unreadable record, unrecorded changes, a pending write or gaps. Orphan records are listed below the table.
+
+Every number on the page is a field of the `--json` summary, and each share is rounded the way the text form rounds it. The page shows paths, classes and counts only, never prose. Like every mode, `--html` writes nothing: save the page yourself, by convention in the state folder's `views/` folder.
+
+```
+node "<plugin-root>/bin/ns-doctor" --provenance --html > _nonfiction-studio/views/provenance.html
+```
+
+The page carries no script and no URL, its content security policy blocks every request, every path and gap reason is escaped, and its bytes are ASCII with LF line endings. The colors follow the light or dark preference, and every class also appears as a text label and a number.
 
 ## Adoption plan (`--adopt-plan`)
 

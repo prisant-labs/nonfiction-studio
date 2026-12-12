@@ -9,7 +9,7 @@
 //                         [--validate-packs] [--json]
 //               ns-doctor --adopt-plan [--chapters-dir=<name>] [--project=<dir>] [--json]
 //               ns-doctor --ai-use [--project=<dir>] [--json]
-//               ns-doctor --provenance [--project=<dir>] [--json]
+//               ns-doctor --provenance [--project=<dir>] [--json | --html]
 
 import { existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -37,12 +37,15 @@ try {
     { name: 'adopt-plan', type: 'boolean' },
     { name: 'ai-use', type: 'boolean' },
     { name: 'provenance', type: 'boolean' },
+    { name: 'html', type: 'boolean' },
     { name: 'chapters-dir', type: 'string' },
     'report',
     'validate-packs',
     'project',
     'json',
   ]);
+  if (opts.html && !opts.provenance) throw new ArgsError('--html is available only with --provenance');
+  if (opts.html && opts.json) throw new ArgsError('--html and --json cannot be combined: a run prints one format');
 } catch (err) {
   if (err.name === 'ArgsError') {
     process.stderr.write('ns-doctor: ' + err.message + '\n');
@@ -205,7 +208,13 @@ if (opts['ai-use']) {
 // is byte-identical across runs for a fixed tree, and the text form leads with the proxy notice.
 if (opts.provenance) {
   const summary = summarizeProvenance(root);
-  if (opts.json) {
+  if (opts.html) {
+    // The view renderer (ADR-0035) is loaded only here; the page goes to stdout, so this mode
+    // still writes nothing.
+    const { renderProvenanceHtml } = await import('../hooks/lib/views/provenance-view.mjs');
+    const bookTitle = meta && typeof meta.book_title === 'string' ? meta.book_title : null;
+    process.stdout.write(renderProvenanceHtml(summary, { bookTitle }));
+  } else if (opts.json) {
     process.stdout.write(JSON.stringify(summary, null, 2) + '\n');
   } else {
     const p = '[provenance]';
