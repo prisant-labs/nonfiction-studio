@@ -10,6 +10,8 @@ This file is written from the commit history of the branch it ships from, not fr
 
 - **ADR-0031 (claim risk field), accepted.** A decision record, not yet built: evidence-log entries may carry one of five `risk` values, a missing value changes nothing, and a book can opt in so that open claims marked `routine` take a milder gate mode. Agents never write `routine`.
 - **ADR-0032 (provenance record and typed attestations), accepted.** A decision record, not yet built: hooks keep a per-chapter record of which paragraphs came from AI writes and which from the author, decision entries gain an optional `kind` so that only a human final pass confers `final`, and `research/permissions.md` holds a permissions log.
+- **ADR-0033 (promise ledger), accepted.** A decision record, built in later entries: a book may keep `structure/promise-ledger.md`, a ledger of `PROM-nnnn` promises to the reader, and mark the prose with `[promise:]` and `[pays:]` anchors. Paid is computed from where the anchors sit, never stored. A new `promise_coverage` gate check warns by default and does not appear at all for a book without a ledger.
+- **ADR-0034 (provenance record amendments), accepted.** It amends ADR-0032: each chapter's provenance record keeps a text copy of the chapter as last seen, shell commands that name the chapters folder are watched, and a session-start hook seeds a record for every chapter that has none.
 
 ### Fixed
 
