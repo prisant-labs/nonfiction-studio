@@ -85,6 +85,9 @@ test('each anchor insertion is confirmed separately and an unconfirmed anchor is
   assert.match(step(6), /\[pays: PROM-nnnn\]/);
   assert.match(step(6), /confirm each insertion separately/);
   assert.match(step(6), /Never insert an anchor the author did not confirm/);
+  // No blanket answer: unlike the entry table in Step 4, `ok` never approves every insertion.
+  assert.match(step(6), /There is no blanket answer: an insertion you do not name is not made/);
+  assert.doesNotMatch(step(6), /`ok`/);
   assert.match(step(6), /Edit tool/);
   assert.match(step(6), /changing nothing else/);
 });

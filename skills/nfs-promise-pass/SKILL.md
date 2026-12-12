@@ -138,7 +138,7 @@ Append the accepted entries to `structure/promise-ledger.md`, in the grammar of 
 - date: <today's date, YYYY-MM-DD>
 ```
 
-The line `added-by: author` records that the author confirmed the entry in this run. Separate each block from the one before it with one blank line.
+The line `added-by: author` records that the author confirmed the entry in this run. Put the first bullet on the line directly under the heading, with no blank line between them: a blank line ends an entry, so an entry written with one has no fields and reads as `invalid`. Separate each block from the one before it with one blank line.
 
 - **The file does not exist:** use the Write tool to create it, starting with the heading `# Promise Ledger`, one short line saying that whether a promise is paid is computed from the anchors and never stored here, and then the blocks.
 - **The file exists:** use the Read tool on it, then use the Edit tool to add the new blocks after its last line. The old text of the edit is the file's final lines and the new text is those same lines followed by the new blocks. The ledger is append-only: never rewrite or delete an existing entry, never reorder them, never change a status, and never remove a withdrawn entry. Unknown fields and the preamble stay exactly as they are.
