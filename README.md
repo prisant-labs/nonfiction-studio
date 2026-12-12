@@ -21,7 +21,7 @@ Most AI writing tools generate plausible prose and leave the verification to you
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/version-0.6.0-blue?style=flat-square" alt="Version 0.6.0">
   <img src="https://img.shields.io/badge/tier-universal%20(Bronze)-CD7F32?style=flat-square" alt="Conformance tier: universal (Bronze)">
-  <a href="#the-catalog"><img src="https://img.shields.io/badge/skills-17-brightgreen?style=flat-square" alt="17 skills"></a>
+  <a href="#the-catalog"><img src="https://img.shields.io/badge/skills-18-brightgreen?style=flat-square" alt="18 skills"></a>
   <a href="#subagents"><img src="https://img.shields.io/badge/subagents-11-brightgreen?style=flat-square" alt="Subagents: 11"></a>
   <a href="#command-line-engines"><img src="https://img.shields.io/badge/CLIs-9-brightgreen?style=flat-square" alt="9 CLIs"></a>
   <a href="https://agentskills.io/specification"><img src="https://img.shields.io/badge/spec-agentskills.io-orange?style=flat-square" alt="Agent Skills Spec"></a>
@@ -182,7 +182,7 @@ A verdict is `pass`, `warn`, or `block`, and a block names the check and the fin
 
 ## The catalog
 
-**17 skills, 11 subagents, 9 CLIs, and 2 output styles**, plus hooks on six events. Every component has a reference page under `docs/reference/`, indexed from [docs/README.md](docs/README.md), and most ship a worked example alongside it.
+**18 skills, 11 subagents, 9 CLIs, and 2 output styles**, plus hooks on six events. Every component has a reference page under `docs/reference/`, indexed from [docs/README.md](docs/README.md), and most ship a worked example alongside it.
 
 ### Skills
 
@@ -201,10 +201,11 @@ Skills are what you invoke, as `/nonfiction-studio:<name>`. Each one orchestrate
 - **[nfs-interview](docs/reference/skills/nfs-interview.md)** - the adaptive intake session that produces a confirmed `context/brief.md`, walking ten sections from project basics and thesis through audience, comps, scope, voice, research posture, logistics, ethics, and your own definition of done. It is resumable: answers are flushed to the brief section by section, so an interrupted session picks up where it stopped instead of restarting. Budget 45 to 90 minutes, and expect a confirmed brief at the end, not a drafted chapter.
 - **[nfs-capture-voice](docs/reference/skills/nfs-capture-voice.md)** - builds the numeric voice baseline that every later drift statistic is measured against, from writing samples you supply. It produces two things: `context/style-profile.md`, readable prose rules you can edit by hand, and the marker vector `ns-stylometry` actually scores against. If you have no samples to hand, it falls back to a bootstrap loop where the studio generates three candidate passages and you react to them until the profile is right.
 
-**Shape the book (2)**
+**Shape the book (3)**
 
 - **[nfs-outline](docs/reference/skills/nfs-outline.md)** - turns a confirmed brief into a chapter-by-chapter architecture. It sharpens the controlling idea first through `thesis-architect` when no thesis exists yet, hands chapter structure to `structure-architect`, then puts the draft outline in front of you for acceptance before anything is committed. A scope argument lets you run only the thesis work, or only the chapter work against a thesis you already have.
 - **[nfs-read-through](docs/reference/skills/nfs-read-through.md)** - reads the whole drafted book in order, the way a reader meets it, through `developmental-editor`. You get a report of what the reader knows, believes, expects and is owed after each chapter, where the energy sags, where the book first turns predictable, and tiered findings tied to file and line. It edits nothing, and each run keeps its own report, so you can compare two reads.
+- **[nfs-promise-pass](docs/reference/skills/nfs-promise-pass.md)** - helps you build the promise ledger, the list of what your book tells the reader it will deliver. It reads the ledger's state, proposes entries from your thesis and your outline's Promise and Payoff fields, and waits for one line from you that accepts, edits or drops each one. Only then does it append the accepted entries to `structure/promise-ledger.md`. It also proposes where each `[promise:]` and `[pays:]` anchor goes in the chapters, and inserts only the ones you confirm one by one. It ends by saying in plain words what is paid, pending and unpaid. The gate's `promise_coverage` check warns by default.
 
 **Research, draft, verify (3)**
 
@@ -324,7 +325,7 @@ Whether to move the CLIs so that Cowork and chat can install the plugin is an op
 |---|---|
 | **Current version** | `0.6.0` (source of truth: [`library.json`](library.json)) |
 | **Status** | Pre-1.0; Phase 1 complete, later phases in progress |
-| **Components** | 17 skills, 11 subagents, 9 CLIs, 2 output styles, hooks on six events |
+| **Components** | 18 skills, 11 subagents, 9 CLIs, 2 output styles, hooks on six events |
 | **Conformance** | `universal` (Bronze) at Standard 0.12 |
 | **Agent targets** | Claude Code (Cowork and chat cannot install it as shipped; see Surfaces) |
 | **Runtime** | Node 22.12 or later; nothing to install at runtime (hooks and CLIs parse YAML with a vendored subset parser, `hooks/lib/mini-yaml.mjs`; the `yaml` package in `package.json` is used only by the repository's CI checkers) |

@@ -5,13 +5,13 @@ argument-hint: ""
 description: "Guided front door dispatcher per D-17 (guided front door): presents six numbered paths (start a new book, continue writing, research and verify, review quality and status, troubleshoot or get help, quick preview) and routes to the matching skill. The sixth path, quick preview, needs no project and routes to nfs-quick-scan or nfs-tour. In a folder of existing writing, or a book already adopted, the first path offers adoption with nfs-adopt instead of a new book. Use when the author starts a session without a clear intent, types /nfs-start, or is directed here by the SessionStart orientation message."
 when_to_use: "Use when the author wants to know what to do next, types /nfs-start, starts a chat session without naming a specific skill, or is directed here by the SessionStart message. Do not invoke when the author already names a specific skill or action (use that skill directly instead); do not invoke for surface-level questions that any skill can answer without routing."
 metadata:
-  version: "0.2.0"
-  updated: 2026-10-07
+  version: "0.3.0"
+  updated: 2026-12-12
 ---
 
 This skill is the guided front door and dispatcher for the Nonfiction Studio plugin per D-17 (guided front door). It reads project state, presents six numbered paths, confirms the author's choice, and routes to the matching skill. The skill writes nothing directly; all output is produced by the target skill. No chain edges exist for this skill in `agents/_chain-permitted.yaml`; the dispatcher routes to skills only.
 
-**Skills routed to (by path).** Path 1: `nfs-new-book`, then `nfs-interview`; in a folder of existing writing or an adopted book, `nfs-adopt` instead. Path 2: `nfs-outline` (no chapter-list) or `nfs-draft` (chapter in progress or next unstarted). Path 3: `nfs-research` or `nfs-fact-check`. Path 4: `nfs-status-dashboard`, then `nfs-check-chapter`. Path 5: `nfs-doctor` (structural problems) or direct answer from inline-loaded bible context (general questions). Path 6: `nfs-quick-scan` or `nfs-tour`, neither of which reads or requires a project. No skill or agent is invoked for Path 5 general questions.
+**Skills routed to (by path).** Path 1: `nfs-new-book`, then `nfs-interview`; in a folder of existing writing or an adopted book, `nfs-adopt` instead. Path 2: `nfs-outline` (no chapter-list) or `nfs-draft` (chapter in progress or next unstarted), with `nfs-promise-pass` offered beside them once an outline exists. Path 3: `nfs-research` or `nfs-fact-check`. Path 4: `nfs-status-dashboard`, then `nfs-check-chapter`. Path 5: `nfs-doctor` (structural problems) or direct answer from inline-loaded bible context (general questions). Path 6: `nfs-quick-scan` or `nfs-tour`, neither of which reads or requires a project. No skill or agent is invoked for Path 5 general questions.
 
 Skill inputs read:
 - `<state-dir>/progress.json` (project state; required for project-exists probe and chapter inspection)
@@ -139,6 +139,12 @@ The committed status enum values (from S-08 section 3) are: `empty`, `outlined`,
 **Confirm-before-handoff:** State the chapter and skill you are about to invoke: "Ready to proceed with `nfs-draft <slug>` for chapter N ([title]). Confirm?"
 
 On confirmation, proceed with `nfs-draft <slug>`.
+
+**Step 4.2c - Offer the promise pass.** When `structure/outline.md` exists, also offer, once and without pressing, the way to record what the book promises its reader:
+
+> If you want to keep track of what the book promises each reader and where each promise is paid, `nfs-promise-pass` proposes ledger entries from your thesis and outline, and asks before it records or marks anything. Would you like that now, or continue with the chapter?
+
+This offer needs only the `structure` element, so in an adopted book it is available whenever `structure` is adopted, even where the rest of Path 2 is marked not available yet. On confirmation, proceed with `nfs-promise-pass`; otherwise continue with the chapter offer above. The ledger lives at `structure/promise-ledger.md`, and a book without one is unchanged.
 
 ### Path 3 - Research and verify
 
