@@ -7,6 +7,7 @@
 // usage:        ns-claims [--chapter=<slug>|--all] [--online] [--project=<dir>] [--json]
 //               [--quotes] [--packets] (OPP-D03: quote fidelity and source packets)
 //               [--promises] (ADR-0033: the promise ledger against its anchors in the chapters)
+//               [--promises --html] (ADR-0035: the same result drawn as the promise map page)
 
 import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -26,7 +27,9 @@ import { evaluatePromiseBook, summarizePromises, LEDGER_FILE } from '../hooks/li
 
 let opts;
 try {
-  opts = parseArgs(process.argv.slice(2), ['chapter', 'all', 'online', 'project', 'json', 'quotes', 'packets', 'promises']);
+  opts = parseArgs(process.argv.slice(2), ['chapter', 'all', 'online', 'project', 'json', 'quotes', 'packets', 'promises', { name: 'html', type: 'boolean' }]);
+  if (opts.html && !opts.promises) throw new ArgsError('--html is available only with --promises');
+  if (opts.html && opts.json) throw new ArgsError('--html and --json cannot be combined: a run prints one format');
   assertChapterSlug(opts.chapter);
 } catch (err) {
   if (err.name === 'ArgsError') {
@@ -59,9 +62,9 @@ if (opts.promises && (opts.quotes || opts.packets)) {
 
 const startDir = opts.project ? resolve(opts.project) : process.cwd();
 
-let root;
+let root, meta;
 try {
-  ({ root } = findBookRoot(startDir));
+  ({ root, meta } = findBookRoot(startDir));
 } catch (err) {
   if (err.name === 'BibleError') {
     process.stderr.write('ns-claims: ' + err.message + '\n');
@@ -96,6 +99,7 @@ if (opts.promises) {
 
   const promisesBoundary = proseBoundaryAt(root);
   let promisesResult;
+  let promisesChapters = [];
   try {
     const ledgerText = readFileSync(promisesLedgerPath, 'utf8');
     const chapters = readdirSync(promisesChapterDir)
@@ -108,6 +112,7 @@ if (opts.promises) {
           text: proseOf(readFileSync(absPath, 'utf8'), promisesBoundary)
         };
       });
+    promisesChapters = chapters;
     promisesResult = evaluatePromiseBook({ ledgerText, chapters, ledgerFile: LEDGER_FILE, scope: opts.chapter || null });
   } catch (err) {
     process.stderr.write('ns-claims: cannot read the promise ledger or the chapters: ' + err.message + '\n');
@@ -117,7 +122,16 @@ if (opts.promises) {
   const summary = summarizePromises(promisesResult);
   const promisesExit = summary.hasFindings ? 1 : 0;
 
-  if (opts.json) {
+  if (opts.html) {
+    // The view renderer (ADR-0035) is loaded only here. The page goes to stdout and the exit code
+    // follows the mode, so this run still writes nothing. The chapter axis is the chapters the
+    // engine just evaluated, each with the engine's own written flag.
+    const { renderPromiseMapHtml } = await import('../hooks/lib/views/promise-map.mjs');
+    const { isChapterWritten } = await import('../hooks/lib/promise-engine.mjs');
+    const axis = promisesChapters.map(c => ({ file: c.file, written: isChapterWritten(c.text) }));
+    const bookTitle = meta && typeof meta.book_title === 'string' ? meta.book_title : null;
+    process.stdout.write(renderPromiseMapHtml(promisesResult, { chapters: axis, bookTitle }));
+  } else if (opts.json) {
     process.stdout.write(JSON.stringify({
       check: 'promise_coverage',
       verdict: summary.hasFindings ? 'block' : 'pass',
