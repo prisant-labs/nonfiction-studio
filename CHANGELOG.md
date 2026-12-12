@@ -12,6 +12,12 @@ This file is written from the commit history of the branch it ships from, not fr
 - **ADR-0032 (provenance record and typed attestations), accepted.** A decision record, not yet built: hooks keep a per-chapter record of which paragraphs came from AI writes and which from the author, decision entries gain an optional `kind` so that only a human final pass confers `final`, and `research/permissions.md` holds a permissions log.
 - **ADR-0033 (promise ledger), accepted.** A decision record, built in later entries: a book may keep `structure/promise-ledger.md`, a ledger of `PROM-nnnn` promises to the reader, and mark the prose with `[promise:]` and `[pays:]` anchors. Paid is computed from where the anchors sit, never stored. A new `promise_coverage` gate check warns by default and does not appear at all for a book without a ledger.
 - **ADR-0034 (provenance record amendments), accepted.** It amends ADR-0032: each chapter's provenance record keeps a text copy of the chapter as last seen, shell commands that name the chapters folder are watched, and a session-start hook seeds a record for every chapter that has none.
+- **The provenance record (ADR-0032 and ADR-0034).** The `PreToolUse` and `PostToolBatch` hooks now keep `_nonfiction-studio/provenance/<slug>.json` for each chapter: per paragraph, a hash of its words and one of five classes (`ai`, `ai-edited-by-author`, `author`, `author-edited-by-ai`, `unknown`). Changes found before a tool write are credited to the author, changes a `Write` or `Edit` makes are credited to the AI, and changes from a shell command that names the chapters folder are `unknown`. Paragraphs are matched across edits, splits, merges and moves at word level. A write that did not land, such as one denied by a hook or one that failed validation, changes nothing. Every failure is logged, noted as a gap in the record, and never stops the tool call. The format is in `docs/formats/provenance.md`.
+- `ns-doctor --provenance`, a read-only mode that reports, per chapter and for the whole book, the share of words in each provenance class. It leads with a caveat that the fractions are a measured proxy for authorship, not ground truth, and it lists unreadable records and records whose chapter is gone.
+
+### Changed
+
+- `ns-doctor` runs a thirteenth check: a provenance record that is not readable is a finding. The `nfs-doctor` skill (0.3.0) names the check and gives its routing hint.
 
 ### Fixed
 

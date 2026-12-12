@@ -63,6 +63,12 @@ import {
   modelMismatchMessage,
   chainEdgeMessage
 } from './lib/routing.mjs';
+import {
+  chapterSlugOf,
+  beforeChapterWrite,
+  beforeShellCommand,
+  recordUpdateFailed
+} from './lib/provenance.mjs';
 
 // Re-exported so existing callers importing foldForCompare from this file
 // (e.g. tests/hooks/pre-tool-use.test.mjs) are unaffected by the move to
@@ -299,6 +305,14 @@ function checkWebGateConstraint(agentSlug, bookRootError, bookConfig, stateDirNa
 const isMain =
   Boolean(process.argv[1]) &&
   fileURLToPath(import.meta.url).toLowerCase() === resolve(process.argv[1]).toLowerCase();
+
+// The pending-marker entry for this call: its ID and its agent context ('' for the main loop).
+function provenanceCall(event) {
+  return {
+    id: typeof event.tool_use_id === 'string' ? event.tool_use_id : '',
+    agent: typeof event.agent_id === 'string' ? event.agent_id : ''
+  };
+}
 
 if (isMain) {
   // -------------------------------------------------------------------------
@@ -569,6 +583,19 @@ if (isMain) {
   if (toolName === 'Bash' || toolName === 'PowerShell') {
     const command = typeof toolInput.command === 'string' ? toolInput.command : '';
 
+    // Provenance (ADR-0034 Decision 2): a command that names the chapters folder may write any
+    // recorded chapter, so each one is reconciled now and joins the pending marker. Runs before
+    // the caution below, writes nothing to stdout, and fails open.
+    if (bookRoot && !bookRootError) {
+      try {
+        for (const { slug, err } of beforeShellCommand(bookRoot, command, provenanceCall(event))) {
+          logError(bookRoot, 'provenance update failed for ' + slug, err);
+        }
+      } catch (provErr) {
+        logError(bookRoot, 'provenance shell step failed', provErr);
+      }
+    }
+
     // Bash: unchanged from before F-HK-07.
     const BASH_CAUTION_PATTERNS = [
       { re: /rm\s+-rf\b/, name: 'rm -rf' },
@@ -787,6 +814,22 @@ if (isMain) {
       } catch (snapshotErr) {
         logError(bookRoot, 'snapshot write failed for ' + resolvedTarget, snapshotErr);
         // Fail-open: allow the write to proceed even though the snapshot failed.
+      }
+    }
+
+    // --- Provenance record (ADR-0032 Decision 1, ADR-0034) ---
+    // For a Write or Edit to a top-level chapter: record the author's changes since the last
+    // update, then open the pending marker that PostToolBatch closes. After every deny check and
+    // the snapshot. Writes nothing to stdout; any failure is logged and the write proceeds.
+    if (toolName === 'Write' || toolName === 'Edit') {
+      const provSlug = chapterSlugOf(bookRoot, resolvedTarget);
+      if (provSlug !== null) {
+        try {
+          beforeChapterWrite(bookRoot, provSlug, { ...provenanceCall(event), kind: 'write' });
+        } catch (provErr) {
+          logError(bookRoot, 'provenance update failed for ' + provSlug, provErr);
+          recordUpdateFailed(bookRoot, provSlug);
+        }
       }
     }
   }

@@ -69,6 +69,7 @@ import { countWords } from './lib/stylometry-engine.mjs';
 import { proseOf, proseBoundaryAt } from './lib/prose.mjs';
 import { resolveAgentLabel, foldForCompare } from './lib/agent-identity.mjs';
 import { DEMOTION_FALLBACK_STATUS, parseDecisionsLog, isEligibleForFinal } from './lib/status-engine.mjs';
+import { afterToolBatch } from './lib/provenance.mjs';
 
 // ---------------------------------------------------------------------------
 // Drain stdin - the platform delivers event JSON here on every invocation.
@@ -351,6 +352,34 @@ for (const call of toolCalls) {
   } else if (DISPATCH_TOOLS.has(toolName)) {
     dispatches.push({ toolName, toolInput });
   }
+}
+
+// ---------------------------------------------------------------------------
+// Provenance record (ADR-0032 Decision 1, ADR-0034): close the pending marker for every chapter
+// this batch may have written, including chapters a shell command touched. Runs before the no-op
+// exit below, because a shell-only batch has no chapter write in it. Writes nothing to stdout;
+// any failure is logged, and the rest of this hook runs unchanged.
+// ---------------------------------------------------------------------------
+try {
+  const provenanceCalls = toolCalls.map((call) => {
+    const input = call && call.tool_input && typeof call.tool_input === 'object' ? call.tool_input : {};
+    let absPath = null;
+    if (typeof input.file_path === 'string' && input.file_path !== '') {
+      try { absPath = resolve(cwd, input.file_path); } catch { absPath = null; }
+    }
+    return {
+      id: call && typeof call.tool_use_id === 'string' ? call.tool_use_id : '',
+      toolName: call && typeof call.tool_name === 'string' ? call.tool_name : '',
+      toolInput: input,
+      absPath
+    };
+  });
+  const provenanceAgent = typeof event.agent_id === 'string' ? event.agent_id : '';
+  for (const { slug, err } of afterToolBatch(bookRoot, provenanceCalls, provenanceAgent)) {
+    logError('provenance update failed for ' + slug, err);
+  }
+} catch (provErr) {
+  logError('provenance step failed', provErr);
 }
 
 // ---------------------------------------------------------------------------

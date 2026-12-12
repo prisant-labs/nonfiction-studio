@@ -10,8 +10,8 @@ tags: ["cli", "doctor", "integrity", "schema", "coherence"]
 
 Validates the book project's bible structure, schema versions, EV/SRC grammar, orphan
 references, word-count coherence, snapshot naming, config shape, style-profile
-structure and baseline consistency, and ai-use-log chapter coverage. Exits 0 when the
-bible is clean; exits 1 when findings are present; exits 2 on schema migration required
+structure and baseline consistency, ai-use-log chapter coverage, and provenance-record
+readability. Exits 0 when the bible is clean; exits 1 when findings are present; exits 2 on schema migration required
 or operational error.
 
 ## Purpose
@@ -30,6 +30,7 @@ finding before any model call).
 ns-doctor [--check | --report] [--migrate] [--validate-packs] [--project=<dir>] [--json]
 ns-doctor --adopt-plan [--chapters-dir=<name>] [--project=<dir>] [--json]
 ns-doctor --ai-use [--project=<dir>] [--json]
+ns-doctor --provenance [--project=<dir>] [--json]
 ```
 
 ## Windows invocation
@@ -56,6 +57,7 @@ or use the same `node` plus full-path form.
 | `--validate-packs` | boolean | Validate craft-model packs in `packs/`; exits 0 cleanly when no packs directory exists (Phase 2 feature). |
 | `--adopt-plan` | boolean | Print the read-only adoption plan for the directory itself, without walking up; see "Adoption plan" below. Always prints JSON; `--json` is accepted and changes nothing. |
 | `--ai-use` | boolean | Print the read-only AI-use summary: the log's records grouped by file, with a proposed disclosure category per chapter; see "AI-use summary" below. |
+| `--provenance` | boolean | Print the read-only provenance summary: per chapter, the share of words in each provenance class, from the records the hooks keep; see "Provenance record" below. |
 | `--chapters-dir=<name>` | string | With `--adopt-plan`, list the chapters of that candidate folder instead of the one with the most Markdown files. A name that is not a candidate exits 2 and names the candidates. |
 | `--project=<dir>` | string | Override the book root to `<dir>`. If omitted, walks up from the current directory looking for a book root: `context/` and `chapters/`, or a `nonfiction-studio.json` that names the book's chapters folder (an adopted book), with `meta.json` in the state folder (`_nonfiction-studio/`, or the name recorded in `nonfiction-studio.json`). |
 | `--json` | boolean | Emit the full result as JSON to stdout. |
@@ -81,7 +83,7 @@ The `nfs-doctor` skill reads these findings to offer its `migrate` fix, or to de
 
 ## Check inventory
 
-`ns-doctor` runs twelve checks in order. In an adopted book ([ADR-0016 (adopting an existing book)](../../adr/ADR-0016-adopting-an-existing-book.md)), each element the book has not adopted is first reported as an `element-not-adopted` notice, never a finding, with the element in its `element` field and the way to adopt it in its message. The doctor then reads none of that element's files: the bible paths in check 1 are required only for adopted elements, checks 4 to 7 run only once `claims` is adopted, and check 11 only once `style` is. An adopted book's chapters are those in the folder its pointer names, and every chapter read measures prose only, cut at `config.json`'s `prose.ends_at_heading` when the book sets one.
+`ns-doctor` runs thirteen checks in order. In an adopted book ([ADR-0016 (adopting an existing book)](../../adr/ADR-0016-adopting-an-existing-book.md)), each element the book has not adopted is first reported as an `element-not-adopted` notice, never a finding, with the element in its `element` field and the way to adopt it in its message. The doctor then reads none of that element's files: the bible paths in check 1 are required only for adopted elements, checks 4 to 7 run only once `claims` is adopted, and check 11 only once `style` is. An adopted book's chapters are those in the folder its pointer names, and every chapter read measures prose only, cut at `config.json`'s `prose.ends_at_heading` when the book sets one.
 
 1. **Bible structure** - all scaffold-mandated paths are present (progress.json, config.json, evidence-log.md, etc.)
 2. **progress.json schema** - validated against `templates/book-scaffold/_nonfiction-studio/progress.schema.json`; missing or wrong-typed required fields are named findings
@@ -95,6 +97,8 @@ The `nfs-doctor` skill reads these findings to offer its `migrate` fix, or to de
 10. **Snapshot naming** - `_nonfiction-studio/snapshots/` files must match `<slug>.<YYYYMMDDTHHMMSS[mmm]Z>[-N].md`
 11. **Style profile structure** - `context/style-profile.md` (F-CI-08, voice quality unchecked, deterministic half): a pre-capture stub (no `# Style profile` heading) is a NOTICE unless `config.json` already carries a stylometry baseline, in which case it is a finding; once populated, the seven required sections (`## Voice`, `## Diction`, `## Rhythm`, `## Do`, `## Do not`, `## Exemplars`, `## Baseline reference`) must be present and in order, the `Baseline reference` block's `vector`, `captured`, and `sample_count` fields must be present, `captured` and `sample_count` must agree with `config.json`'s stylometry baseline when one exists, and every `Exemplars` path must resolve relative to the book root
 12. **ai-use-log coverage** - `_nonfiction-studio/ai-use-log.jsonl` (Task 5, Wave 1 exit: chat compliance parity), parsed tolerantly (blank lines are fine; a non-blank line that fails to parse as JSON is a named finding, naming its line number - the one place this checker does not silently discard a partial line the way other readers do). Per `chapters/*.md` file: a filesystem mtime newer than the newest record whose `targets` array names it, or no covering record at all, is an "uncovered writing window" NOTICE (never a finding). The report always states the coverage fraction: `ai-use-log covers N of M chapters with writes`, where `M` is chapters on disk and `N` is chapters with at least one covering record by presence, independent of mtime. A fresh git checkout stamps every file's mtime to checkout time, which postdates any committed log record, so the uncovered-writing-window notice can legitimately fire even on a fully, currently-covered book.
+
+13. **Provenance records** - each `<slug>.json` in the state folder's `provenance/` folder must parse as a provenance record of the current record version ([ADR-0032 (provenance and attestations)](../../adr/ADR-0032-provenance-and-attestations.md)); an unreadable record is a `provenance.unreadable` finding naming the file. The check reads no chapter and runs no matching, and a book with no `provenance/` folder passes it. The next chapter write restarts an unreadable record, with every paragraph unknown and a `record-unreadable` gap, so the finding needs no repair by hand. The format is in [the provenance record format](../../formats/provenance.md).
 
 Check 12 reads the log through `hooks/lib/ai-use-log.mjs`, the same module as `--ai-use` below, so the coverage sentence is computed once.
 
@@ -115,6 +119,27 @@ A record is usable when it has a `targets` array and a `ts` that parses. Each us
 `proposed` is `ai-generated` when any record is `generated`, `ai-assisted` when records are `assisted` and none is `generated`, `mechanical-only` when every record is `mechanical`, and `no-record` when no usable record names the file. A `generated` record always wins, because Amazon KDP counts text an AI tool created as AI-generated even after human edits. The proposal is never a finding: the log assigns scope by tool, not by where the words came from, so the skill asks the author to confirm or correct each one.
 
 Without `--json`, the mode prints one `[ai-use]` line for the log, the coverage sentence, one line per chapter and per other file with its proposal and counts, and a `NOTICE` line for each malformed line and for unusable or untargeted records.
+
+## Provenance record (`--provenance`)
+
+`ns-doctor --provenance` is the read-only summary of the provenance records that the hooks keep, per [ADR-0032 (provenance and attestations)](../../adr/ADR-0032-provenance-and-attestations.md) and [ADR-0034 (provenance record amendments)](../../adr/ADR-0034-provenance-record-amendments.md). For each chapter it reports what share of the words sits in each of the five provenance classes: `ai`, `ai-edited-by-author`, `author`, `author-edited-by-ai` and `unknown`. The record format, the matching rules and the classes are in [the provenance record format](../../formats/provenance.md).
+
+The mode writes nothing. It reconciles each record against the chapter on disk in memory, the same way the next hook would, so a chapter edited outside the plugin since its last recorded write is reported as it now stands: its changed paragraphs count as `author`, or as `unknown` while a write is still pending. It exits 0 with a summary, even when the folder is missing or a record is unreadable, because the summary names both; it exits 2 only when no book is found. For a fixed tree, its output is byte-identical across runs.
+
+Every summary leads with the same caveat: the fractions are a measured proxy for authorship, not ground truth. The record cannot see text pasted from an AI tool outside the plugin, a session without hooks, or a shell command that does not name the chapters folder.
+
+| Field | Value |
+|---|---|
+| `check` | `"provenance"` |
+| `proxy_notice` | The caveat above, as one sentence pair |
+| `folder` | `{ "path", "present" }` for the state folder's `provenance/` folder |
+| `book` | `{ "words", "by_class", "fractions", "chapters_without_record", "chapters_with_gaps" }`, summed over every chapter |
+| `chapters` | One entry per `.md` file in the chapters folder, in code-unit order: `{ "path", "record", "paragraphs", "words", "by_class", "fractions", "unrecorded_changes", "pending", "gap_count", "gaps" }`. `record` is `present`, `absent` or `unreadable`; a chapter without a readable record counts every paragraph as `unknown`. `unrecorded_changes` counts the paragraphs on disk that match no recorded paragraph exactly: text changed or added since the last recorded write, most likely outside the plugin. `pending` is true while a chapter write is in flight |
+| `orphans` | Records whose chapter file is no longer on disk, most likely a renamed or deleted chapter, in code-unit order |
+
+`by_class` holds a word count for each of the five classes, and `fractions` holds each count divided by `words`, rounded to four decimal places. A chapter with no words has every fraction 0.
+
+Without `--json`, the mode prints the caveat on a `[provenance]` line, then one line per chapter with its percentages, word count and record state, then a line for the whole book, then a `NOTICE` line for each unreadable record and each orphan.
 
 ## Adoption plan (`--adopt-plan`)
 

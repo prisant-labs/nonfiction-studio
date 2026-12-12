@@ -9,6 +9,7 @@
 //                         [--validate-packs] [--json]
 //               ns-doctor --adopt-plan [--chapters-dir=<name>] [--project=<dir>] [--json]
 //               ns-doctor --ai-use [--project=<dir>] [--json]
+//               ns-doctor --provenance [--project=<dir>] [--json]
 
 import { existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -22,6 +23,7 @@ import {
 } from '../hooks/lib/doctor-engine.mjs';
 import { buildAdoptPlan } from '../hooks/lib/adopt-plan.mjs';
 import { summarizeAiUse } from '../hooks/lib/ai-use-log.mjs';
+import { summarizeProvenance, CLASSES as PROVENANCE_CLASSES } from '../hooks/lib/provenance.mjs';
 
 // ---- arg parsing ---------------------------------------------------------------
 
@@ -34,6 +36,7 @@ try {
     { name: 'migrate', type: 'boolean' },
     { name: 'adopt-plan', type: 'boolean' },
     { name: 'ai-use', type: 'boolean' },
+    { name: 'provenance', type: 'boolean' },
     { name: 'chapters-dir', type: 'string' },
     'report',
     'validate-packs',
@@ -195,6 +198,39 @@ if (opts['ai-use']) {
 // ---- --validate-packs mode -----------------------------------------------------
 // Craft-pack validation: registered but not-yet (no packs exist until Phase 2).
 // Reports "no packs directory" cleanly and exits 0.
+
+// ---- --provenance: the provenance record, read-only (ADR-0032 Decision 3, ADR-0034) ----
+// For each top-level chapter, the record's classes after the author-side comparison applied in
+// memory. Writes nothing; exits 0 with a summary (2 only when no book is found, above). The JSON
+// is byte-identical across runs for a fixed tree, and the text form leads with the proxy notice.
+if (opts.provenance) {
+  const summary = summarizeProvenance(root);
+  if (opts.json) {
+    process.stdout.write(JSON.stringify(summary, null, 2) + '\n');
+  } else {
+    const p = '[provenance]';
+    const pct = (f) => (Math.round(f * 10000) / 100) + '%';
+    const shares = (fr) => PROVENANCE_CLASSES.map((c) => c + ' ' + pct(fr[c])).join(', ');
+    const out = [p + ' ' + summary.proxy_notice];
+    if (!summary.folder.present) out.push(p + ' ' + summary.folder.path + ': no records yet; every word counts as unknown');
+    for (const c of summary.chapters) {
+      const flags = ['record ' + c.record];
+      if (c.unrecorded_changes) flags.push(c.unrecorded_changes + ' unrecorded change(s)');
+      if (c.pending) flags.push('write pending');
+      if (c.gap_count) flags.push(c.gap_count + ' gap(s): ' + c.gaps.map((g) => g.reason).join(', '));
+      out.push(p + ' ' + c.path + ': ' + shares(c.fractions) + ' (' + c.words + ' words; ' + flags.join('; ') + ')');
+    }
+    out.push(p + ' book: ' + shares(summary.book.fractions) + ' (' + summary.book.words + ' words; ' +
+      summary.book.chapters_without_record + ' chapter(s) without a record; ' +
+      summary.book.chapters_with_gaps + ' with gaps)');
+    for (const c of summary.chapters) {
+      if (c.record === 'unreadable') out.push(p + ' NOTICE: unreadable record for ' + c.path + '; its words count as unknown');
+    }
+    for (const o of summary.orphans) out.push(p + ' NOTICE: orphan record ' + o + ' (no chapter file of that name)');
+    process.stdout.write(out.join('\n') + '\n');
+  }
+  process.exit(0);
+}
 
 if (opts['validate-packs']) {
   const packsDir = join(root, 'packs');

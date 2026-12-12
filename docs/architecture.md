@@ -19,7 +19,7 @@ The 11 agents under `agents/` (`continuity-checker`, `developmental-editor`, `dr
 
 ### `bin/ns-*` CLIs are thin wrappers over deterministic engines
 
-The CLIs under `bin/` (`ns-claims`, `ns-doctor`, `ns-gate`, `ns-notes`, `ns-overlap`, `ns-scrub`, `ns-status`, `ns-statusline`, `ns-stylometry`) each follow the same shape: parse arguments, locate the book root, call into one or more engine modules under `hooks/lib/`, and format the result. `bin/ns-gate`'s own header states the rule directly: "the CLI is the public surface; all logic lives in `gate-engine.mjs` so `hooks/stop-gate.mjs` and CI can share the same computation path." Every engine module - `claims-engine.mjs`, `stylometry-engine.mjs`, `scrub-engine.mjs`, `doctor-engine.mjs`, `overlap-engine.mjs`, `apparatus-engine.mjs`, `gate-engine.mjs` - is a unit-testable module with no CLI concerns of its own, so a CLI and a hook can call the same code. For the gate specifically, `hooks/stop-gate.mjs` runs `bin/ns-gate` itself as a subprocess, which is what keeps a manual `ns-gate` run and a Stop-hook gate run from disagreeing.
+The CLIs under `bin/` (`ns-claims`, `ns-doctor`, `ns-gate`, `ns-notes`, `ns-overlap`, `ns-scrub`, `ns-status`, `ns-statusline`, `ns-stylometry`) each follow the same shape: parse arguments, locate the book root, call into one or more engine modules under `hooks/lib/`, and format the result. `bin/ns-gate`'s own header states the rule directly: "the CLI is the public surface; all logic lives in `gate-engine.mjs` so `hooks/stop-gate.mjs` and CI can share the same computation path." Every engine module - `claims-engine.mjs`, `stylometry-engine.mjs`, `scrub-engine.mjs`, `doctor-engine.mjs`, `overlap-engine.mjs`, `apparatus-engine.mjs`, `gate-engine.mjs`, `provenance.mjs` - is a unit-testable module with no CLI concerns of its own, so a CLI and a hook can call the same code. For the gate specifically, `hooks/stop-gate.mjs` runs `bin/ns-gate` itself as a subprocess, which is what keeps a manual `ns-gate` run and a Stop-hook gate run from disagreeing.
 
 ### Hooks wire engines into Claude Code events
 
@@ -96,10 +96,12 @@ author invokes /nonfiction-studio:nfs-draft <chapter>
         v
   hooks/pre-tool-use.mjs     (fires before each agent write above: containment
         |                     and write-scope guards; snapshot to _nonfiction-studio/snapshots/
-        |                     on an existing-chapter overwrite; session-write flag set)
+        |                     on an existing-chapter overwrite; session-write flag set;
+        |                     provenance record reconciled and the write marked pending)
         v
   hooks/post-tool-batch.mjs  (_nonfiction-studio/progress.json refreshed;
-        |                     _nonfiction-studio/ai-use-log.jsonl compliance record appended)
+        |                     _nonfiction-studio/ai-use-log.jsonl compliance record appended;
+        |                     _nonfiction-studio/provenance/ updated for each landed write)
         v
   [end of turn] hooks/stop-gate.mjs
         |
