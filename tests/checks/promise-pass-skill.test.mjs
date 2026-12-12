@@ -111,13 +111,14 @@ test('nfs-start offers the skill and its history records the bump', () => {
   const start = readFileSync(join(REPO_ROOT, 'skills', 'nfs-start', 'SKILL.md'), 'utf8');
   assert.match(start, /nfs-promise-pass/);
   const hist = readFileSync(join(REPO_ROOT, 'skills', 'nfs-start', 'HISTORY.md'), 'utf8');
-  assert.match(hist, /\| 0\.3\.0 \| \d{4}-\d{2}-\d{2} \| unreleased \| changed \|/);
+  // The Release column reads `unreleased` until a release stamps it with the tag (ADR-0017).
+  assert.match(hist, /\| 0\.3\.0 \| \d{4}-\d{2}-\d{2} \| (?:unreleased|v\d+\.\d+\.\d+) \| changed \|/);
 });
 
 test('the skill is registered in library.json and has a first history row', () => {
   const lib = JSON.parse(readFileSync(join(REPO_ROOT, 'library.json'), 'utf8'));
   assert.ok(lib.components.skills.includes('nfs-promise-pass'));
   const hist = readFileSync(join(REPO_ROOT, 'skills', 'nfs-promise-pass', 'HISTORY.md'), 'utf8');
-  assert.match(hist, /\| 0\.1\.0 \| \d{4}-\d{2}-\d{2} \| unreleased \| added \|/);
+  assert.match(hist, /\| 0\.1\.0 \| \d{4}-\d{2}-\d{2} \| (?:unreleased|v\d+\.\d+\.\d+) \| added \|/);
   assert.match(SKILL, /version: "0\.1\.0"/);
 });

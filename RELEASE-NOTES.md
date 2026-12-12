@@ -2,6 +2,46 @@
 
 Curated, author-facing highlights of each Nonfiction Studio release, newest first: what a release means for someone writing a book with the plugin. For the complete, chronological record of every change, see [CHANGELOG.md](https://github.com/prisant-labs/nonfiction-studio/blob/main/CHANGELOG.md).
 
+## 0.7.0 - 2026-12-12
+
+A feature release. The plugin now measures who wrote each paragraph of your book, can track the promises your book makes to its reader, and can draw its records as pages you open in a browser.
+
+### What this means for you
+
+- **A measured record of who wrote what.** While the plugin is on, it keeps a provenance record for each chapter: for every paragraph, whether the assistant wrote it, you wrote it, or one of you edited the other's text. Run `ns-doctor --provenance` (or ask Claude to) for each chapter's shares. The numbers are a measured proxy for authorship, not ground truth, and every output says so first. The record starts at your next session; text written before then counts as `unknown`, not as yours.
+- **A measured column in the disclosure draft.** `/nonfiction-studio:nfs-disclosure-report` now shows each chapter's measured shares beside its proposed category. The column helps you check your answer; it never changes the proposal.
+- **Promises to the reader you can check.** A book can keep a promise ledger, `structure/promise-ledger.md`, and mark where each promise is made and paid with `[promise: PROM-nnnn]` and `[pays: PROM-nnnn]` anchors in the prose. `ns-claims --promises` reports which promises are paid, pending or unpaid. Run `/nonfiction-studio:nfs-promise-pass` to start a ledger: it proposes entries from your thesis and outline, records only the ones you accept, and asks before it places each anchor. The quality gate gains an eighth check, `promise_coverage`, which warns by default and appears only in a book that keeps a ledger.
+- **Your book's state as pages.** `ns-status --html` draws the book board, `ns-claims --promises --html` the promise map, and `ns-doctor --provenance --html` the provenance view. Each is one HTML file with no script and no web address, and it makes no network request when opened. The command prints the page; you choose where to save it.
+- **A guide to all of it.** [Keep track of your book](docs/guides/track-your-book.md) explains the gate, the promise ledger and the provenance record: what each is for, how to see it, how the pieces fit together, and how far to trust each one. Example pages are in `docs/examples/views/`.
+
+To update an existing install, run `/plugin update nonfiction-studio@prisant-labs`. No book needs a migration step: a book without a ledger sees no change in its gate report, and a book's existing settings file needs no new entry. This is a MINOR release because it adds a skill, read-only CLI modes and a warn-only gate check, and changes nothing that already works.
+
+### Install
+
+```
+/plugin marketplace add prisant-labs/agent-plugins
+/plugin install nonfiction-studio@prisant-labs
+```
+
+The marketplace entry pins to `v0.7.0`.
+
+### Surface support
+
+Unchanged from 0.6.0: the Claude Code CLI is fully supported. Cowork and claude.ai chat cannot install the plugin as shipped, because it keeps executables in a top-level `bin/` folder.
+
+### Known limitations
+
+- The provenance record sees only writes the assistant makes through Claude Code's file tools while the plugin is on, and the changes you make between them. It cannot see text pasted in from an AI tool outside the plugin, a session without the plugin's hooks, or a shell command that does not name the chapters folder.
+- The provenance folder keeps a copy of each chapter's prose. If you commit or share `_nonfiction-studio/`, your chapters go with it.
+- A promise is paid when its `[pays:]` anchor comes after its `[promise:]` anchor. The ledger trusts the anchor: it cannot tell whether the passage you marked truly delivers. Book order is the order of chapter file names, so number chapters with leading zeros.
+- A ledger entry's bullets must follow its heading directly. A blank line under the heading leaves the entry with no fields, and it is reported as invalid.
+- In an adopted book, the gate checks promises only after `/nonfiction-studio:nfs-adopt structure`.
+- An anchor that `nfs-promise-pass` inserts is logged in the AI-use log as an AI-assisted edit to that chapter, because the log records every chapter edit by the tool used. The provenance record is not affected.
+- No Tier B eval case covers `nfs-promise-pass` or the HTML views. Tier A tests cover their contracts.
+- Two accepted decision records are not yet built: the claim risk field (ADR-0031) and the typed attestations and permissions file of ADR-0032.
+- Tier B (maintainer-run, model-integration CI) ran live from the maintainer's own `claude` login on a fresh clone of the release candidate, commit 2835223, not as a dispatched GitHub run. The integration run passed every assertion. The evals passed 23 of 24 graded dispatch cases (96%, threshold 70%). The one failure was an `nfs-outline` case with the `scope:thesis` argument, which should name `thesis-architect`: the model named `structure-architect` on its dispatch line, then described the thesis flow. A different `nfs-outline` case failed in a live run earlier the same day, so its hand-offs vary in this eval. This release does not change `nfs-outline`.
+- Everything listed under 0.6.0's known limitations still applies.
+
 ## 0.6.0 - 2026-12-11
 
 A feature release. The plugin can now draft the AI-use disclosure that Amazon KDP asks for, from the record it keeps of AI writing in your book.
