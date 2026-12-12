@@ -75,6 +75,11 @@ const STYLE = [
   '.bar-track{fill:var(--line)}.bar-fill{fill:var(--bar)}',
   '.cell-ok{fill:var(--ok)}.cell-warn{fill:var(--warn)}.cell-bad{fill:var(--bad)}.cell-none{fill:var(--none)}',
   '.flag{font-weight:700;color:var(--bad)}',
+  '.seg-0{fill:var(--none)}.seg-1{fill:#7c3aed}.seg-2{fill:#a78bfa}.seg-3{fill:#15803d}.seg-4{fill:#86efac}.seg-5{fill:#9ca3af}',
+  '.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}',
+  '.key.seg-1{background:#7c3aed}.key.seg-2{background:#a78bfa}.key.seg-3{background:#15803d}.key.seg-4{background:#86efac}.key.seg-5{background:#9ca3af}',
+  '.notice{border:1px solid var(--warn);border-left-width:4px;border-radius:6px;padding:8px 12px;margin:0 0 16px;background:var(--panel)}',
+  'ul.legend{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:16px;margin:0 0 12px}',
   '.foot{color:var(--muted);font-size:12px;margin-top:24px}',
   '@media print{body{padding:0}.tile{border-color:#999}}'
 ].join('\n');
@@ -135,4 +140,30 @@ export function verdictStripSvg(verdicts) {
     '" y="0" width="' + size + '" height="' + size + '" rx="2"><title>' + escapeHtml(v || 'no verdict') + '</title></rect>');
   return '<svg width="' + width + '" height="' + size + '" role="img" aria-label="' +
     escapeHtml(verdicts.map((v) => v || 'none').join(', ')) + '">' + cells.join('') + '</svg>';
+}
+
+/**
+ * A stacked horizontal bar. Each segment names a slot from 1 to 5, which picks its fill from the
+ * page style; any other slot draws as slot 0. Each segment carries its label as a tooltip, and the
+ * whole bar carries every label as its accessible name.
+ * @param {Array<{slot: number, value: number, label: string}>} segments
+ * @returns {string}
+ */
+export function stackedBarSvg(segments, width = 160) {
+  const parts = Array.isArray(segments) ? segments.filter((g) => typeof g.value === 'number' && g.value > 0) : [];
+  const total = parts.reduce((t, g) => t + g.value, 0);
+  const name = parts.map((g) => g.label).join(', ') || 'no words';
+  let x = 0;
+  let sum = 0;
+  const rects = parts.map((g, i) => {
+    sum += g.value;
+    const end = i === parts.length - 1 ? width : Math.round((sum / total) * width);
+    const w = Math.max(0, end - x);
+    const slot = Number.isInteger(g.slot) && g.slot >= 1 && g.slot <= 5 ? g.slot : 0;
+    const r = '<rect class="seg-' + slot + '" x="' + x + '" y="0" width="' + w + '" height="12"><title>' + escapeHtml(g.label) + '</title></rect>';
+    x = end;
+    return r;
+  });
+  return '<svg width="' + width + '" height="12" role="img" aria-label="' + escapeHtml(name) + '">' +
+    (rects.length ? rects.join('') : '<rect class="bar-track" x="0" y="0" width="' + width + '" height="12"></rect>') + '</svg>';
 }

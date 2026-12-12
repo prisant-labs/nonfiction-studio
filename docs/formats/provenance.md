@@ -1,6 +1,6 @@
 # Provenance record (`<state folder>/provenance/`)
 
-The provenance record says, paragraph by paragraph, whether a chapter's text came from an AI write or from the author. Two hooks keep it at every tool write, a third seeds it at session start, and `ns-doctor --provenance` reads it. It is a **measured proxy for authorship, not ground truth**: it cannot see text pasted from an AI tool outside the plugin, a session without hooks, or a shell command that does not name the chapters folder.
+The provenance record says, paragraph by paragraph, whether a chapter's text came from an AI write or from the author. Two hooks keep it at every tool write, a third seeds it at session start, and `ns-doctor --provenance` (or `ns-doctor --provenance --html` for the same summary as an HTML page) reads it. It is a **measured proxy for authorship, not ground truth**: it cannot see text pasted from an AI tool outside the plugin, a session without hooks, or a shell command that does not name the chapters folder.
 
 Authority: [ADR-0032 (provenance and attestations)](../adr/ADR-0032-provenance-and-attestations.md), Decisions 1 to 3, as amended by [ADR-0034 (provenance record amendments)](../adr/ADR-0034-provenance-record-amendments.md). The engine is `hooks/lib/provenance.mjs`. The reader is described in [the ns-doctor reference](../reference/cli/ns-doctor.md#provenance-record---provenance).
 
