@@ -8,7 +8,12 @@
 //               asking the model to list a directory, parse filenames, and read numbers out of
 //               prose by eye, with nothing asserting it parsed correctly the same way twice
 //               (ADR-0009 (apparatus CLI), growth-policy criterion 1)
-// usage:        ns-status [--project=<dir>] [--json] [--ascii]
+// usage:        ns-status [--project=<dir>] [--json | --html] [--ascii]
+//
+// --html prints the book board as one self-contained HTML page (ADR-0035, view renderer): the
+// same object --json prints, plus the gate history the Markdown board reads. It goes to stdout
+// like every other format, so this CLI still writes nothing; the caller saves the page, by
+// convention under the state folder's views/ folder. The renderer is loaded only here.
 //
 // --ascii switches the glyphs the Markdown board adds (the Trend and History columns and the Final
 // bar, ADR-0023) to ASCII. It is explicit: no terminal, locale, or environment detection, so the
@@ -28,7 +33,8 @@ import { computeStatusBoard, computeGateHistories, renderBoardMarkdown } from '.
 
 let opts;
 try {
-  opts = parseArgs(process.argv.slice(2), ['project', 'json', { name: 'ascii', type: 'boolean' }]);
+  opts = parseArgs(process.argv.slice(2), ['project', 'json', { name: 'ascii', type: 'boolean' }, { name: 'html', type: 'boolean' }]);
+  if (opts.html && opts.json) throw new ArgsError('--html and --json cannot be combined: a run prints one format');
 } catch (err) {
   if (err.name === 'ArgsError') {
     process.stderr.write('ns-status: ' + err.message + '\n');
@@ -41,9 +47,9 @@ try {
 
 const startDir = opts.project ? resolve(opts.project) : process.cwd();
 
-let root, config;
+let root, config, meta;
 try {
-  ({ root, config } = findBookRoot(startDir));
+  ({ root, config, meta } = findBookRoot(startDir));
 } catch (err) {
   if (err.name === 'BibleError') {
     process.stderr.write('ns-status: ' + err.message + '\n');
@@ -73,6 +79,11 @@ const board = computeStatusBoard(root, progress, config);
 
 if (opts.json) {
   process.stdout.write(JSON.stringify(board, null, 2) + '\n');
+} else if (opts.html) {
+  const { renderBookBoardHtml } = await import('../hooks/lib/views/book-board.mjs');
+  const histories = computeGateHistories(root, board.chapters);
+  const bookTitle = meta && typeof meta.book_title === 'string' ? meta.book_title : null;
+  process.stdout.write(renderBookBoardHtml(board, { histories, bookTitle }));
 } else {
   // The history is read only for the Markdown board, from a separate function, so the JSON
   // above is built without it (ADR-0023).
