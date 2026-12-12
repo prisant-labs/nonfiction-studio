@@ -40,7 +40,7 @@ system does not add `bin/` to PATH (ADR-0005, bin PATH on Windows). Hook, skill,
 and agent contexts must resolve the plugin root first, then invoke:
 
 ```
-node "<plugin-root>/bin/ns-doctor" [--check | --report] [--migrate] [--validate-packs] [--project=<dir>] [--json]
+node "<plugin-root>/bin/ns-doctor" [--check | --report] [--migrate] [--validate-packs] [--adopt-plan] [--ai-use] [--provenance [--html]] [--project=<dir>] [--json]
 ```
 
 where `<plugin-root>` is the resolved plugin installation path. Direct

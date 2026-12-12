@@ -138,7 +138,7 @@ The skill finishes by running the doctor. Expect no findings, and one notice for
 2. `/nonfiction-studio:nfs-check-chapter ch01-the-first-question` runs the gate on one chapter. Replace the example with one of your file names, without `.md`. See [nfs-check-chapter](../reference/skills/nfs-check-chapter.md). Add `deep` for a closer review after the gate. The voice review needs the `style` element, and the continuity review needs at least two chapters. Its findings never change the verdict.
 3. `/nonfiction-studio:nfs-doctor` re-runs the integrity report whenever you want it. See [nfs-doctor](../reference/skills/nfs-doctor.md).
 
-In an adopted book with nothing else adopted, the gate runs `prompt_scrub`, `continuity`, `state_coherence`, and `overlap`. It skips `claim_coverage` and `quote_fidelity` because `claims` is not adopted. It skips `stylometry` and names `nfs-adopt style` as the way to turn it on. A fresh book may also show `session_write_flag` as skipped, because no chapter was written in the current session.
+In an adopted book with nothing else adopted, the gate runs `prompt_scrub`, `continuity`, `state_coherence`, and `overlap`. It skips `claim_coverage` and `quote_fidelity` because `claims` is not adopted. It skips `stylometry` and names `nfs-adopt style` as the way to turn it on. A fresh book may also show `session_write_flag` as skipped, because no chapter was written in the current session. If you keep a promise ledger, the gate checks it only after `/nonfiction-studio:nfs-adopt structure`; until then `promise_coverage` shows as not adopted. [Keep track of your book](track-your-book.md) covers the ledger, the provenance record and the HTML views.
 
 ## Step 5. Capture your voice from your own chapters
 
@@ -168,6 +168,10 @@ Each of these is optional, and you can stop at any point.
 The interview and outline flows use model agents, so their questions and drafts differ from run to run. Everything they write is a plain Markdown file you can edit. To see what each flow does, read [nfs-interview](../reference/skills/nfs-interview.md) and [nfs-outline](../reference/skills/nfs-outline.md).
 
 A skill that needs an element you have not adopted stops before writing anything. It names the element and the command that adopts it. That is expected behavior, not an error.
+
+## Who wrote what
+
+At the first session start after adoption, the plugin seeds a provenance record for each chapter. Every word you already wrote starts as `unknown`, because the plugin did not see it written. From then on, the record notes which changes the AI makes and which you make. A paragraph you rewrite after adoption reads as yours. One you only touch up keeps its earlier class, so text from before adoption stays `unknown` until it is rewritten. `ns-doctor --provenance` shows the shares, and [Keep track of your book](track-your-book.md) explains how far to trust them.
 
 ## The daily loop
 

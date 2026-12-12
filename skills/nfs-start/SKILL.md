@@ -168,6 +168,8 @@ Proceed with `nfs-status-dashboard`. After the dashboard is presented, inspect t
 
 **Confirm-before-handoff** before each gate run.
 
+Then mention once, without pressing, that the book's state can also be drawn as pages the author opens in a browser: the book board, the promise map (in a book that keeps a promise ledger) and the provenance view. Say that the author can ask for any of them by name, for example "show me the book board as a page", and that the guide "Keep track of your book" in the plugin's documentation explains each one. Draw no page from this skill.
+
 ### Path 5 - Troubleshoot or get help
 
 Ask the author to clarify:

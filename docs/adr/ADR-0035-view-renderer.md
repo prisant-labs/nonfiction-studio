@@ -4,7 +4,7 @@
 
 - Status: Decisions 1 and 2 accepted under the maintainer's 2026-12-12 walk rulings (D1, visual delivery form; D2, views under the CLI hold). Decision 3 records how this build carries them out and is accepted with them. The four items under "Proposed, not decided" stay open for the maintainer.
 - Date: 2026-12-12
-- Related: [ADR-0009 (apparatus CLI)](ADR-0009-apparatus-cli.md), whose growth policy the `--html` route satisfies without a new CLI. [ADR-0023 (terminal micro-visuals)](ADR-0023-terminal-micro-visuals.md), the text-side precedent for presentation that never changes `--json`. [ADR-0019 (Stop hook judgment layer)](ADR-0019-stop-hook-judgment-layer.md), whose lesson keeps rendering out of every hook. [ADR-0032 (provenance and attestations)](ADR-0032-provenance-and-attestations.md) and [ADR-0033 (promise ledger)](ADR-0033-promise-ledger.md), whose engines the later views draw. OPP-V01 (shared view renderer) and OPP-V02 (visual book board), the portfolio items this record serves.
+- Related: [ADR-0009 (apparatus CLI)](ADR-0009-apparatus-cli.md), whose growth policy the `--html` route satisfies without a new CLI. [ADR-0023 (terminal micro-visuals)](ADR-0023-terminal-micro-visuals.md), the text-side precedent for presentation that never changes `--json`. [ADR-0019 (Stop hook judgment layer)](ADR-0019-stop-hook-judgment-layer.md), whose lesson keeps rendering out of every hook. [ADR-0032 (provenance and attestations)](ADR-0032-provenance-and-attestations.md) and [ADR-0033 (promise ledger)](ADR-0033-promise-ledger.md), whose engines the promise map and the provenance view draw. OPP-V01 (shared view renderer) and OPP-V02 (visual book board), the portfolio items this record serves.
 - Decision: VIEWS ARE STATIC, SELF-CONTAINED HTML PAGES FROM ONE RENDERER; EACH SHIPS AS `--html` ON THE EXISTING CLI WHOSE JSON IT DRAWS; THE PAGE GOES TO STDOUT AND THE CLI WRITES NOTHING; THE PAGE CARRIES NO SCRIPT AND A CONTENT SECURITY POLICY THAT BLOCKS EVERY REQUEST.
 
 ---
@@ -61,7 +61,7 @@ The views prototype raised four questions that the 2026-12-12 walk did not rule 
 
 ## Consequences
 
-- An author can see the book board, and later the promise map and the provenance view, without installing anything beyond the plugin and without a network.
+- An author can see the book board, the promise map and the provenance view, without installing anything beyond the plugin and without a network.
 - The pages contain only what the CLIs already print. A view that shows prose excerpts in a later build would publish them with the state folder, so that build must say so in the privacy page.
 - `ns-status --json` and the Markdown board are unchanged. A test renders the sample book's board and compares every number on it with `ns-status --json`.
 - Rendered examples for the documentation are generated from fixtures, never from a real book.

@@ -12,7 +12,7 @@ The engine measures anchored structure, not argument quality. A `[pays:]` anchor
 
 ## The ledger file
 
-`structure/promise-ledger.md` holds one `### PROM-nnnn (handle)` entry for each promise. Only those headings and their bullet fields are parsed. Any other text, such as a title or a note, is a free preamble.
+`structure/promise-ledger.md` holds one `### PROM-nnnn (handle)` entry for each promise. Only those headings and their bullet fields are parsed. Any other text, such as a title or a note, is a free preamble. The bullets follow the heading line directly: a blank line ends an entry, so an entry with a blank line under its heading has no fields and is `invalid`.
 
 ```markdown
 # Promise Ledger
@@ -36,10 +36,10 @@ The engine measures anchored structure, not argument quality. A `[pays:]` anchor
 | `promise` | string | required | One line: what the reader is owed, in the author's words |
 | `due` | chapter slug | required | The chapter by which the payoff must arrive, named as the chapters folder names it, without `.md` |
 | `status` | enum | required | `open` or `withdrawn`. A withdrawn entry is never deleted |
-| `added-by` | roster slug | required | `author` or the roster slug that logged the entry |
+| `added-by` | name | required | `author`, or the name of the agent or skill that logged the entry |
 | `date` | YYYY-MM-DD | required | Calendar date the entry was added |
 
-Unknown fields round-trip untouched, per S-08 (schemas and file formats) Rule 2. The file is append-only. A `\r\n` line ending reads exactly as `\n`.
+A field the engine does not know is kept as written and ignored. The file is append-only. A `\r\n` line ending reads exactly as `\n`.
 
 ### There is no `paid` field
 
@@ -57,8 +57,8 @@ The anchors are plain text in the chapter prose. One table, `ANCHOR_KINDS` in `h
 |---|---|---|
 | `promise` | `PROM-nnnn` | Evaluated: the point where the promise is made |
 | `pays` | `PROM-nnnn` | Evaluated: a passage that pays the promise |
-| `see` | a chapter slug, `[A-Za-z0-9._-]+` | Reserved for OPP-D15 (restructure impact analysis): a cross-reference to another chapter |
-| `defines` | a term handle, `[a-z0-9-]+` | Reserved for OPP-D15: the passage that defines a term |
+| `see` | a chapter slug, `[A-Za-z0-9._-]+` | Reserved for a later restructure-impact feature: a cross-reference to another chapter |
+| `defines` | a term handle, `[a-z0-9-]+` | Reserved for the same later feature: the passage that defines a term |
 
 ```markdown
 Spend your first month as a learner, not a contributor. ... The inputs come first. [promise: PROM-0001]
@@ -71,7 +71,7 @@ Grammar rules:
 - The exact form is `[kind: target]`, with one space after the colon, as for `[claim: EV-nnnn]`. A malformed anchor is not an anchor.
 - Place an anchor after the sentence's terminal punctuation, separated by one space. A line may carry several anchors and claim markers.
 - The scanner takes any text and a file path and returns `{kind, target, file, line, column}` for each anchor, with a 1-based line and column.
-- A reserved row is skipped by the scanner and by the stylometry preprocessor, so a reservation changes no current behavior. The `see` and `defines` forms are not evaluated or stripped until OPP-D15 turns them on.
+- A reserved row is skipped by the scanner and by the stylometry preprocessor, so a reservation changes no current behavior. The `see` and `defines` forms are not evaluated or stripped until that feature turns them on.
 - The claim family (`[claim:]`, `[quote:]`, `[UNVERIFIED]`, `[SOURCE-UNVERIFIABLE]`) stays on [the claim marker format page](claim-markers.md) and keeps its own regular expressions.
 - The stylometry preprocessor strips the evaluated anchors, as it strips claim markers, so adding an anchor never moves a word count or a voice measurement. The marker-set version stays at 5.
 

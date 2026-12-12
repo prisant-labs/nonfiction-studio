@@ -5,8 +5,8 @@ argument-hint: "[destination folder]"
 description: "Runs a guided walkthrough of the bundled sample book in a disposable copy per OPP-D17 (five-minute first win): shows the quality gate pass, including the stylometry check honestly reporting advice-only below the book-scale verdict floor rather than inventing a margin, plants a realistic AI-residue defect, shows the gate block with a named reason, then fixes it and shows the gate pass again, all without touching the shipped example or requiring a project. Use when the author wants to see what the quality gate actually catches before starting their own book, asks for a demo or a tour, or is new to the plugin and wants proof before committing to the intake interview."
 when_to_use: "Use when the author asks for a tour, demo, or walkthrough of the plugin, wants to see the quality gate catch a real problem before trusting it, or is newly installed and was pointed here from nfs-quick-scan or the README quickstart. Do not invoke inside an existing book project as a substitute for nfs-check-chapter; this skill only ever operates on a disposable copy of the bundled sample book, never the author's own project."
 metadata:
-  version: "0.1.3"
-  updated: 2026-11-30
+  version: "0.2.0"
+  updated: 2026-12-12
 ---
 
 This skill is the guided-demonstration half of the five-minute first win per OPP-D17 (five-minute first win). It walks the author through `examples/sample-book` in a **disposable copy**, ending with the quality gate visibly failing on a planted defect and then passing again. **It never requires an initialized book project** and never modifies the shipped example; every write in this skill happens inside a fresh copy created in Step 2, never in `<plugin-root>/examples/`.
@@ -152,7 +152,15 @@ Present the result as a pass again, confirming recovery: the block is gone becau
 
 ## Step 9 - Close
 
-Summarize in a few lines what the gate's seven configurable checks cover (claim coverage, quote fidelity, prompt scrub, stylometry drift, continuity, state coherence, and overlap against the author's own research corpus), plus the always-on session-write-flag check that runs regardless of configuration, and that a block is informative rather than annoying: it names the exact line and the exact reason, the way Step 6 just did, rather than issuing a vague warning.
+Summarize in a few lines what the gate's seven configurable checks cover (claim coverage, quote fidelity, prompt scrub, stylometry drift, continuity, state coherence, and overlap against the author's own research corpus), the eighth, promise coverage, which appears only in a book that keeps a promise ledger (the sample book has none), plus the always-on session-write-flag check that runs regardless of configuration, and that a block is informative rather than annoying: it names the exact line and the exact reason, the way Step 6 just did, rather than issuing a vague warning.
+
+Offer to draw the tour copy's book board as a page. On a yes, run one Bash call that creates `<tour-dir>/_nonfiction-studio/views/` and saves the page there:
+
+```
+node -e "require('fs').mkdirSync(process.argv[1], {recursive:true})" "<tour-dir>/_nonfiction-studio/views" && node "<plugin-root>/bin/ns-status" --project="<tour-dir>" --html > "<tour-dir>/_nonfiction-studio/views/book-board.html"
+```
+
+Give the author the saved file's full path to open in a browser. Say that the page draws the same numbers as `ns-status --json`, holds no script, and makes no network request, and that `ns-status --html` does the same for their own book later. Do not open the page for them. On a no, or if the command fails, say so in one line and continue.
 
 Restate that `<tour-dir>` is disposable and can be deleted any time, and that the shipped `examples/sample-book` was never opened for writing during this walkthrough.
 

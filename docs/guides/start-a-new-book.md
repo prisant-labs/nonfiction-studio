@@ -163,7 +163,7 @@ Run `/nonfiction-studio:nfs-check-chapter` with the chapter. See [nfs-check-chap
 
 Add `deep` after the chapter, as in `/nonfiction-studio:nfs-check-chapter <chapter> deep`, for a closer review after the gate: one reviewer explains each voice marker the gate flagged, with a quoted passage, and another checks the chapter's figures, dates and cross-references against your other chapters. Their findings appear in a separate section and never change the verdict.
 
-The gate runs seven checks. Each returns `pass`, `warn`, or `block`, and a block names the check and the finding:
+The gate runs seven checks, plus an eighth when your book keeps a promise ledger. Each returns `pass`, `warn`, or `block`, and a block names the check and the finding:
 
 | Check | What it asks |
 |---|---|
@@ -174,6 +174,7 @@ The gate runs seven checks. Each returns `pass`, `warn`, or `block`, and a block
 | `continuity` | Is each name spelled the same way across chapters? |
 | `state_coherence` | Do the recorded word counts match the files? |
 | `overlap` | Does the prose repeat your own research packets or quotations without attribution? |
+| `promise_coverage` | Is each promise in your promise ledger paid later in the book? It appears only when `structure/promise-ledger.md` exists, and it warns by default. |
 
 Know these facts before you trust a green result:
 
@@ -181,7 +182,7 @@ Know these facts before you trust a green result:
 - The gate counts markers, not sentences. A factual sentence with no marker is not counted.
 - The voice check's reach depends on your baseline. With a chapter-scale baseline, each chapter of 50 words or more gets its own verdict. With a book-scale baseline, the check gives advice and not a verdict until the book reaches 2,200 scored words. `nfs-capture-voice` tells you which scale your baseline supports.
 - If your voice baseline is missing or out of date, the gate runs the other checks and says the voice check was skipped.
-- The report is saved in `_nonfiction-studio/gate/`. Where hooks are available, as in Claude Code, the same seven checks also run when a session stops, but only if a chapter was written during that session.
+- The report is saved in `_nonfiction-studio/gate/`. Where hooks are available, as in Claude Code, the same checks also run when a session stops, but only if a chapter was written during that session.
 
 The report also carries an informational `session_write_flag` entry. It records whether a chapter was written in the current session, and it never blocks.
 
@@ -189,13 +190,17 @@ The report also carries an informational `session_write_flag` entry. It records 
 
 Run `/nonfiction-studio:nfs-status-dashboard`. It shows one row per chapter with its status, word count, drift, open claims, and latest gate verdict, plus whole-book totals. A leading `!` marks a row the tool itself flagged. The skill computes nothing and writes nothing. See [nfs-status-dashboard](../reference/skills/nfs-status-dashboard.md).
 
+To see the same board as a page in your browser, ask Claude to draw it, or run `ns-status --html` and save its output in `_nonfiction-studio/views/`. The page adds a words bar and a gate-history strip per chapter. [Keep track of your book](track-your-book.md) explains the page, the promise ledger and the provenance record.
+
 ## Step 12. Read the whole book
 
 When several chapters are drafted, run `/nonfiction-studio:nfs-read-through`. It shows the reading order and a size plan first, and it waits for your yes before it starts. Then it reads every drafted chapter in order and writes a report under `_nonfiction-studio/read-throughs/`: what the reader knows, believes, expects and is owed after each chapter, where the energy sags, and where the book first turns predictable. It changes nothing in the book. See [nfs-read-through](../reference/skills/nfs-read-through.md).
 
 ## Step 13. Draft the AI-use disclosure
 
-Before you publish, run `/nonfiction-studio:nfs-disclosure-report`. It reads the AI-use log the plugin has kept as you worked and proposes a category for each chapter: AI-generated, AI-assisted, or no AI content. You confirm or correct every row in one answer line, and say whether an AI tool made any image, translated any text, or created text the table does not cover, such as a preface, since the log records only chapter writes. Then it writes `production/disclosure-report.md`, a draft you read before answering any platform's AI question. It submits nothing. See [nfs-disclosure-report](../reference/skills/nfs-disclosure-report.md).
+Before you publish, run `/nonfiction-studio:nfs-disclosure-report`. It reads the AI-use log the plugin has kept as you worked and proposes a category for each chapter: AI-generated, AI-assisted, or no AI content. You confirm or correct every row in one answer line, and say whether an AI tool made any image, translated any text, or created text the table does not cover, such as a preface, since the log records only chapter writes. Then it writes `production/disclosure-report.md`, a draft you read before answering any platform's AI question. It submits nothing.
+
+The table also has a `Measured` column. It shows, for each chapter, the share of words the provenance record measured as written by the AI, by you, or neither. The plugin starts that record at your first session start and updates it on every chapter write. The measurement is a proxy, not proof, and the skill says so in the report. See [nfs-disclosure-report](../reference/skills/nfs-disclosure-report.md).
 
 ## What "final" requires
 
@@ -226,6 +231,7 @@ Two protections follow. A `final` status with no matching author entry is revert
 5. Run `/nonfiction-studio:nfs-fact-check`, then `/nonfiction-studio:nfs-check-chapter`.
 6. Fix what the gate named, and run it again.
 7. Every so often, once several chapters are drafted, run `/nonfiction-studio:nfs-read-through` for a whole-book read.
+   To see the whole book at a glance, draw the book board page with `ns-status --html`.
 8. Commit the book folder, including `_nonfiction-studio/`.
 
 When you are unsure what to do next, run `/nonfiction-studio:nfs-start`. It reads the project state and offers the next step.
