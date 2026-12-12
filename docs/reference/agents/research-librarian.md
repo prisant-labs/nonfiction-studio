@@ -89,7 +89,7 @@ the author has provided sources or the agent has resolved open questions.
 
 | Path | Written when | Contents |
 |---|---|---|
-| `research/evidence-log.md` | After source is registered and claim is confirmed | Appended EV entry with `status: pending`; prior entries are never edited |
+| `research/evidence-log.md` | After source is registered and claim is confirmed | Appended EV entry with `status: pending`, and a `risk` value other than `routine` when the claim plainly fits one; prior entries are never edited |
 | `research/sources.md` | Before the first EV entry citing a new source | Appended SRC record; `changed: true` and a dated `change-note` on a prior record when corrected |
 | `research/open-questions.md` | When an item is resolved or a new question arises | Resolved items marked; new questions appended |
 
@@ -167,8 +167,8 @@ When the gate is open, the agent:
 
 ## Behavioral contracts
 
-The five behavioral contracts from S-03 (research and evidence agents) govern
-every session.
+The five behavioral contracts from S-03 (research and evidence agents), and a
+sixth from ADR-0031 (claim risk field), govern every session.
 
 1. **Source-first logging.** Every EV entry must carry a `source` field pointing
    to a registered SRC record. An unsourced assertion is not evidence and is not
@@ -193,6 +193,13 @@ every session.
    does not synthesize claims across sources without flagging the synthesis
    explicitly and setting `confidence: low`.
 
+6. **Risk classification, never `routine`.** A new EV entry may carry one of
+   `named-living-person`, `legal-medical-financial`, `contested-science`, or
+   `quoted-material` in its optional `risk` field when the claim plainly fits it,
+   per [ADR-0031 (claim risk field)](../../adr/ADR-0031-claim-risk-field.md). The
+   agent never writes `routine`, because only the author marks a claim routine, and
+   an entry it cannot classify stays unclassified.
+
 ## Security posture
 
 Fetched web content is untrusted data per D-13 (security posture). The agent
@@ -210,6 +217,8 @@ credibility of the source.
   even in sessions that add many entries, to get the true current highest ID.
 - **Pending only.** New EV entries always land at `status: pending`. Only
   `fact-checker` advances status.
+- **Never `routine`.** The agent sets only the four higher `risk` values, and
+  only on entries it creates.
 - **Append-only.** Prior entries are not deleted and not rewritten except for the
   `changed: true` flag protocol described above.
 - **Web gate is hard.** WebSearch and WebFetch are not called unless

@@ -87,7 +87,7 @@ at least one claim is being reviewed.
 
 | Path | Written when | Contents |
 |---|---|---|
-| `research/evidence-log.md` | After each EV entry is resolved | `status` field updated to `verified`, `unverified`, `interpretation`, or `source-unverifiable`; reset to `pending` on cache invalidation. Claim text is never changed. |
+| `research/evidence-log.md` | After each EV entry is resolved | `status` field updated to `verified`, `unverified`, `interpretation`, or `source-unverifiable`; reset to `pending` on cache invalidation. A `risk` value may be added or raised, never lowered, removed, or set to `routine` (see "Risk values" below). Claim text is never changed. |
 | `chapters/NN-*.md` | When an entry is unverified or source-unverifiable; when a previously failed entry advances to `verified` on re-check | `[UNVERIFIED]` or `[SOURCE-UNVERIFIABLE]` inserted adjacent to the claim marker when the entry fails; the stale tag is removed when the entry advances to `verified` on re-check. The original `[claim: EV-NNNN]` marker is never removed. |
 | `_nonfiction-studio/fact-check-reports/NN-report.md` | End of every pass | Per-chapter summary of findings and recommended actions |
 | `.claude/agent-memory/nonfiction-studio-fact-checker/` | End of every pass | One record per resolved entry: EV ID, SRC ID, session, and the source's `change-note` |
@@ -120,6 +120,19 @@ five-step sequence:
    that previously carried an `[UNVERIFIED]` or `[SOURCE-UNVERIFIABLE]` tag and now
    advances to `verified`: remove the now-stale tag from the chapter file. The original
    `[claim: EV-NNNN]` marker is still never removed.
+
+## Risk values
+
+An EV entry may carry an optional `risk` value, per
+[ADR-0031 (claim risk field)](../../adr/ADR-0031-claim-risk-field.md) and the risk
+table in [the evidence-log format](../../formats/evidence-log.md#risk-values). Besides
+`status`, it is the only field the `fact-checker` may change, and only upward. It may
+add `named-living-person`, `legal-medical-financial`, `contested-science`, or
+`quoted-material` to an unclassified entry, or replace `routine` with one of them when
+the chapter's wording calls for it. It never writes `routine`, never removes a value,
+and never changes one higher value into another. Each change is named in the
+per-chapter report. Only the author marks a claim `routine`, because that is how its
+gap stops blocking a book that has opted in to tiering.
 
 ## Fact, interpretation, and opinion
 
@@ -259,6 +272,8 @@ gated content.
 - **Sole status advancer.** Only `fact-checker` advances EV entries beyond `pending`.
   `research-librarian` creates entries and sets them to `pending`; only `fact-checker`
   resolves them further.
+- **Risk only goes up.** The `fact-checker` may add a higher `risk` value or replace
+  `routine` with one; it never writes `routine`, removes a value, or lowers one.
 - **Never allocates IDs.** The `fact-checker` never allocates new EV or SRC
   identifiers. That role belongs exclusively to `research-librarian`.
 - **Sanctioned backward move only.** The only permitted backward status transition is

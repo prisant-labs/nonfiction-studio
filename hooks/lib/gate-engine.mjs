@@ -254,6 +254,35 @@ export function loadGateConfig(root, stderrFn) {
     coercionNotice = (coercionNotice || '') + quoteCoercionNotice;
   }
 
+  // ADR-0031 (claim risk field), Decision 3: claim_coverage.routine_mode is opt-in tiering that can
+  // only soften. It lives in config.json alone (the settings overlay above has no per-check key, so
+  // it cannot reach this), and it is settled here, after the overlay, so nothing downstream can see
+  // a value that would raise the gate:
+  //   - a value other than "warn" or "block" is dropped with a notice, so no claim is tiered;
+  //   - a value stricter than the check's own mode is clamped to that mode, with a notice.
+  const cc = gate.checks.claim_coverage;
+  if (cc && Object.prototype.hasOwnProperty.call(cc, 'routine_mode')) {
+    const raw = cc.routine_mode;
+    const ownMode = cc.mode === 'block' ? 'block' : cc.mode === 'off' ? 'off' : 'warn';
+    let routineNotice = null;
+    if (raw !== 'warn' && raw !== 'block') {
+      const copy = Object.assign({}, cc);
+      delete copy.routine_mode;
+      gate.checks.claim_coverage = copy;
+      routineNotice = 'ns-gate: notice: claim_coverage.routine_mode ' + JSON.stringify(raw) +
+        ' is not "warn" or "block"; it is ignored, so no claim is tiered (ADR-0031, claim risk field)\n';
+    } else if (ownMode !== 'off' && SEVERITY[raw] > SEVERITY[ownMode]) {
+      // (With the check's own mode off the check does not run, so there is nothing to clamp.)
+      gate.checks.claim_coverage = Object.assign({}, cc, { routine_mode: ownMode });
+      routineNotice = 'ns-gate: coercion notice: claim_coverage.routine_mode clamped from "' + raw +
+        '" to "' + ownMode + '": tiering can only soften routine claims, never raise them (ADR-0031, claim risk field)\n';
+    }
+    if (routineNotice) {
+      stderr(routineNotice);
+      coercionNotice = (coercionNotice || '') + routineNotice;
+    }
+  }
+
   return { gate, thresholds, coercionNotice, settingsWarning };
 }
 
@@ -474,7 +503,21 @@ export function runGate(root, opts = {}) {
         const orphans = missingSourceRefs(ledgerEntries.filter(e => citedEvIds.has(e.id)), srcEntries);
         const orphanEvIds = new Set(orphans.flatMap(o => o.evIds));
 
-        const openVerdict = deriveVerdict(ccConfig, hasFindings);
+        // ADR-0031 (claim risk field): with claim_coverage.routine_mode set (loadGateConfig has
+        // already dropped an invalid value and clamped a stricter one), open claims on `routine`
+        // entries take routine_mode and every other open claim keeps the check's mode. Without the
+        // key this is exactly the single verdict it always was.
+        const routineMode = (ccConfig.routine_mode === 'warn' || ccConfig.routine_mode === 'block')
+          ? ccConfig.routine_mode : null;
+        // One predicate splits the open claims, so the two tiers are always complements.
+        const isRoutineTier = f => routineMode !== null && f.risk === 'routine';
+        const routineOpen = coverage.findings.filter(isRoutineTier);
+        const otherOpen = coverage.findings.filter(f => !isRoutineTier(f));
+        const openVerdict = routineMode
+          ? moreSevere(
+            deriveVerdict(ccConfig, otherOpen.length > 0),
+            deriveVerdict(Object.assign({}, ccConfig, { mode: routineMode }), routineOpen.length > 0))
+          : deriveVerdict(ccConfig, hasFindings);
         const unmarkedVerdict = unmarked.length > 0 ? 'warn' : 'pass';
         const orphanVerdict = orphans.length > 0 ? 'warn' : 'pass';
         const verdict = moreSevere(moreSevere(openVerdict, unmarkedVerdict), orphanVerdict);
@@ -486,7 +529,23 @@ export function runGate(root, opts = {}) {
           const firstType = coverage.findings.length > 0
             ? coverage.findings[0].type
             : 'claim_coverage.unresolved';
-          parts.push(coverage.openClaims + ' open claim(s); ' + firstType);
+          if (routineMode) {
+            // The tier split, for example "1 open claim(s) at block (named-living-person); 4 open
+            // routine claim(s) at warn". Labels are sorted by code unit for determinism.
+            const split = [];
+            if (otherOpen.length > 0) {
+              const labels = [...new Set(otherOpen.map(f => f.risk || 'unclassified'))]
+                .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+              split.push(otherOpen.length + ' open claim(s) at ' + (ccConfig.mode === 'block' ? 'block' : 'warn') +
+                ' (' + labels.join(', ') + ')');
+            }
+            if (routineOpen.length > 0) {
+              split.push(routineOpen.length + ' open routine claim(s) at ' + routineMode);
+            }
+            parts.push(split.join('; ') + '; ' + firstType);
+          } else {
+            parts.push(coverage.openClaims + ' open claim(s); ' + firstType);
+          }
           evidence = coverage.findings
             .filter(f => f.file && f.line != null)
             .map(f => f.file + '#L' + f.line);

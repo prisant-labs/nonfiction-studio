@@ -42,6 +42,18 @@ ns-status --html > _nonfiction-studio/views/book-board.html
 
 The first prints the board as a table: each chapter's status, words, drift, open claims and latest gate verdict. The [ns-status CLI reference](../reference/cli/ns-status.md) explains each column. The second prints the same board as one HTML page; open it in any browser. An example is in [docs/examples/views/book-board.html](../examples/views/book-board.html). It was drawn from a copy of the sample book after a short scripted session: you rewrote a paragraph, the assistant added one, and the assistant drafted a third chapter. So its numbers differ from the sample book as committed. On GitHub that link shows the page's source; download the file to see it drawn.
 
+### Let routine gaps warn while serious ones block
+
+By default the gate's claim check treats every open claim alike: one unsourced date stops a chapter as firmly as an unsourced allegation about a living person. You can tier it. Give each evidence entry in `research/evidence-log.md` a `risk` line, for example `- risk: routine` on a low-stakes date or `- risk: named-living-person` on a claim about someone. The [evidence-log format](../formats/evidence-log.md#risk-values) lists the five values. Then add one key to the claim check in `_nonfiction-studio/config.json`:
+
+```json
+"claim_coverage": { "enabled": true, "mode": "block", "routine_mode": "warn" }
+```
+
+Now an open claim on an entry you marked `routine` only warns, and every other open claim still blocks, including a claim on an entry with no `risk` line at all. The gate report names the split, for example `1 open claim(s) at block (named-living-person); 4 open routine claim(s) at warn`. A claim still blocks only once you also set the gate's own mode to `block`, as before.
+
+Without the key, nothing changes, even if your entries carry `risk` lines. `routine_mode` can only soften: a value stricter than the check's own mode is lowered to it. Only you mark an entry `routine`. The research and fact-checking agents may add the other four values, but never `routine`, because that is the value that stops a gap from blocking.
+
 ### Keep your promises
 
 A promise is something the book tells the reader it will deliver, such as "by the end you will be able to run a listening tour". The easiest way to start a ledger is `/nonfiction-studio:nfs-promise-pass`: it proposes entries from your thesis and outline, records only the ones you accept, and asks before it places each anchor. See the [nfs-promise-pass skill reference](../reference/skills/nfs-promise-pass.md). You can also write an entry in `structure/promise-ledger.md` yourself:

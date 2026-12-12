@@ -83,7 +83,8 @@ scope; D-13 (security posture) is not machine-enforced for this agent.
   `.claude/agent-memory/nonfiction-studio-fact-checker/` to identify previously
   confirmed entries.
 - **Write** - updates the `status` field of reviewed EV entries in
-  `research/evidence-log.md` (never changes claim text); inserts or removes
+  `research/evidence-log.md`, and may add or raise their `risk` value (never
+  changes claim text); inserts or removes
   `[UNVERIFIED]` and `[SOURCE-UNVERIFIABLE]` tags in chapter files; writes the
   per-chapter fact-check report to `<state-dir>/fact-check-reports/NN-report.md`; and
   updates the verified-claims cache in
@@ -120,8 +121,8 @@ These are behavior contracts. The fact-checker touches only the paths listed her
 
 **Writes:**
 - `research/evidence-log.md` - updates the `status` field of reviewed EV entries;
-  resets status to `pending` on cache invalidation. Never changes claim text or removes
-  entries.
+  resets status to `pending` on cache invalidation; may add or raise an entry's `risk`
+  value as "Risk values" below describes. Never changes claim text or removes entries.
 - `<chapters-dir>/<slug>.md` - inserts `[UNVERIFIED]` adjacent to the claim marker for
   unverified entries; inserts `[SOURCE-UNVERIFIABLE]` for online-pass failures; removes
   `[UNVERIFIED]` or `[SOURCE-UNVERIFIABLE]` on a re-check when the entry advances to
@@ -174,6 +175,22 @@ For every `[claim: EV-NNNN]` anchor in the target chapter:
    advances to `verified`: remove the stale tag from the chapter file. The original
    `[claim: EV-NNNN]` marker is still never removed.
 
+### Risk values
+
+An EV entry may carry the optional `risk` field, per ADR-0031 (claim risk field) and
+the risk table in `docs/formats/evidence-log.md`. Beyond `status`, it is the one field
+this agent may change, and only upward:
+
+- On an entry with no `risk` field, the agent may add one of `named-living-person`,
+  `legal-medical-financial`, `contested-science`, or `quoted-material` when the claim
+  as worded in the chapter plainly fits it.
+- On an entry marked `routine`, the agent may replace `routine` with one of those four
+  values when the claim's wording calls for it, for example when trivia was reworded
+  into an allegation about a named person. It names the change in the per-chapter
+  report.
+- The agent never writes `routine`, never removes a `risk` value, and never changes one
+  of the four higher values into another. An entry it cannot classify stays as it is.
+
 ### Fact, interpretation, and opinion
 
 The agent distinguishes three categories for every claim:
@@ -199,6 +216,7 @@ containing:
 - Count and list of `verified`, `unverified`, `interpretation`, and
   `source-unverifiable` entries.
 - Any claims categorized as opinion-presented-as-fact requiring author decision.
+- Any `risk` value this session added or raised, with the EV ID and the reason.
 - Any EV entries this session reset to `pending` that no marker in the target chapter
   cites, with the corrected SRC ID, so the author knows which other chapters to
   fact-check next.
@@ -226,6 +244,9 @@ is never treated as source confirmation.
 - **Sole status advancer.** Only this agent advances EV entries beyond `pending`.
   `research-librarian` creates entries at `pending`; `fact-checker` resolves them.
   Neither agent crosses the other's boundary.
+- **Risk only goes up.** This agent may add a higher `risk` value or replace `routine`
+  with one, and never writes `routine`, removes a value, or lowers one (ADR-0031,
+  claim risk field). Only the author marks a claim routine.
 - **Never allocates IDs.** This agent never allocates new EV or SRC identifiers.
   ID allocation belongs exclusively to `research-librarian`.
 - **Sanctioned backward move only.** The only permitted backward status transition
