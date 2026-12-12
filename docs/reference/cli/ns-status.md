@@ -55,7 +55,7 @@ only (`wholeBookGate`), not any per-chapter cell.
 ## Invocation
 
 ```
-ns-status [--project=<dir>] [--json] [--ascii]
+ns-status [--project=<dir>] [--json | --html] [--ascii]
 ```
 
 ## Windows invocation
@@ -65,7 +65,7 @@ Bare `ns-status` invocation fails in the Bash tool on Windows; the plugin system
 plugin root first, then invoke:
 
 ```
-node "<plugin-root>/bin/ns-status" [--project=<dir>] [--json] [--ascii]
+node "<plugin-root>/bin/ns-status" [--project=<dir>] [--json | --html] [--ascii]
 ```
 
 where `<plugin-root>` is the resolved plugin installation path.
@@ -76,6 +76,7 @@ where `<plugin-root>` is the resolved plugin installation path.
 |---|---|---|
 | `--project=<dir>` | string | Override the book root to `<dir>`. If omitted, the tool walks up from the current directory looking for `_nonfiction-studio/meta.json`. |
 | `--json` | boolean | Emit the board as JSON to stdout instead of the human-readable Markdown board. |
+| `--html` | boolean | Emit the board as one self-contained HTML page to stdout. Cannot be combined with `--json`. See "HTML book board (`--html`)". |
 | `--ascii` | boolean | Draw every glyph the Markdown board adds (the Trend and History columns and the Final bar) in ASCII instead of Unicode. Accepted with `--json`, where it changes nothing. See "Glyphs and `--ascii`". |
 
 ## Exit taxonomy
@@ -83,7 +84,7 @@ where `<plugin-root>` is the resolved plugin installation path.
 | Exit code | Meaning |
 |---|---|
 | 0 | Success. There is no findings-based exit code: a highlighted row (drift above ITS OWN row's threshold, or a block verdict) is reported in the board, not signaled through the exit code, because `ns-status` reports state - it does not gate anything. |
-| 2 | An argument error (an unknown flag, a flag missing its required value), no book root found walking up from the start directory, or an unreadable/malformed `_nonfiction-studio/progress.json` or `_nonfiction-studio/config.json`. Every exit-2 message is prefixed `ns-status: `. |
+| 2 | An argument error (an unknown flag, a flag missing its required value, or `--html` with `--json`), no book root found walking up from the start directory, or an unreadable/malformed `_nonfiction-studio/progress.json` or `_nonfiction-studio/config.json`. Every exit-2 message is prefixed `ns-status: `. |
 
 ## Output
 
@@ -243,10 +244,45 @@ skill renders from this JSON, it does not show the Trend, History, or Final visu
 named follow-up recorded in
 [ADR-0023 (terminal micro-visuals)](../../adr/ADR-0023-terminal-micro-visuals.md).
 
+### HTML book board (`--html`)
+
+With `--html`, `ns-status` prints the book board as one HTML page, drawn by the shared view
+renderer in `hooks/lib/views/` ([ADR-0035 (view renderer)](../../adr/ADR-0035-view-renderer.md)).
+The page draws the same object `--json` prints, plus the gate history the Markdown board reads:
+
+- tiles for total words, open claims, chapters final and chapters remaining, and the
+  whole-book gate verdict when there is one;
+- one table row per chapter, with its status, words and a bar scaled to the longest chapter,
+  drift and threshold, open claims (`unmarked` as in the Markdown board), the latest gate
+  verdict as a text label, and one square per gate report, oldest first, with the verdict as
+  a tooltip;
+- the same leading `!` on a highlighted row.
+
+Every number on the page is a field of the `--json` object; a test compares them one by one.
+The page adds no estimate and no heuristic.
+
+The CLI still writes nothing. Save the page yourself, by convention in the state folder's
+`views/` folder, and open it in a browser:
+
+```
+node "<plugin-root>/bin/ns-status" --html > _nonfiction-studio/views/book-board.html
+```
+
+Create `views/` first if it does not exist. The page is a snapshot: run the command again to
+redraw it.
+
+The page is safe to open from disk. It carries no script and no URL, and its content security
+policy (`default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'`)
+blocks every request. Every value from the book, such as a chapter title, a status or a gate
+verdict, is escaped, and class names never come from book data. The bytes are ASCII with LF line
+endings: any other character is written as a numeric character reference, so a shell redirect
+cannot change the encoding. Every colored mark also carries text, the page follows the light
+or dark preference, and it prints cleanly.
+
 ## Determinism
 
 Running `ns-status` twice against unchanged project state produces byte-identical output, in
-either mode: no generation timestamp is stamped into the output, no number is formatted with a
+every mode, `--html` included: no generation timestamp is stamped into the output, no number is formatted with a
 locale-aware method (`toLocaleString` or `Intl.NumberFormat`, both of which vary by OS locale), and
 every path emitted is book-root-relative. The glyph form follows from the `--ascii` flag alone,
 never from the terminal or the locale, so the Markdown board is also byte-identical across
@@ -318,3 +354,4 @@ on a non-zero exit.
 - [decision log format](../../formats/decisions.md) - the normative grammar for `context/decisions.md`, including the promotion attestation shape the ceremony above requires
 - [ADR-0009: apparatus CLI](../../adr/ADR-0009-apparatus-cli.md) - the standing growth-policy test this CLI passes
 - [ADR-0023: terminal micro-visuals](../../adr/ADR-0023-terminal-micro-visuals.md) - why the glyphs are presentation only and why `--ascii` is an explicit flag
+- [ADR-0035: view renderer](../../adr/ADR-0035-view-renderer.md) - why views are static HTML from one renderer, shipped as `--html` on existing CLIs
