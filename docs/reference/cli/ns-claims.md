@@ -40,7 +40,7 @@ layer, per ADR-0019 (Stop hook judgment layer).
 ns-claims [--chapter=<slug>] [--all] [--project=<dir>] [--json]
 ns-claims --quotes [--chapter=<slug>] [--all] [--project=<dir>] [--json]
 ns-claims --packets [--chapter=<slug>] [--all] [--project=<dir>] [--json]
-ns-claims --promises [--chapter=<slug>] [--all] [--project=<dir>] [--json]
+ns-claims --promises [--chapter=<slug>] [--all] [--project=<dir>] [--json | --html]
 ```
 
 ## Windows invocation
@@ -65,6 +65,7 @@ or use the same `node` plus full-path form.
 | `--all` | boolean | Scan all `.md` files in `chapters/` (default when no scope flag is given). |
 | `--project=<dir>` | string | Override the book root to `<dir>`. If omitted, the tool walks up from the current directory looking for `_nonfiction-studio/meta.json`. |
 | `--json` | boolean | Emit the full gate report as JSON to stdout instead of the human-readable summary. |
+| `--html` | boolean | With `--promises`, print the promise map as one self-contained HTML page instead; see "The promise map (`--html`)" below. Any other use, or `--html` with `--json`, exits 2. |
 | `--online` | boolean | (Not yet implemented; reserved for a future DOI/URL resolution pass.) |
 | `--quotes` | boolean | Run the quote-fidelity check instead of claim coverage (OPP-D03 (quote fidelity and source packets)). Read-only. |
 | `--packets` | boolean | Generate per-chapter research packets under `research/packets/` instead of claim coverage (OPP-D03 (quote fidelity and source packets)). Writes only under `research/`, never `_nonfiction-studio/`. |
@@ -189,6 +190,28 @@ The seven finding types, the states and the number are defined on the format pag
 
 The same engine runs as the `promise_coverage` check of [ns-gate](./ns-gate.md), which warns by default
 and is left out of the report entirely when the book has no promise ledger.
+
+### The promise map (`--html`)
+
+With `--html`, the mode prints the same result as one HTML page, drawn by the shared view renderer
+([ADR-0035 (view renderer)](../../adr/ADR-0035-view-renderer.md)). Tiles give the counts and the
+payoff coverage. The map has one column per chapter in book order, marking a chapter that is not
+yet written, and a "no file" column when a promise is due in a chapter that has no file. Each promise
+gets a lane: a circle where it is made, a square where it is paid, a diamond in the chapter it is due
+in, and a line that is solid when the promise is paid and dashed when it is not. Each lane names its
+state in text, so the map reads without color. A table of the promises and the list of findings follow.
+
+Every number on the page is a field of the `--json` result. The chapter axis lists the chapters the
+engine evaluated, each with the engine's own written flag. The exit code is the mode's: 1 when there
+are findings, even though the page is printed. Like the other modes, `--html` writes nothing: save the
+page yourself, by convention in the state folder's `views/` folder.
+
+```
+node "<plugin-root>/bin/ns-claims" --promises --html > _nonfiction-studio/views/promise-map.html
+```
+
+The page carries no script and no URL, its content security policy blocks every request, every
+handle, slug, path and finding detail is escaped, and its bytes are ASCII with LF line endings.
 
 ## Example invocation
 
