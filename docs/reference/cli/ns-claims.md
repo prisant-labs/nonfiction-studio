@@ -16,6 +16,10 @@ With `--quotes` or `--packets` (OPP-D03 (quote fidelity and source packets)),
 `ns-claims` also scans `[quote: EV-nnnn]` anchors and checks or exports them against the
 ledger's `verbatim` field; see "Quote fidelity and research packets" below.
 
+With `--promises` ([ADR-0033 (promise ledger)](../../adr/ADR-0033-promise-ledger.md)),
+`ns-claims` instead checks the book's promise ledger against the `[promise: PROM-nnnn]` and
+`[pays: PROM-nnnn]` anchors in the chapters; see "Promise ledger" below.
+
 ## Purpose
 
 `ns-claims` is the claim-coverage engine per S-07 (hooks and scripts). It reads
@@ -36,6 +40,7 @@ layer, per ADR-0019 (Stop hook judgment layer).
 ns-claims [--chapter=<slug>] [--all] [--project=<dir>] [--json]
 ns-claims --quotes [--chapter=<slug>] [--all] [--project=<dir>] [--json]
 ns-claims --packets [--chapter=<slug>] [--all] [--project=<dir>] [--json]
+ns-claims --promises [--chapter=<slug>] [--all] [--project=<dir>] [--json]
 ```
 
 ## Windows invocation
@@ -63,18 +68,19 @@ or use the same `node` plus full-path form.
 | `--online` | boolean | (Not yet implemented; reserved for a future DOI/URL resolution pass.) |
 | `--quotes` | boolean | Run the quote-fidelity check instead of claim coverage (OPP-D03 (quote fidelity and source packets)). Read-only. |
 | `--packets` | boolean | Generate per-chapter research packets under `research/packets/` instead of claim coverage (OPP-D03 (quote fidelity and source packets)). Writes only under `research/`, never `_nonfiction-studio/`. |
+| `--promises` | boolean | Check the promise ledger `structure/promise-ledger.md` against its anchors in the chapters instead of claim coverage ([ADR-0033 (promise ledger)](../../adr/ADR-0033-promise-ledger.md)). Read-only. |
 
-`--quotes` and `--packets` are each a distinct mode: exactly one runs per invocation, in place
-of the default claim-coverage report. Neither flag changes `ns-claims`'s behavior when absent;
-the default report is unchanged.
+`--quotes`, `--packets` and `--promises` are each a distinct mode: exactly one runs per invocation, in place
+of the default claim-coverage report, and combining any two exits 2. None of the flags changes `ns-claims`'s
+behavior when absent; the default report is unchanged.
 
 ## Exit taxonomy
 
 | Exit code | Meaning |
 |---|---|
-| 0 | No open claim markers (default mode), including a run that reports unmarked chapters, whose JSON verdict is `warn`; or all quote anchors match `verbatim` exactly (`--quotes`); or packets were written successfully (`--packets`) |
-| 1 | One or more unresolved claim markers (default mode); or one or more quote-fidelity findings (`--quotes`) |
-| 2 | Argument error, missing evidence log, or missing chapters directory |
+| 0 | No open claim markers (default mode), including a run that reports unmarked chapters, whose JSON verdict is `warn`; or all quote anchors match `verbatim` exactly (`--quotes`); or packets were written successfully (`--packets`); or no promise findings (`--promises`), even with promises pending |
+| 1 | One or more unresolved claim markers (default mode); or one or more quote-fidelity findings (`--quotes`); or one or more promise findings (`--promises`) |
+| 2 | Argument error, missing evidence log (or, for `--promises`, missing promise ledger), missing chapters directory, or two mode flags combined |
 
 ## Output
 
@@ -143,6 +149,47 @@ packet a human can verify in one sitting. Regeneration is deterministic: running
 twice over an unchanged ledger produces byte-identical files (no generation timestamp is
 stamped into the content).
 
+## Promise ledger
+
+`--promises` ([ADR-0033 (promise ledger)](../../adr/ADR-0033-promise-ledger.md)) checks the promise
+ledger at `structure/promise-ledger.md` against the `[promise: PROM-nnnn]` and `[pays: PROM-nnnn]`
+anchors in the chapters. The ledger and the anchors are specified in
+[the promise ledger format](../../formats/promise-ledger.md). A promise is paid when a payoff
+anchor for the same ID sits at a later position in book order than its promise anchor, and the
+engine derives that from the anchors alone, never from a stored status.
+
+The mode differs from the other modes of this CLI in four ways:
+
+- It runs before the evidence log is read, so it works in a book with no evidence log. With no
+  promise ledger it exits 2 with a message.
+- It reads every chapter even under `--chapter`, because a promise made in one chapter is paid in
+  another. `--chapter` keeps the findings located in that chapter, the unpaid and unanchored
+  findings due in it, and every finding about the ledger file; the counts and the coverage number
+  stay whole-book ([ADR-0025 (continuity chapter scope)](../../adr/ADR-0025-continuity-chapter-scope.md)).
+- A promise whose due chapter is not yet written (no file, or under 200 words) is pending, not a
+  finding. Exit 0 means no findings, even with promises pending.
+- `--json` carries no `ts`, so the output is byte-identical across runs on an unchanged book.
+
+Without `--json`, the mode prints one line per finding as `file:line [type]: detail`, then a summary
+line with the payoff-coverage number and the pending count, then one line per pending promise with
+its due slug and whether that chapter has a file:
+
+```
+chapters/01-listening-before-speaking.md:19 [promise_coverage.unpaid]: PROM-0001 (choosing the inputs) is promised here, its due chapter 02-finding-your-network is written, and no later [pays: PROM-0001] anchor exists
+[promise_coverage] 1 finding(s); payoff coverage 0/1 (0.0%); 1 pending
+  pending: PROM-0002 (the compounding effect) due 06-the-compounding-effect (no file)
+```
+
+With `--json`, the output is an object with the keys `check` (`promise_coverage`), `verdict`
+(`pass` or `block`), `detail`, `evidence`, `next`, `findings`, `promises` and `counts`. Each finding has
+`file`, `line`, `column`, `type`, `id` and `detail`. Each promise has its `id`, `handle`, `due`, `status`, `state`
+(`paid`, `pending`, `unpaid`, `unanchored`, `withdrawn` or `invalid`), the ledger `line`, where it was made
+(`promiseAt`), where it was paid (`paidAt`), and the due chapter's file (`dueFile`, or `null` for no file).
+The seven finding types, the states and the number are defined on the format page.
+
+The same engine runs as the `promise_coverage` check of [ns-gate](./ns-gate.md), which warns by default
+and is left out of the report entirely when the book has no promise ledger.
+
 ## Example invocation
 
 Scan all chapters in the current book project:
@@ -175,6 +222,12 @@ Regenerate the per-chapter research packets:
 ns-claims --packets
 ```
 
+Check the promise ledger against the chapters:
+
+```
+ns-claims --promises --json
+```
+
 ## Relationship to other CLIs
 
 `ns-claims` is one of the nine shipped CLIs per D-05 (five shipped CLIs via bin/). In
@@ -186,7 +239,8 @@ markers that need adversarial verification.
 
 ## See also
 
-- [ns-gate CLI reference](./ns-gate.md) - orchestrator that aggregates ns-claims output
+- [ns-gate CLI reference](./ns-gate.md) - orchestrator that aggregates ns-claims output, and runs the `promise_coverage` check
+- [Promise ledger format](../../formats/promise-ledger.md) - the ledger, the anchors, the states and the finding types
 - [ns-doctor CLI reference](./ns-doctor.md) - checks word-count coherence against progress.json
 - [ns-overlap CLI reference](./ns-overlap.md) - reuses this module's quote-anchor span helper for its quoted-span exclusion rule
 - [nfs-fact-check skill reference](../skills/nfs-fact-check.md) - skill that invokes the fact-checker agent

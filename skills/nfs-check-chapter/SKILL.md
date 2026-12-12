@@ -8,8 +8,8 @@ chain:
   - voice-guardian
   - continuity-checker
 metadata:
-  version: "0.3.0"
-  updated: 2026-12-08
+  version: "0.4.0"
+  updated: 2026-12-12
 ---
 
 This skill is the surface-independent quality gate. It resolves the chapter argument, pre-checks the voice baseline to determine which check set to run, invokes `bin/ns-gate` in a single Bash call, and maps the exit code to a presented verdict: exit 0 presents the pass or warn summary from the report JSON, exit 1 presents the block verdict with per-check details and next actions, and exit 2 surfaces an error that is never treated as a pass. The `bin/ns-gate` orchestrator is the sole writer of `<state-dir>/gate/<slug>.<ts>.json` reports and handles its own prune policy; the skill writes no `<state-dir>/` state.
@@ -109,25 +109,25 @@ Use the Bash tool to probe the style profile:
 test -f context/style-profile.md && echo HAS_PROFILE || echo NO_PROFILE
 ```
 
-**If `NO_PROFILE`:** the voice baseline is absent. Set the check subset to `claims,scrub,continuity-quick,coherence` and present the following warning to the author before continuing:
+**If `NO_PROFILE`:** the voice baseline is absent. Set the check subset to `claims,scrub,continuity-quick,coherence,promises` and present the following warning to the author before continuing:
 
-> Voice drift check skipped: `context/style-profile.md` was not found. The gate will run claim coverage, prompt scrub, continuity, and state coherence checks only. Capture your voice baseline with `/nonfiction-studio:nfs-capture-voice` to enable voice drift detection.
+> Voice drift check skipped: `context/style-profile.md` was not found. The gate will run claim coverage, prompt scrub, continuity, and state coherence checks only, plus promise coverage when the book keeps a promise ledger. Capture your voice baseline with `/nonfiction-studio:nfs-capture-voice` to enable voice drift detection.
 
-Continue to Step 4 to resolve the plugin root; the gate invocation in Step 5 uses check subset `claims,scrub,continuity-quick,coherence`.
+Continue to Step 4 to resolve the plugin root; the gate invocation in Step 5 uses check subset `claims,scrub,continuity-quick,coherence,promises`.
 
-**If `HAS_PROFILE`:** use the Read tool on `<state-dir>/config.json` to check whether `stylometry.baseline.markers` is present and non-null. If the field is absent or null, treat this the same as the `NO_PROFILE` case: set the check subset to `claims,scrub,continuity-quick,coherence` and present:
+**If `HAS_PROFILE`:** use the Read tool on `<state-dir>/config.json` to check whether `stylometry.baseline.markers` is present and non-null. If the field is absent or null, treat this the same as the `NO_PROFILE` case: set the check subset to `claims,scrub,continuity-quick,coherence,promises` and present:
 
 > Voice drift check skipped: `context/style-profile.md` is present but `stylometry.baseline.markers` is absent or null in `<state-dir>/config.json`. Run `/nonfiction-studio:nfs-capture-voice` to populate the baseline and enable voice drift detection.
 
-If `stylometry.baseline.markers` is present and non-null, also check `stylometry.baseline.marker_set_version` in that same read. If it is absent, null, or different from the value of `CURRENT_MARKER_SET_VERSION` exported by `hooks/lib/stylometry-engine.mjs`, read that constant rather than comparing against a number written here, the stored baseline predates the current engine and `ns-gate` will reject it. Route this the same as the case above: set the check subset to `claims,scrub,continuity-quick,coherence` and present:
+If `stylometry.baseline.markers` is present and non-null, also check `stylometry.baseline.marker_set_version` in that same read. If it is absent, null, or different from the value of `CURRENT_MARKER_SET_VERSION` exported by `hooks/lib/stylometry-engine.mjs`, read that constant rather than comparing against a number written here, the stored baseline predates the current engine and `ns-gate` will reject it. Route this the same as the case above: set the check subset to `claims,scrub,continuity-quick,coherence,promises` and present:
 
 > Voice drift check skipped: the stored baseline in `<state-dir>/config.json` was captured under an earlier version of the stylometry engine (`stylometry.baseline.marker_set_version` is missing or does not match the engine's current version). Run `/nonfiction-studio:nfs-capture-voice` to re-capture the baseline with the corrected engine and enable voice drift detection.
 
-If `stylometry.baseline.markers` is present and non-null AND `marker_set_version` matches, also check `stylometry.baseline.calibration` in that same read. A v5 baseline must carry a complete `calibration` object: `spans`, `noise_scales`, `block_thresholds`, and `regime` all present. An incomplete one is what `ns-gate` will reject. Route this the same as the two cases above: set the check subset to `claims,scrub,continuity-quick,coherence` and present:
+If `stylometry.baseline.markers` is present and non-null AND `marker_set_version` matches, also check `stylometry.baseline.calibration` in that same read. A v5 baseline must carry a complete `calibration` object: `spans`, `noise_scales`, `block_thresholds`, and `regime` all present. An incomplete one is what `ns-gate` will reject. Route this the same as the two cases above: set the check subset to `claims,scrub,continuity-quick,coherence,promises` and present:
 
 > Voice drift check skipped: the stored baseline in `<state-dir>/config.json` is missing calibration data (`stylometry.baseline.calibration` is absent or incomplete). Run `/nonfiction-studio:nfs-capture-voice` to re-capture the baseline with a full calibration ladder and enable voice drift detection.
 
-Only when `stylometry.baseline.markers` is present and non-null, `marker_set_version` matches the engine's current version, AND `calibration` is complete, run the full gate. Set no check subset (all seven checks - claim coverage, quote fidelity, voice drift, prompt scrub, continuity, state coherence, and overlap - will be included by ns-gate's default).
+Only when `stylometry.baseline.markers` is present and non-null, `marker_set_version` matches the engine's current version, AND `calibration` is complete, run the full gate. Set no check subset (all eight checks - claim coverage, quote fidelity, voice drift, prompt scrub, continuity, state coherence, overlap, and promise coverage - will be included by ns-gate's default). The promise coverage check appears in the report only when the book has a promise ledger at `structure/promise-ledger.md`; for a book without one, the gate leaves it out and the report is the same as it was before the check existed.
 
 ---
 

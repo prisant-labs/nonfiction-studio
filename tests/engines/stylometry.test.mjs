@@ -1469,3 +1469,41 @@ test('compareRegister: measured missing a marker the register carries reads as 0
   assert.equal(result[0].measured, 0);
   assert.equal(result[0].deviationPct, 100);
 });
+
+// ---------------------------------------------------------------------------
+// Anchor invariance (ADR-0033, promise ledger): the evaluated anchor kinds are stripped, as claim
+// markers are, so adding an anchor never moves a word count or a voice measurement. The reserved
+// kinds are not stripped, and the marker-set version does not move.
+// ---------------------------------------------------------------------------
+
+const ANCHOR_RE = / ?\[(promise|pays): PROM-\d{4}\]/g;
+
+test('anchor invariance: countWords and measureChapter ignore [promise:] and [pays:] anchors', () => {
+  const plain = 'Spend your first month as a learner. The inputs come first.\n\nStart with ten sources, and I will explain why.';
+  const anchored = 'Spend your first month as a learner. The inputs come first. [promise: PROM-0001]\n\nStart with ten sources, and I will explain why. [pays: PROM-0001]';
+  assert.equal(countWords(anchored), countWords(plain));
+  assert.deepEqual(measureChapter(anchored), measureChapter(plain));
+});
+
+test('anchor invariance: every chapter of the golden promise-ledger fixture measures the same without its anchors', () => {
+  const dir = join(EXAMPLES, 'fixtures', 'promise-ledger', 'chapters');
+  let seen = 0;
+  for (const name of readdirSync(dir).filter(f => f.endsWith('.md')).sort()) {
+    const text = readFileSync(join(dir, name), 'utf8');
+    const without = text.replace(ANCHOR_RE, '');
+    if (without !== text) seen++;
+    assert.equal(countWords(text), countWords(without), name + ': countWords');
+    assert.deepEqual(measureChapter(text), measureChapter(without), name + ': measureChapter');
+  }
+  assert.equal(seen, 2, 'both fixture chapters carry anchors');
+});
+
+test('reserved anchor kinds are not stripped by the preprocessor (AC-17)', () => {
+  const plain = 'Learn the term.';
+  const reserved = 'Learn the term. [see: 03-your-curation-practice] [defines: weak-ties]';
+  assert.equal(countWords(reserved), countWords(plain) + 4, 'the four tokens of the two reserved anchors still count');
+});
+
+test('adding anchors leaves CURRENT_MARKER_SET_VERSION at 5', () => {
+  assert.equal(CURRENT_MARKER_SET_VERSION, 5);
+});

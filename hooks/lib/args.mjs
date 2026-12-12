@@ -56,6 +56,9 @@ const FLAG_DEFS = {
   // research/packets/. Neither changes ns-claims's default behavior when absent.
   'quotes':         { type: 'boolean' },
   'packets':        { type: 'boolean' },
+  // ADR-0033 (promise ledger): the ns-claims --promises mode, which checks the promise ledger
+  // against the promise and payoff anchors in the chapters.
+  'promises':       { type: 'boolean' },
 };
 
 /**

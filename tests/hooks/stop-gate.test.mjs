@@ -308,10 +308,18 @@ test('(c2) Stop-hook-driven gate report includes quote_fidelity and overlap (the
   // written list, so this test cannot itself drift the way the hook did.
   const { ALL_FLAGS } = await import('../../hooks/lib/gate-engine.mjs');
   const { CHECK_REGISTRY } = await import('../../hooks/lib/gate-engine.mjs');
+  // ADR-0033 (promise ledger): promise_coverage is the one registered check that is OMITTED, not
+  // skipped, when the book has no structure/promise-ledger.md. The sample book has none, so the hook's
+  // explicit list names it and the report must not carry it: that is what keeps a book without a
+  // ledger exactly as it was. Every other registered check must still appear.
+  const hasLedger = existsSync(join(book, 'structure', 'promise-ledger.md'));
   const expectedReportNames = CHECK_REGISTRY
     .filter((r) => ALL_FLAGS.includes(r.flag))
     .map((r) => r.reportName)
+    .filter((name) => hasLedger || name !== 'promise_coverage')
     .concat('session_write_flag');
+  assert.strictEqual(hasLedger, false, 'the sample book has no promise ledger');
+  assert.ok(!checkNames.includes('promise_coverage'), 'no promise_coverage entry for a book with no ledger; got: ' + checkNames.join(', '));
   for (const name of expectedReportNames) {
     assert.ok(checkNames.includes(name), 'report is missing check "' + name + '" that gate-engine.mjs registers; got: ' + checkNames.join(', '));
   }

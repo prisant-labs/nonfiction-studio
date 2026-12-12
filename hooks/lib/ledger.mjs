@@ -1,13 +1,15 @@
-// what-it-is:   the evidence-log and sources ledger parser and serializer
+// what-it-is:   the evidence-log, sources, and promise ledger parser and serializer
 // what-it-does: parses research/evidence-log.md (S-08 section 6 grammar) and research/sources.md
-//               (S-08 section 7 grammar) into typed entry arrays; serializes them back byte-faithfully;
+//               (S-08 section 7 grammar), and structure/promise-ledger.md (ADR-0033, promise ledger) into
+//               typed entry arrays; serializes them back byte-faithfully;
 //               exports the resolvedStatuses set for coverage checks
 // why:          the grammar docs are law; one shared parser eliminates drift between ns-claims,
 //               ns-doctor, and the fact-checker agent; unknown fields round-trip untouched per S-08 Rule 2
 // used-by:      imported by bin/ns-claims, bin/ns-notes, and by hooks/lib/claims-engine.mjs,
 //               hooks/lib/doctor-engine.mjs, hooks/lib/gate-engine.mjs, hooks/lib/orientation.mjs,
 //               hooks/lib/overlap-engine.mjs (parseEvidenceLog, for corpus discovery over
-//               research/evidence-log.md's verbatim fields)
+//               research/evidence-log.md's verbatim fields), and hooks/lib/promise-engine.mjs
+//               (parsePromiseLedger)
 
 // --- resolvedStatuses -----------------------------------------------------------
 // Corrected coverage rule (adjudicated 2026-07-18, TSK-015 ledger grammar review):
@@ -16,9 +18,14 @@
 // rule ('verified' only) is superseded by this adjudication.
 export const resolvedStatuses = new Set(['verified', 'interpretation']);
 
+// The promise ledger (ADR-0033, promise ledger) is read by the same bullet grammar. Its ID
+// prefix comes from hooks/lib/anchors.mjs, the one place the prefix is written.
+import { PROMISE_ID_PATTERN } from './anchors.mjs';
+
 // --- ID patterns ----------------------------------------------------------------
 const EV_HEADING = /^### (EV-\d{4}) \(([^)]+)\)$/;
 const SRC_HEADING = /^### (SRC-\d{4}) \(([^)]+)\)$/;
+const PROM_HEADING = new RegExp('^### (' + PROMISE_ID_PATTERN + ') \\(([^)]+)\\)$');
 
 // Known EV fields (in canonical order).
 // 'verbatim' (D-07 (claim ledger with stable IDs) amendment, per OPP-D03: quote fidelity
@@ -30,6 +37,10 @@ const EV_KNOWN = new Set(['claim', 'source', 'locator', 'verbatim', 'confidence'
 
 // Known SRC fields (in canonical order).
 const SRC_KNOWN = new Set(['type', 'nature', 'author', 'title', 'year', 'publisher', 'identifier', 'url', 'accessed', 'retrieval-status']);
+
+// Known PROM fields (ADR-0033). There is no `paid` field on purpose: paid is computed from the
+// anchors, never stored, so a `paid` bullet an author adds lands in `extra` and changes nothing.
+const PROM_KNOWN = new Set(['promise', 'due', 'status', 'added-by', 'date']);
 
 // --- Shared parsing helpers -----------------------------------------------------
 
@@ -73,9 +84,12 @@ function serializeBulletLine(key, value) {
  * @param {RegExp} headingRe  - regex matching the entry heading (EV_HEADING or SRC_HEADING)
  * @param {Set<string>} known - set of known field names for this entry type
  * @param {Function} coerce   - function(key, value) => coerced value (for typed fields)
+ * @param {boolean} [trackLines] - when true, each entry also carries `line`, the 1-based line of
+ *                                its heading (the promise ledger needs a location for its
+ *                                findings; evidence and source entries keep their existing shape)
  * @returns {object[]} array of parsed entry objects
  */
-function parseBlocks(text, headingRe, known, coerce) {
+function parseBlocks(text, headingRe, known, coerce, trackLines = false) {
   const lines = text.split('\n');
   const entries = [];
   let i = 0;
@@ -90,6 +104,7 @@ function parseBlocks(text, headingRe, known, coerce) {
     const id = headMatch[1];
     const handle = headMatch[2];
     const entry = { id, handle, extra: {}, _fieldOrder: [] };
+    if (trackLines) entry.line = i + 1;
     i++;
 
     // Consume bullet lines until a blank line, another heading, or end of input.
@@ -138,7 +153,7 @@ function serializeEntry(entry, canonical) {
 
   for (const key of fieldOrder) {
     let value;
-    if (Object.prototype.hasOwnProperty.call(entry, key) && key !== 'id' && key !== 'handle' && key !== 'extra' && key !== '_fieldOrder') {
+    if (Object.prototype.hasOwnProperty.call(entry, key) && key !== 'id' && key !== 'handle' && key !== 'extra' && key !== '_fieldOrder' && key !== 'line') {
       value = entry[key] == null ? '' : String(entry[key]);
     } else if (Object.prototype.hasOwnProperty.call(entry.extra, key)) {
       value = entry.extra[key];
@@ -232,4 +247,46 @@ export function parseSources(text) {
  */
 export function serializeSources(entries) {
   return entries.map(e => serializeEntry(e, SRC_CANONICAL)).join('\n\n');
+}
+
+// --- Promise ledger (ADR-0033, promise ledger) ---------------------------------
+
+// Canonical PROM field order for programmatic entries.
+const PROM_CANONICAL = ['promise', 'due', 'status', 'added-by', 'date'];
+
+/**
+ * Identity coercion for PROM fields (all stored as strings).
+ */
+function coerceProm(key, value) {
+  return value;
+}
+
+/**
+ * Parses structure/promise-ledger.md text into an array of promise entries.
+ * Only `### PROM-nnnn (handle)` headings and their bullet fields are read; any other text is a
+ * free preamble. Each entry carries the five known fields (left undefined when absent, for the
+ * engine to judge), an 'extra' map for unknown fields, '_fieldOrder' for faithful serialization,
+ * and 'line', the 1-based line of its heading. A `\r\n` ending reads exactly as `\n`. Never
+ * throws: a value that is not a string has no entries, and malformed text is ignored as preamble.
+ *
+ * Known fields: promise, due, status, added-by, date. All other fields land in entry.extra.
+ *
+ * @param {string} text - full content of structure/promise-ledger.md
+ * @returns {object[]} array of PROM entry objects
+ */
+export function parsePromiseLedger(text) {
+  if (typeof text !== 'string') return [];
+  return parseBlocks(text.replace(/\r\n/g, '\n'), PROM_HEADING, PROM_KNOWN, coerceProm, true);
+}
+
+/**
+ * Serializes an array of promise entries back to the entry block format. Entries are joined with
+ * a blank line separator. Byte-faithful for entries that were parsed and not modified (preserves
+ * _fieldOrder). The preamble is not part of the entries and is not reproduced.
+ *
+ * @param {object[]} entries - array of PROM entry objects
+ * @returns {string} serialized text (entries only, no preamble or file heading)
+ */
+export function serializePromiseLedger(entries) {
+  return entries.map(e => serializeEntry(e, PROM_CANONICAL)).join('\n\n');
 }

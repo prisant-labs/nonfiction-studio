@@ -1,6 +1,6 @@
 // scripts/test-fixtures.mjs
 // what-it-is:   bidirectional fixture matrix runner
-// what-it-does: runs the golden fixture and the four planted-bad fixtures through the five
+// what-it-does: runs the golden fixture and the planted-bad fixtures (plus the promise-ledger golden) through the five
 //               bidirectional engine CLIs (ns-claims, ns-stylometry, ns-scrub, ns-doctor,
 //               ns-gate); the golden fixture alone also runs ns-notes and ns-status (seven
 //               engine CLIs total; see the MATRIX comments below for why those two carry no
@@ -129,6 +129,35 @@ const MATRIX = [
       { engine: NS_DOCTOR, args: ['--check'], expected: 0 },
       { engine: NS_CLAIMS, args: [], expected: 0 },
       { engine: NS_STYLOMETRY, args: [], expected: 0 },
+    ],
+  },
+  {
+    fixture: join(FIXTURES_DIR, 'promise-ledger'),
+    label: 'promise-ledger (golden, ADR-0033)',
+    rows: [
+      // A second golden book: the sample book plus a promise ledger and three anchors.
+      // ns-claims --promises exits 0 (one paid promise, one pending promise); every other engine
+      // behaves exactly as it does on the sample book, because anchors are invisible to measurement.
+      { engine: NS_CLAIMS, args: ['--promises'], expected: 0 },
+      { engine: NS_CLAIMS, args: [], expected: 0 },
+      { engine: NS_STYLOMETRY, args: [], expected: 0 },
+      { engine: NS_SCRUB, args: [], expected: 0 },
+      { engine: NS_DOCTOR, args: ['--check'], expected: 0 },
+      { engine: NS_GATE, args: [], expected: 0 },
+    ],
+  },
+  {
+    fixture: join(FIXTURES_DIR, 'unpaid-promise'),
+    label: 'unpaid-promise',
+    rows: [
+      // ns-claims --promises exits 1: promise_coverage.unpaid for PROM-0001 at chapter 1 line 19
+      { engine: NS_CLAIMS, args: ['--promises'], expected: 1 },
+      // ns-gate exits 0: promise_coverage warns by default, and the warn mode caps the verdict
+      { engine: NS_GATE, args: [], expected: 0 },
+      { engine: NS_CLAIMS, args: [], expected: 0 },
+      { engine: NS_STYLOMETRY, args: [], expected: 0 },
+      { engine: NS_SCRUB, args: [], expected: 0 },
+      { engine: NS_DOCTOR, args: ['--check'], expected: 0 },
     ],
   },
 ];
