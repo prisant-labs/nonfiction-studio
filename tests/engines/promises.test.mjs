@@ -496,3 +496,11 @@ test('summarizePromises: mixed types read as promise finding(s); a clean book ha
   assert.deepEqual(s.evidence, []);
   assert.match(s.detail, /payoff coverage 1\/1; 0 pending/);
 });
+
+test('a blank line under an entry heading no longer makes the entry invalid (ADR-0033 amendment)', () => {
+  const spaced = entry('PROM-0001').replace(')\n- promise', ')\n\n- promise');
+  assert.notEqual(spaced, entry('PROM-0001'));
+  const r = book(ledger(spaced), { [CH1]: stub('Intro.') });
+  assert.equal(r.counts.invalid, 0);
+  assert.deepEqual(one(r, 'invalid-entry'), []);
+});

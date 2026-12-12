@@ -12,7 +12,7 @@ The engine measures anchored structure, not argument quality. A `[pays:]` anchor
 
 ## The ledger file
 
-`structure/promise-ledger.md` holds one `### PROM-nnnn (handle)` entry for each promise. Only those headings and their bullet fields are parsed. Any other text, such as a title or a note, is a free preamble. The bullets follow the heading line directly: a blank line ends an entry, so an entry with a blank line under its heading has no fields and is `invalid`.
+`structure/promise-ledger.md` holds one `### PROM-nnnn (handle)` entry for each promise. Only those headings and their bullet fields are parsed. Any other text, such as a title or a note, is a free preamble. Write the bullets directly under the heading line. A reader skips blank lines between the heading and the first bullet, which Markdown formatters often insert, but a blank line after the first bullet ends the entry: any bullet after it is not read as part of that entry.
 
 ```markdown
 # Promise Ledger

@@ -415,3 +415,47 @@ test('serializePromiseLedger writes a programmatic entry in the canonical field 
   }]);
   assert.equal(text, '### PROM-0009 (built in code)\n- promise: p\n- due: x\n- status: open\n- added-by: author\n- date: 2026-12-12');
 });
+
+// ---- Blank lines between a heading and its first bullet (ADR-0033 amendment, 2026-12-12) ----
+// Markdown formatters put a blank line under a heading. The reader skips blank lines between an
+// entry heading and its first field bullet; a blank line after the first bullet still ends the entry.
+
+test('parseEvidenceLog reads the fields of an entry with a blank line under its heading', () => {
+  const entries = parseEvidenceLog('### EV-0001 (a)\n\n- claim: c\n- status: verified\n');
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].claim, 'c');
+  assert.equal(entries[0].status, 'verified');
+});
+
+test('parseSources reads the fields of a record with several blank lines under its heading', () => {
+  const entries = parseSources('### SRC-0001 (s)\n\n\n- type: book\n- year: 2001\n');
+  assert.equal(entries[0].type, 'book');
+  assert.equal(entries[0].year, 2001);
+});
+
+test('parsePromiseLedger reads fields under a blank line and keeps the heading line number', () => {
+  const entries = ledgerModule.parsePromiseLedger('# L\n\n### PROM-0001 (p)\r\n\r\n- promise: x\r\n- status: open\r\n');
+  assert.equal(entries[0].promise, 'x');
+  assert.equal(entries[0].status, 'open');
+  assert.equal(entries[0].line, 3);
+});
+
+test('a blank line after the first bullet still ends the entry', () => {
+  const entries = parseEvidenceLog('### EV-0001 (a)\n- claim: c\n\n- status: verified\n');
+  assert.equal(entries[0].claim, 'c');
+  assert.equal(entries[0].status, undefined);
+});
+
+test('prose after the blank line under a heading is not skipped past: the entry has no fields', () => {
+  const entries = parseEvidenceLog('### EV-0001 (a)\n\nA note about this entry.\n- claim: c\n');
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].claim, undefined);
+  assert.deepEqual(entries[0]._fieldOrder, []);
+});
+
+test('a heading, a blank line, then the next heading: the first entry stays empty, the second reads', () => {
+  const entries = parseEvidenceLog('### EV-0001 (a)\n\n### EV-0002 (b)\n\n- claim: d\n');
+  assert.equal(entries.length, 2);
+  assert.deepEqual(entries[0]._fieldOrder, []);
+  assert.equal(entries[1].claim, 'd');
+});

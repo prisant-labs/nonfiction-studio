@@ -120,5 +120,6 @@ test('the skill is registered in library.json and has a first history row', () =
   assert.ok(lib.components.skills.includes('nfs-promise-pass'));
   const hist = readFileSync(join(REPO_ROOT, 'skills', 'nfs-promise-pass', 'HISTORY.md'), 'utf8');
   assert.match(hist, /\| 0\.1\.0 \| \d{4}-\d{2}-\d{2} \| (?:unreleased|v\d+\.\d+\.\d+) \| added \|/);
-  assert.match(SKILL, /version: "0\.1\.0"/);
+  // The current version moves each release; check-skill-versions.mjs ties it to the newest row.
+  assert.match(SKILL, /version: "\d+\.\d+\.\d+"/);
 });
