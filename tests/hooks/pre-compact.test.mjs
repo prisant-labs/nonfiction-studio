@@ -118,9 +118,12 @@ function cloneSampleBook(label) {
 // Case (a): golden fixture - equality proof
 // ---------------------------------------------------------------------------
 test('(a) golden fixture: exit 0, pre-compact block equals session-start block; no sessionTitle', () => {
-  // Spawn both hooks against the same committed fixture.
-  const pcResult = runHook(makeEvent(SAMPLE_BOOK));
-  const ssResult = runSessionStart(SAMPLE_BOOK);
+  // Spawn both hooks against the same clone of the committed fixture. A clone, because
+  // SessionStart seeds provenance records (ADR-0034); pre-compact runs first, so it reads the
+  // same tree session-start does.
+  const golden = cloneSampleBook('golden');
+  const pcResult = runHook(makeEvent(golden));
+  const ssResult = runSessionStart(golden);
 
   // Both must exit 0.
   assert.equal(pcResult.status, 0, 'pre-compact exits 0');

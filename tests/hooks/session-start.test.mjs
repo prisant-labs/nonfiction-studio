@@ -94,7 +94,8 @@ function cloneSampleBook(label) {
 // Case (a): golden fixture cwd
 // ---------------------------------------------------------------------------
 test('(a) golden fixture: exit 0, five elements present, correct sessionTitle', () => {
-  const result = runHook(SAMPLE_BOOK);
+  // A clone, never the committed fixture: SessionStart seeds provenance records (ADR-0034).
+  const result = runHook(cloneSampleBook('golden-a'));
 
   assert.equal(result.status, 0, 'exit code is 0');
   assert.equal(result.stderr, '', 'no stderr');
@@ -521,7 +522,7 @@ test('(p) corrupt meta.json branch: no initialUserMessage, truthful message stil
 });
 
 test('(q) normal-book branch (golden fixture): no initialUserMessage is emitted [mutation-proof: emitting initialUserMessage on the normal-book branch turns this test red]', () => {
-  const result = runHook(SAMPLE_BOOK);
+  const result = runHook(cloneSampleBook('golden-q'));
   assert.equal(result.status, 0, 'exit code is 0');
 
   let out;
@@ -562,7 +563,7 @@ test('(r) book-context skill present: reloadSkills is true on the normal-book br
 });
 
 test('(s) book-context skill absent: reloadSkills is absent on the normal-book branch (golden fixture has no such file)', () => {
-  const result = runHook(SAMPLE_BOOK);
+  const result = runHook(cloneSampleBook('golden-s'));
   assert.equal(result.status, 0, 'exit code is 0');
 
   let out;

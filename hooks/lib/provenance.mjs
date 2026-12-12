@@ -751,6 +751,35 @@ function closeChapter(root, slug, ids, directCalls, agent) {
 }
 
 /**
+ * Seeds a record for every chapter that has none (ADR-0034, provenance record amendments,
+ * Decision 3), every paragraph `unknown`. Called by the SessionStart hook. It writes only a
+ * record that does not exist yet, checked again under the chapter's lock, so it never changes
+ * an existing or unreadable record; a baseline left without its record is replaced, because
+ * the pair it belonged to is incomplete. Each chapter is seeded on its own: one failure is
+ * returned and the rest still run.
+ * @returns {{seeded:string[], errors:{slug:string, err:Error}[]}}
+ */
+export function seedMissingRecords(root) {
+  const seeded = [];
+  const errors = [];
+  for (const f of listChapterFiles(root)) {
+    const slug = f.slice(0, -3);
+    if (existsSync(recordPath(root, slug))) continue;
+    try {
+      withLock(root, slug, () => {
+        if (existsSync(recordPath(root, slug))) return;
+        const r = reconcile({ state: 'absent', record: null, baseline: null }, chapterProse(root, slug).prose, 'unknown');
+        writeRecordPair(root, slug, r.record, r.baseline);
+        seeded.push(slug);
+      });
+    } catch (err) {
+      errors.push({ slug, err });
+    }
+  }
+  return { seeded, errors };
+}
+
+/**
  * Appends an `update-failed` gap after a hook's provenance step threw. Best effort: a second
  * failure is swallowed, because the hook must still exit 0.
  */

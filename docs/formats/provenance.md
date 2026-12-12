@@ -1,6 +1,6 @@
 # Provenance record (`<state folder>/provenance/`)
 
-The provenance record says, paragraph by paragraph, whether a chapter's text came from an AI write or from the author. Two hooks keep it at every tool write, and `ns-doctor --provenance` reads it. It is a **measured proxy for authorship, not ground truth**: it cannot see text pasted from an AI tool outside the plugin, a session without hooks, or a shell command that does not name the chapters folder.
+The provenance record says, paragraph by paragraph, whether a chapter's text came from an AI write or from the author. Two hooks keep it at every tool write, a third seeds it at session start, and `ns-doctor --provenance` reads it. It is a **measured proxy for authorship, not ground truth**: it cannot see text pasted from an AI tool outside the plugin, a session without hooks, or a shell command that does not name the chapters folder.
 
 Authority: [ADR-0032 (provenance and attestations)](../adr/ADR-0032-provenance-and-attestations.md), Decisions 1 to 3, as amended by [ADR-0034 (provenance record amendments)](../adr/ADR-0034-provenance-record-amendments.md). The engine is `hooks/lib/provenance.mjs`. The reader is described in [the ns-doctor reference](../reference/cli/ns-doctor.md#provenance-record---provenance).
 
@@ -102,11 +102,13 @@ Each comparison runs against the last recorded state. An AI paragraph that the a
 
 ## How the hooks keep it
 
+**SessionStart, in a book,** seeds a record for every top-level chapter that has none, with every paragraph `unknown` and the baseline set to the current prose (ADR-0034 Decision 3). Seeding never credits a first draft to anyone, because the hooks cannot tell an author's draft from text pasted in from an AI chat. Its value comes later: a seeded paragraph that the author rewrites before the next AI write reads `author`, where a chapter first recorded at that write would read `unknown`. Seeding writes only a record that does not exist yet, checked again under the chapter's lock, so it never changes an existing or unreadable record. A baseline left behind without its record is replaced, because its pair is incomplete. It adds nothing to the hook's output, and a failure is logged to `logs/errors.jsonl` and never stops the session.
+
 **PreToolUse, for a `Write` or `Edit` to a top-level chapter,** after every deny check and the snapshot:
 
 1. If the record has a pending marker, the call joins it, and nothing else happens. A second write in one batch never reconciles.
 2. Otherwise the hook compares the baseline with the current prose, with the actor `author`, and records the author's changes since the last update.
-3. With no record, an existing chapter starts with every paragraph `unknown`, and a new file starts with none. An unreadable record restarts the same way, with the gap `record-unreadable`. A baseline that disagrees with its record pairs paragraphs by hash only, and the rest become `unknown`, with the gap `baseline-mismatch`.
+3. With no record (a chapter created during the session, or a book whose session started without the plugin), an existing chapter starts with every paragraph `unknown`, and a new file starts with none. An unreadable record restarts the same way, with the gap `record-unreadable`. A baseline that disagrees with its record pairs paragraphs by hash only, and the rest become `unknown`, with the gap `baseline-mismatch`.
 4. The call becomes the pending marker, and the baseline becomes the current prose.
 
 **PostToolBatch, for every chapter the batch may have written,** compares the baseline with the prose after the batch and clears the call's IDs from the pending marker:
