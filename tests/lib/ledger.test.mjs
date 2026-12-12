@@ -322,3 +322,96 @@ test('_fieldOrder captures the original field sequence including unknown fields'
   assert.ok(customIdx !== -1, 'custom-field is in _fieldOrder');
   assert.ok(customIdx > dateIdx, 'custom-field appears after date in the original order');
 });
+
+// ---- Promise ledger (ADR-0033, promise ledger) -----------------------------------
+
+import * as ledgerModule from '../../hooks/lib/ledger.mjs';
+
+const PROM_ENTRIES =
+  '### PROM-0001 (choosing the inputs)\n' +
+  '- promise: The reader will learn how to choose the first sources.\n' +
+  '- due: 02-finding-your-network\n' +
+  '- status: open\n' +
+  '- added-by: author\n' +
+  '- date: 2026-12-12\n' +
+  '- note: an unknown field that must round-trip\n' +
+  '\n' +
+  '### PROM-0002 (the compounding effect)\n' +
+  '- promise: The reader will see why a small network compounds.\n' +
+  '- due: 06-the-compounding-effect\n' +
+  '- status: withdrawn\n' +
+  '- added-by: structure-architect\n' +
+  '- date: 2026-12-13';
+
+const PROM_FIXTURE = '# Promise Ledger\n\nFree preamble the parser must ignore.\n\n' + PROM_ENTRIES + '\n';
+
+test('parsePromiseLedger reads the five known fields, the handle, and the heading line number', () => {
+  const entries = ledgerModule.parsePromiseLedger(PROM_FIXTURE);
+  assert.equal(entries.length, 2);
+  assert.equal(entries[0].id, 'PROM-0001');
+  assert.equal(entries[0].handle, 'choosing the inputs');
+  assert.equal(entries[0].promise, 'The reader will learn how to choose the first sources.');
+  assert.equal(entries[0].due, '02-finding-your-network');
+  assert.equal(entries[0].status, 'open');
+  assert.equal(entries[0]['added-by'], 'author');
+  assert.equal(entries[0].date, '2026-12-12');
+  assert.equal(entries[0].line, 5, 'the heading is on line 5 of the file');
+  assert.equal(entries[1].line, 13, 'the second heading is on line 13');
+  assert.equal(entries[1].status, 'withdrawn');
+});
+
+test('parsePromiseLedger keeps unknown fields in extra and round-trips them (S-08 Rule 2)', () => {
+  const entries = ledgerModule.parsePromiseLedger(PROM_FIXTURE);
+  assert.deepEqual(entries[0].extra, { note: 'an unknown field that must round-trip' });
+  assert.equal(ledgerModule.serializePromiseLedger(entries), PROM_ENTRIES);
+});
+
+test('parsePromiseLedger: a field called `line` or `paid` stays an unknown field and serializes untouched', () => {
+  const text = '### PROM-0003 (odd)\n- promise: p\n- due: d\n- status: open\n- added-by: author\n- date: 2026-12-12\n- line: not a number\n- paid: yes';
+  const entries = ledgerModule.parsePromiseLedger(text);
+  assert.equal(entries[0].line, 1, 'the entry line is the heading line');
+  assert.deepEqual(entries[0].extra, { line: 'not a number', paid: 'yes' });
+  assert.equal(ledgerModule.serializePromiseLedger(entries), text);
+});
+
+test('parsePromiseLedger reads \r\n endings exactly as \n endings', () => {
+  const lf = ledgerModule.parsePromiseLedger(PROM_FIXTURE);
+  const crlf = ledgerModule.parsePromiseLedger(PROM_FIXTURE.replace(/\n/g, '\r\n'));
+  assert.deepEqual(crlf, lf);
+});
+
+test('parsePromiseLedger: missing and empty fields are left for the engine to judge, never thrown on', () => {
+  const entries = ledgerModule.parsePromiseLedger('### PROM-0004 (bare)\n- promise:\n- due: x\n');
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].promise, '');
+  assert.equal(entries[0].status, undefined);
+});
+
+test('parsePromiseLedger ignores a heading that is not a PROM ID with four digits, and non-strings', () => {
+  const text = '### PROM-12 (short)\n- promise: p\n\n### PRM-0001 (wrong prefix)\n- promise: p\n\n### PROM-0001 truncated\n### PROM-0002 (ok)\n';
+  const entries = ledgerModule.parsePromiseLedger(text);
+  assert.deepEqual(entries.map(e => e.id), ['PROM-0002']);
+  assert.deepEqual(ledgerModule.parsePromiseLedger(undefined), []);
+  assert.deepEqual(ledgerModule.parsePromiseLedger(null), []);
+  assert.deepEqual(ledgerModule.parsePromiseLedger(42), []);
+});
+
+test('parsePromiseLedger never throws on malformed text', () => {
+  const inputs = ['', '###', '### PROM-0001 (', '### PROM-0001 ()\n- ', '\0\0\0', '\u0001\u0002### PROM-0001 (x)', '- promise: orphan bullet', 'x'.repeat(50000)];
+  for (const input of inputs) {
+    assert.doesNotThrow(() => ledgerModule.parsePromiseLedger(input));
+  }
+});
+
+test('parseEvidenceLog entries gain no `line` property (the new line field is promise-ledger only)', () => {
+  const entries = parseEvidenceLog('### EV-0001 (a)\n- claim: c\n- status: verified\n');
+  assert.equal(Object.prototype.hasOwnProperty.call(entries[0], 'line'), false);
+});
+
+test('serializePromiseLedger writes a programmatic entry in the canonical field order', () => {
+  const text = ledgerModule.serializePromiseLedger([{
+    id: 'PROM-0009', handle: 'built in code', extra: {}, _fieldOrder: [],
+    date: '2026-12-12', 'added-by': 'author', status: 'open', due: 'x', promise: 'p'
+  }]);
+  assert.equal(text, '### PROM-0009 (built in code)\n- promise: p\n- due: x\n- status: open\n- added-by: author\n- date: 2026-12-12');
+});

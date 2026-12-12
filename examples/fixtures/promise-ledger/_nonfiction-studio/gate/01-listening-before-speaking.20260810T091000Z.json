@@ -1,0 +1,57 @@
+{
+  "version": 2,
+  "chapter": "01-listening-before-speaking",
+  "ts": "2026-08-10T09:10:00Z",
+  "verdict": "pass",
+  "checks": [
+    {
+      "check": "claim_coverage",
+      "verdict": "pass",
+      "detail": "claim coverage 100%; no open markers",
+      "evidence": [],
+      "next": null
+    },
+    {
+      "check": "quote_fidelity",
+      "verdict": "pass",
+      "detail": "0 quote anchor(s) checked; all match verbatim excerpts exactly",
+      "evidence": [],
+      "next": null
+    },
+    {
+      "check": "stylometry",
+      "verdict": "pass",
+      "detail": "drift score 10.86 within threshold 25",
+      "evidence": [],
+      "next": null
+    },
+    {
+      "check": "prompt_scrub",
+      "verdict": "pass",
+      "detail": "no agent scaffolding or prompt residue found",
+      "evidence": [],
+      "next": null
+    },
+    {
+      "check": "continuity",
+      "verdict": "pass",
+      "detail": "no name consistency issues found",
+      "evidence": [],
+      "next": null
+    },
+    {
+      "check": "state_coherence",
+      "verdict": "pass",
+      "detail": "word-count coherence pass; no mismatch between chapters and progress.json",
+      "evidence": [],
+      "next": null
+    },
+    {
+      "check": "session_write_flag",
+      "verdict": "skip",
+      "detail": "no chapter writes detected in this session; gate.no-write",
+      "evidence": [],
+      "next": null
+    }
+  ]
+}

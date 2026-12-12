@@ -12,6 +12,22 @@ This is a condensed transcript of a `nfs-check-chapter` session over Chapter 2 (
 
 **Session provenance note.** This example is grounded in a live gate run executed 2026-07-19 over a temp clone of the committed `examples/sample-book/` baseline, placed in a temporary directory outside the repository. The run was performed by removing `context/style-profile.md` from the temp clone before invoking the gate, so the skill's baseline pre-check triggers the degraded four-check subset (`claims,scrub,continuity-quick,coherence`). The gate was invoked, after resolving the plugin root per Step 4 below, as `node "<plugin-root>/bin/ns-gate" --chapter=02-finding-your-network --check=claims,scrub,continuity-quick,coherence --json`; it exited 0 with verdict `pass`. The JSON output is quoted verbatim. The committed sample-book fixture is never modified by a gate run; the report was written to the temp-clone's `_nonfiction-studio/gate/` directory (not to the committed fixture).
 
+**Promise ledger note.** The run above predates the promise coverage check ([ADR-0033 (promise ledger)](../../adr/ADR-0033-promise-ledger.md)). The skill's check subsets now also name `promises` (`claims,scrub,continuity-quick,coherence,promises` for the degraded subset). The sample book keeps no promise ledger, so the gate leaves the check out of the report and every line quoted below is what the same run prints today. A book that does keep a ledger at `structure/promise-ledger.md` gets one more entry in `checks`. This is the entry the same gate run prints over a temporary copy of the planted fixture `examples/fixtures/unpaid-promise`, whose promise `PROM-0001` is due in a written chapter and has no payoff:
+
+```json
+{
+  "check": "promise_coverage",
+  "verdict": "warn",
+  "detail": "1 unpaid promise(s); promise_coverage.unpaid; payoff coverage 0/1; 1 pending",
+  "evidence": [
+    "chapters/01-listening-before-speaking.md#L19"
+  ],
+  "next": "Add a [pays: PROM-nnnn] anchor where each unpaid promise is delivered, or fix the listed anchors and ledger entries, then run ns-claims --promises again."
+}
+```
+
+The entry is `warn` by default and never stops a session unless the book sets both this check's mode and the top-level gate mode to `block`.
+
 Any scenario showing a `block` verdict or exit 1 is explicitly synthetic and does not reflect the committed fixture or the live run output.
 
 ---

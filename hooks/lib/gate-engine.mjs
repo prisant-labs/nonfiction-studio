@@ -1,6 +1,6 @@
 // what-it-is:   the ns-gate orchestrator engine
 // what-it-does: composes the deterministic engines (claims, stylometry, scrub/injection,
-//               scrub/continuity, state coherence, overlap) plus the session-write flag check
+//               scrub/continuity, state coherence, overlap, promise coverage) plus the session-write flag check
 //               into a single policy verdict; loads and coerces the gate config per D-03;
 //               returns a structured gate report matching S-08 section 11 exactly, plus the
 //               stylometry entry's `drift` sibling per ADR-0012 (PF-14 structured drift field);
@@ -43,6 +43,9 @@ import { loadSettings } from './settings.mjs';
 // Wave 1 exit Task 7 (overlap gate check): shares the identical corpus-discovery and
 // span-matching computation bin/ns-overlap uses, per overlap-engine.mjs's own used-by contract.
 import { findOverlaps, discoverCorpora, DEFAULT_MIN_WORDS } from './overlap-engine.mjs';
+// ADR-0033 (promise ledger): shares the one engine bin/ns-claims --promises uses, so the CLI and
+// this check can never compute "paid" differently.
+import { evaluatePromiseBook, summarizePromises, LEDGER_FILE } from './promise-engine.mjs';
 
 // Check registry: CLI flag -> report check name
 // 'claims'           -> 'claim_coverage'  -> computeCoverage
@@ -65,6 +68,11 @@ import { findOverlaps, discoverCorpora, DEFAULT_MIN_WORDS } from './overlap-engi
 //    and thesis_alignment, this check is NOT structurally coerced -- it is fully deterministic,
 //    so D-03 lets it block once an author opts in on both the top-level gate.mode AND this
 //    check's own mode (the double opt-in also required of every other deterministic check).]
+// 'promises'         -> 'promise_coverage' -> evaluatePromiseBook (hooks/lib/promise-engine.mjs)
+//   [ADR-0033 (promise ledger): warn-mode by default and, like overlap, NOT structurally coerced.
+//    It is OMITTED from the report, not skipped, whenever structure/promise-ledger.md does not
+//    exist, even when --check names it: hooks/stop-gate.mjs always passes every registered flag,
+//    so this omission is what keeps a book without a ledger exactly as it was before the check.]
 // 'session_write_flag' is always evaluated (not in --check list)
 export const CHECK_REGISTRY = [
   { flag: 'claims',           reportName: 'claim_coverage' },
@@ -74,6 +82,7 @@ export const CHECK_REGISTRY = [
   { flag: 'continuity-quick', reportName: 'continuity' },
   { flag: 'coherence',        reportName: 'state_coherence' },
   { flag: 'overlap',          reportName: 'overlap' },
+  { flag: 'promises',         reportName: 'promise_coverage' },
 ];
 
 // All valid --check flag values
@@ -132,6 +141,9 @@ export const DEFAULT_GATE = {
     //  thesis_alignment just below, NOT structurally coerced back to warn in loadGateConfig: an
     //  author can opt this one all the way to block via the normal D-03 double opt-in.]
     overlap:            { enabled: true, mode: 'warn' },
+    // [ADR-0033 (promise ledger): default mode is warn, and, like overlap just above, the check is
+    //  NOT structurally coerced: it is deterministic, so it can block under the double opt-in.]
+    promise_coverage:   { enabled: true, mode: 'warn' },
     thesis_alignment:   { enabled: true, mode: 'warn' },
     session_write_flag: { enabled: true, mode: 'block' },
   },
@@ -964,6 +976,50 @@ export function runGate(root, opts = {}) {
       } catch (err) {
         checkEntries.push(makeEntry(reportName, 'skip', 'engine error: ' + err.message, [], null));
         hasEngineError = true;
+      }
+    }
+  }
+
+  // ---- PROMISE COVERAGE (ADR-0033, promise ledger) ----
+  // Entry rules, in this order: (1) no ledger file: NO entry at all, even when --check names this
+  // check, so a book without a ledger gets exactly the report it got before the check existed;
+  // (2) disabled or mode off: skip; (3) the structure element not adopted (ADR-0016): skip with
+  // the shared not-adopted entry; (4) otherwise findings take the configured mode through
+  // deriveVerdict. The check is not structurally coerced: it can block only under the double
+  // opt-in (this check's mode and the top-level gate.mode). Like continuity, a scoped run still
+  // reads every chapter (ADR-0025): the engine cuts the findings, and the counts stay whole-book.
+  if (requestedReportNames.has('promise_coverage')) {
+    const reportName = 'promise_coverage';
+    const promiseConfig = gate.checks[reportName];
+    const ledgerPath = join(root, ...LEDGER_FILE.split('/'));
+
+    if (existsSync(ledgerPath)) {
+      if (!promiseConfig || promiseConfig.enabled === false) {
+        checkEntries.push(makeEntry(reportName, 'skip', 'check disabled in config', [], null));
+      } else if ((promiseConfig.mode || 'warn') === 'off') {
+        checkEntries.push(makeEntry(reportName, 'skip', 'check mode is off in config', [], null));
+      } else if (!adoption.elements.structure) {
+        checkEntries.push(notAdoptedEntry(reportName, 'structure'));
+      } else {
+        try {
+          const result = evaluatePromiseBook({
+            ledgerText: readFileSync(ledgerPath, 'utf8'),
+            chapters: loadChapters(root, null),
+            ledgerFile: LEDGER_FILE,
+            scope: chapterSlug || null
+          });
+          const summary = summarizePromises(result);
+          checkEntries.push(makeEntry(
+            reportName,
+            deriveVerdict(promiseConfig, summary.hasFindings),
+            summary.detail,
+            summary.evidence,
+            summary.next
+          ));
+        } catch (err) {
+          checkEntries.push(makeEntry(reportName, 'skip', 'engine error: ' + err.message, [], null));
+          hasEngineError = true;
+        }
       }
     }
   }

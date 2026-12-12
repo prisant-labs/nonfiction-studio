@@ -15,6 +15,8 @@
 //               Stop gate hook share the same computation path per S-07 section 4
 // used-by:      bin/ns-stylometry, hooks/stop-gate.mjs
 
+import { stripAnchors } from './anchors.mjs';
+
 // ---------------------------------------------------------------------------
 // Closed-class function word set (deterministic; changing this set changes the
 // function_word_rate marker value, which triggers reconciliation per TSK-026 (ns-stylometry engine)).
@@ -168,7 +170,8 @@ export const CURRENT_MARKER_SET_VERSION = 5;
 // ---------------------------------------------------------------------------
 
 /**
- * Strips markdown headings and all four claim-marker forms from chapter text.
+ * Strips markdown headings, all four claim-marker forms, and the evaluated anchor kinds
+ * ([promise:] and [pays:]; ADR-0033, promise ledger) from chapter text.
  * Heading lines (starting with #) and the [claim: EV-NNNN], [quote: EV-NNNN],
  * [UNVERIFIED], and [SOURCE-UNVERIFIABLE] tags (docs/formats/claim-markers.md)
  * are removed. All other whitespace is preserved until normalization.
@@ -182,6 +185,10 @@ function preprocess(text) {
   t = t.replace(/\[quote:\s*EV-\d{4}\]/g, '');
   t = t.replace(/\[UNVERIFIED\]/g, '');
   t = t.replace(/\[SOURCE-UNVERIFIABLE\]/g, '');
+  // ADR-0033 (promise ledger): the evaluated anchor kinds read from ANCHOR_KINDS ([promise:] and
+  // [pays:]) are stripped as the claim family is, so adding an anchor never moves a measurement.
+  // Reserved kinds ([see:], [defines:]) are not stripped, and the marker-set version stays 5.
+  t = stripAnchors(t);
   t = foldTypographicQuotes(t);
   return t;
 }

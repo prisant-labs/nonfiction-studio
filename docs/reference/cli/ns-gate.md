@@ -57,14 +57,14 @@ or use the same `node` plus full-path form.
 
 | Flag | Type | Description |
 |---|---|---|
-| `--check=<checks>` | string (comma-separated) | Run only the named checks. Valid flag values: `claims`, `quotes`, `stylometry`, `scrub`, `continuity-quick`, `coherence`, `overlap`. See the flag-to-report mapping table below. |
+| `--check=<checks>` | string (comma-separated) | Run only the named checks. Valid flag values: `claims`, `quotes`, `stylometry`, `scrub`, `continuity-quick`, `coherence`, `overlap`, `promises`. See the flag-to-report mapping table below. |
 | `--chapter=<slug>` | string | Limit chapter-scoped checks to `chapters/<slug>.md`. Takes a slug, not a path: a value containing a slash or backslash, or ending in `.md`, is refused with exit 2 and a hint naming the slug. A slug with no chapter file is an argument error: exit 2, `chapter not found`, and no gate report is written. The `continuity` check still reads every chapter, because a name mismatch is a relation between chapters, and reports the whole-book findings for terms the scoped chapter uses ([ADR-0025 (continuity chapter scope)](../../adr/ADR-0025-continuity-chapter-scope.md)). The `overlap` corpus is likewise discovered from the whole book. |
 | `--project=<dir>` | string | Override the book root to `<dir>`. If omitted, walks up from the current directory looking for `_nonfiction-studio/meta.json`. |
 | `--json` | boolean | Emit the full gate report as JSON to stdout. |
 
 ### --check flag values
 
-The `--check` flag accepts CLI flag names, not REPORT check names. The seven valid flag values and their corresponding report check names are:
+The `--check` flag accepts CLI flag names, not REPORT check names. The eight valid flag values and their corresponding report check names are:
 
 | `--check` value | Report check name |
 |---|---|
@@ -75,6 +75,7 @@ The `--check` flag accepts CLI flag names, not REPORT check names. The seven val
 | `continuity-quick` | `continuity` |
 | `coherence` | `state_coherence` |
 | `overlap` | `overlap` |
+| `promises` | `promise_coverage` |
 
 `session_write_flag` is always evaluated and is not selectable via `--check` (it is not a flag).
 `thesis_alignment` is reserved for a judgment check and is never a gate check; it is not a valid `--check` value.
@@ -104,9 +105,21 @@ Invariant 2, `hooks/lib/gate-engine.mjs:895`).
 | `stylometry` | warn | No (warn only) |
 | `continuity` | warn | No (warn only) |
 | `overlap` | warn | Yes (fully deterministic; NOT structurally coerced - opts in like any other deterministic check, roadmap OPP-D10 (local overlap check)) |
+| `promise_coverage` | warn | Yes (fully deterministic; NOT structurally coerced - opts in like any other deterministic check, [ADR-0033 (promise ledger)](../../adr/ADR-0033-promise-ledger.md)). Absent from the report when the book has no `structure/promise-ledger.md`, even under an explicit `--check` list |
 | `thesis_alignment` | warn | No (reserved; no judgment check runs in v1, ADR-0019) |
 | `state_coherence` | warn | No (warn only in Phase 1) |
 | `session_write_flag` | block | Yes |
+
+### The promise_coverage check
+
+`promise_coverage` ([ADR-0033 (promise ledger)](../../adr/ADR-0033-promise-ledger.md)) reports promises the book has made and not yet paid. It runs the same engine as [`ns-claims --promises`](./ns-claims.md), so the two can never disagree, and it follows these entry rules in order:
+
+1. **No ledger file, no entry.** When `structure/promise-ledger.md` does not exist, the check is left out of the report entirely, whether or not `--check` names `promises`. `hooks/stop-gate.mjs` always passes every registered flag, so this rule is what keeps a book without a ledger exactly as it was before the check existed: the same check names, verdicts and exit codes.
+2. **Disabled or mode `off`:** `skip`, as for every other check.
+3. **The `structure` element not adopted** (ADR-0016): `skip` with `promise_coverage.not-adopted`.
+4. **Otherwise,** findings take the configured mode. The `detail` names the count and the first finding type, then the payoff-coverage number and the pending count, for example `1 unpaid promise(s); promise_coverage.unpaid; payoff coverage 0/1; 1 pending`, and `evidence` lists `file#Lline` pointers.
+
+A run scoped with `--chapter` still reads every chapter: it keeps the findings located in that chapter, the unpaid and unanchored findings due in it, and every finding about the ledger file, while the counts stay whole-book ([ADR-0025 (continuity chapter scope)](../../adr/ADR-0025-continuity-chapter-scope.md)). The finding types, the states and the number are defined in [the promise ledger format](../../formats/promise-ledger.md).
 
 ### In an adopted book
 
@@ -200,7 +213,8 @@ imports `checkWordCountCoherence` from `doctor-engine.mjs`, calls `scrub`, `comp
 `computeCoverage`, and (OPP-D03 (quote fidelity and source packets))
 `scanQuoteAnchors`/`computeQuoteFindings` from their respective engines, and (Wave 1 exit Task 7)
 `findOverlaps`/`discoverCorpora` from `overlap-engine.mjs` - the identical functions `bin/ns-overlap`
-calls, so the CLI and the gate check can never compute overlap differently. `hooks/stop-gate.mjs`
+calls, so the CLI and the gate check can never compute overlap differently - and (ADR-0033 (promise ledger))
+`evaluatePromiseBook` from `promise-engine.mjs`, the function `ns-claims --promises` calls. `hooks/stop-gate.mjs`
 does NOT import `gate-engine.mjs` or call `runGate` directly: it spawns `bin/ns-gate` as a
 subprocess and reads the JSON it prints to stdout, exactly as a human or CI invocation would.
 CI likewise invokes `bin/ns-gate` directly to exercise the same path via the public CLI
@@ -209,7 +223,7 @@ reach it only through that CLI boundary.
 
 ## See also
 
-- [ns-claims CLI reference](./ns-claims.md) - claim-coverage engine called by ns-gate
+- [ns-claims CLI reference](./ns-claims.md) - claim-coverage engine called by ns-gate, and the `--promises` mode that shares the promise_coverage engine
 - [ns-overlap CLI reference](./ns-overlap.md) - overlap-detection engine called by ns-gate
 - [ns-scrub CLI reference](./ns-scrub.md) - injection and continuity engine called by ns-gate
 - [ns-stylometry CLI reference](./ns-stylometry.md) - drift engine called by ns-gate

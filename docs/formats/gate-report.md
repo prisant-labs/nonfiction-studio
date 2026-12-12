@@ -107,6 +107,18 @@ sibling field the way `stylometry` carries `drift`.
   matching `bin/ns-overlap`'s own `--min-words` default), settings-overridable the same way every
   other threshold is (Wave 1 exit Task 2).
 
+### The promise_coverage entry
+
+`promise_coverage` ([ADR-0033 (promise ledger)](../adr/ADR-0033-promise-ledger.md)) reports the promises a book has made and not yet paid, from the ledger at `structure/promise-ledger.md` and the `[promise:]` and `[pays:]` anchors in the chapters; see [the promise ledger format](promise-ledger.md). It carries the standard five check-entry fields only.
+
+- **No ledger, no entry.** When `structure/promise-ledger.md` does not exist, the report has no `promise_coverage` entry at all, not even a `skip`, whether or not `--check` names `promises`. A book without a ledger therefore gets the same report, exit code and measurements it got before the check existed.
+- `detail` names the count and the first finding type, then the payoff-coverage number and the pending count, for example `1 unpaid promise(s); promise_coverage.unpaid; payoff coverage 0/1; 1 pending`. A clean book reads `no promise findings; payoff coverage 1/1; 1 pending`.
+- `evidence` lists `file#Lline` pointers, one per finding location.
+- `next` recommends adding the missing `[pays:]` anchor or fixing the listed anchors and ledger entries, then running `ns-claims --promises` again.
+- Default mode is `warn`. The check is deterministic and is NOT structurally coerced: it can block only under the normal D-03 double opt-in, this check's `mode` set to `block` and the top-level `gate.mode` away from `warn`. The settings file has no per-check key, so it cannot raise this check alone.
+- Disabled or mode `off` is `skip`. A book that has not adopted the `structure` element ([ADR-0016 (adopting an existing book)](../adr/ADR-0016-adopting-an-existing-book.md)) gets `skip` with the signal token `promise_coverage.not-adopted`.
+- A run scoped to one chapter keeps the findings located in that chapter and those due in it, and the counts stay whole-book ([ADR-0025 (continuity chapter scope)](../adr/ADR-0025-continuity-chapter-scope.md)).
+
 ### Verdict values
 
 | Value | Meaning |

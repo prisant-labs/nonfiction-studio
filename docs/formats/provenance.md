@@ -52,11 +52,11 @@ The file is `JSON.stringify(record, null, 2)` plus a newline, with keys in exact
 ## Paragraphs and hashes
 
 - **Split.** A paragraph is a maximal run of lines that each contain a non-whitespace character. Headings, list blocks and front matter are paragraphs too; headings weigh zero words.
-- **Normalize.** Remove the claim markers (`[claim: EV-nnnn]`, `[quote: EV-nnnn]`, `[UNVERIFIED]`, `[SOURCE-UNVERIFIABLE]`), apply Unicode NFC, and split on whitespace into tokens. Tokens compare exactly, so case and attached punctuation count.
+- **Normalize.** Replace the claim markers (`[claim: EV-nnnn]`, `[quote: EV-nnnn]`, `[UNVERIFIED]`, `[SOURCE-UNVERIFIABLE]`) and the evaluated promise anchors (`[promise: PROM-nnnn]`, `[pays: PROM-nnnn]`) with a space, apply Unicode NFC, and split on whitespace into tokens. Tokens compare exactly, so case and attached punctuation count.
 - **Hash.** The first 16 lowercase hex characters of the SHA-256 of the tokens joined by single spaces.
 - **Weight.** `words` is `countWords` of the paragraph, the same count the gate and the doctor use.
 
-Line endings, trailing spaces, indentation and re-wrapping are editor behaviour, not authorship, so none of them changes a hash. Claim markers are apparatus: `fact-checker` swapping `[UNVERIFIED]` for `[claim: EV-0012]` must not turn an author's paragraph into an AI edit.
+Line endings, trailing spaces, indentation and re-wrapping are editor behaviour, not authorship, so none of them changes a hash. Claim markers are apparatus: `fact-checker` swapping `[UNVERIFIED]` for `[claim: EV-0012]` must not turn an author's paragraph into an AI edit. The promise anchors of [the promise ledger format](promise-ledger.md) are apparatus too, so marking where a promise is paid never changes a paragraph's class. A reserved anchor kind, such as `[see:]`, is not removed until a later record turns it on.
 
 ## Edited or rewritten
 

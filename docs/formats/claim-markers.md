@@ -110,6 +110,10 @@ A chapter is unmarked when it carries none of the three marker forms above and i
 
 `[quote: EV-nnnn]` anchors (form 4) are NOT part of `open_claim_count` or claim coverage. They feed an entirely separate check, quote fidelity, which has its own report (`quote_fidelity`) and its own gate check; see the Form 4 section above.
 
+## Related anchors
+
+The claim markers are one family of inline anchors. A second family, `[promise: PROM-nnnn]` and `[pays: PROM-nnnn]` (with `[see:]` and `[defines:]` reserved), ties a chapter's prose to the promise ledger. It has its own grammar, table and checks, defined on [the promise ledger format page](promise-ledger.md) under [ADR-0033 (promise ledger)](../adr/ADR-0033-promise-ledger.md). The claim family keeps its own regular expressions and is not part of that table. Neither family counts as a marker of the other: a promise anchor is not a claim marker for the zero-marker rule above, and the stylometry preprocessor strips both.
+
 ## Consumed by
 
 - `bin/ns-claims` (TSK-025 (ns-claims engine)): scans chapter files for the three claim-coverage marker forms and resolves them against `research/evidence-log.md`. Does not detect unmarked sentences. A chapter of 200 words or more with no markers at all is reported as unmarked rather than covered, per ADR-0020 (zero-marker guard); an unmarked sentence in a chapter that has other markers is still invisible. Only the fact-checker agent or a human reader catches an unmarked claim, because the gate has no judgment layer (ADR-0019, Stop hook judgment layer). State-coherence drift is caught by bin/ns-doctor per `docs/formats/gate-report.md`. Computes the per-chapter `open_claim_count`; the PostToolBatch hook persists it to `_nonfiction-studio/progress.json` per D-06 (single-writer state discipline). With `--quotes` (OPP-D03 (quote fidelity and source packets)), scans for form 4 instead and resolves each against the referenced entry's `verbatim` field.

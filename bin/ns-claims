@@ -6,6 +6,7 @@
 //               and CI can share the same computation path per S-07 section 4
 // usage:        ns-claims [--chapter=<slug>|--all] [--online] [--project=<dir>] [--json]
 //               [--quotes] [--packets] (OPP-D03: quote fidelity and source packets)
+//               [--promises] (ADR-0033: the promise ledger against its anchors in the chapters)
 
 import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -19,12 +20,13 @@ import {
   scanChapter, computeCoverage,
   scanQuoteAnchors, computeQuoteFindings, buildResearchPacket
 } from '../hooks/lib/claims-engine.mjs';
+import { evaluatePromiseBook, summarizePromises, LEDGER_FILE } from '../hooks/lib/promise-engine.mjs';
 
 // ---- arg parsing ---------------------------------------------------------------
 
 let opts;
 try {
-  opts = parseArgs(process.argv.slice(2), ['chapter', 'all', 'online', 'project', 'json', 'quotes', 'packets']);
+  opts = parseArgs(process.argv.slice(2), ['chapter', 'all', 'online', 'project', 'json', 'quotes', 'packets', 'promises']);
   assertChapterSlug(opts.chapter);
 } catch (err) {
   if (err.name === 'ArgsError') {
@@ -47,6 +49,11 @@ if (opts.quotes && opts.packets) {
   process.stderr.write('ns-claims: --quotes and --packets are mutually exclusive; run one at a time\n');
   process.exit(2);
 }
+// --promises (ADR-0033, promise ledger) is a third distinct mode, with the same rule.
+if (opts.promises && (opts.quotes || opts.packets)) {
+  process.stderr.write('ns-claims: --promises, --quotes and --packets are mutually exclusive; run one at a time\n');
+  process.exit(2);
+}
 
 // ---- book root discovery -------------------------------------------------------
 
@@ -61,6 +68,86 @@ try {
     process.exit(2);
   }
   throw err;
+}
+
+// ---- --promises: the promise ledger against its anchors (ADR-0033, promise ledger) ----------
+// Runs BEFORE the evidence log is read, so it works in a book with no evidence log or whose claims
+// element is not adopted. It reads every chapter even under --chapter, because a promise made in
+// one chapter is paid in another; --chapter only cuts the findings (ADR-0025). Exit 0 means no
+// findings (pending promises are listed, not findings), 1 means findings, 2 an operational error.
+// The JSON carries no ts, so it is byte-identical across runs.
+if (opts.promises) {
+  const promisesChaptersName = chaptersDirNameOf(root);
+  const promisesChapterDir = join(root, promisesChaptersName);
+  const promisesLedgerPath = join(root, ...LEDGER_FILE.split('/'));
+
+  if (!existsSync(promisesLedgerPath)) {
+    process.stderr.write('ns-claims: promise ledger not found at ' + promisesLedgerPath + '\n');
+    process.exit(2);
+  }
+  if (!existsSync(promisesChapterDir)) {
+    process.stderr.write('ns-claims: chapters folder ' + promisesChaptersName + '/ not found at ' + promisesChapterDir + '\n');
+    process.exit(2);
+  }
+  if (opts.chapter && !existsSync(join(promisesChapterDir, opts.chapter + '.md'))) {
+    process.stderr.write('ns-claims: chapter not found: ' + join(promisesChapterDir, opts.chapter + '.md') + '\n');
+    process.exit(2);
+  }
+
+  const promisesBoundary = proseBoundaryAt(root);
+  let promisesResult;
+  try {
+    const ledgerText = readFileSync(promisesLedgerPath, 'utf8');
+    const chapters = readdirSync(promisesChapterDir)
+      .filter(f => f.endsWith('.md'))
+      .sort()
+      .map(f => {
+        const absPath = join(promisesChapterDir, f);
+        return {
+          file: relative(root, absPath).replace(/\\/g, '/'),
+          text: proseOf(readFileSync(absPath, 'utf8'), promisesBoundary)
+        };
+      });
+    promisesResult = evaluatePromiseBook({ ledgerText, chapters, ledgerFile: LEDGER_FILE, scope: opts.chapter || null });
+  } catch (err) {
+    process.stderr.write('ns-claims: cannot read the promise ledger or the chapters: ' + err.message + '\n');
+    process.exit(2);
+  }
+
+  const summary = summarizePromises(promisesResult);
+  const promisesExit = summary.hasFindings ? 1 : 0;
+
+  if (opts.json) {
+    process.stdout.write(JSON.stringify({
+      check: 'promise_coverage',
+      verdict: summary.hasFindings ? 'block' : 'pass',
+      detail: summary.detail,
+      evidence: summary.evidence,
+      next: summary.next,
+      findings: promisesResult.findings,
+      promises: promisesResult.promises,
+      counts: promisesResult.counts
+    }, null, 2) + '\n');
+  } else {
+    const c = promisesResult.counts;
+    const tail = 'payoff coverage ' + c.coveragePaid + '/' + c.coverageOf + ' (' + c.coveragePct.toFixed(1) + '%); ' + c.pending + ' pending';
+    for (const f of promisesResult.findings) {
+      process.stdout.write(f.file + ':' + f.line + ' [' + f.type + ']: ' + f.detail + '\n');
+    }
+    if (summary.hasFindings) {
+      process.stdout.write('[promise_coverage] ' + promisesResult.findings.length + ' finding(s); ' + tail + '\n');
+    } else {
+      process.stdout.write('[promise_coverage] pass: ' + tail + '\n');
+    }
+    // A pending promise is listed with its due slug, and whether the file exists, so a mistyped
+    // slug stays visible.
+    for (const p of promisesResult.promises.filter(x => x.state === 'pending')) {
+      const where = p.dueFile ? p.dueFile + ', not yet written' : 'no file';
+      process.stdout.write('  pending: ' + p.id + (p.handle ? ' (' + p.handle + ')' : '') + ' due ' + (p.due || '(none)') + ' (' + where + ')\n');
+    }
+  }
+
+  process.exit(promisesExit);
 }
 
 // ---- evidence ledger -----------------------------------------------------------

@@ -31,6 +31,7 @@ import {
 } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
+import { evaluatedAnchorRegex } from './anchors.mjs';
 import { stateDirOf, stateDirNameOf, chaptersDirOf, chaptersDirNameOf } from './bible.mjs';
 import { proseOf, proseBoundaryAt } from './prose.mjs';
 import { countWords } from './stylometry-engine.mjs';
@@ -64,6 +65,10 @@ const HASH_RE = /^[0-9a-f]{16}$/;
 // The apparatus markers of docs/formats/claim-markers.md. An agent adding or swapping one must
 // never change a paragraph's hash, or fact-checking would turn author prose into AI edits.
 const MARKER_RE = /\[(?:claim|quote): EV-\d{4}\]|\[UNVERIFIED\]|\[SOURCE-UNVERIFIABLE\]/g;
+// The evaluated promise anchors (ADR-0033, promise ledger, decision 7), from the one anchor table.
+// Marking where a promise is made or paid must never change a paragraph's hash either, or adding
+// a payoff anchor would turn an author's paragraph into an AI edit.
+const ANCHOR_RE = evaluatedAnchorRegex();
 
 // ---------------------------------------------------------------------------
 // Paragraphs, normalization and hashing
@@ -90,10 +95,10 @@ export function splitParagraphs(text) {
   return out;
 }
 
-/** Markers removed, NFC applied, split on whitespace. Tokens compare exactly. */
+/** Claim markers and evaluated anchors removed, NFC applied, split on whitespace. Tokens compare exactly. */
 export function tokensOf(paragraph) {
   if (typeof paragraph !== 'string') return [];
-  return paragraph.replace(MARKER_RE, ' ').normalize('NFC').split(/\s+/).filter((t) => t !== '');
+  return paragraph.replace(MARKER_RE, ' ').replace(ANCHOR_RE, ' ').normalize('NFC').split(/\s+/).filter((t) => t !== '');
 }
 
 /** First 16 lowercase hex characters of the SHA-256 of the tokens joined by single spaces. */
