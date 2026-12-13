@@ -68,6 +68,8 @@ Adopt mode:
 
 Element mode (`style`, `brief`, `structure`): checks that the book is adopted and the element is not, that `brief` comes before `structure`, shows what the element creates and asks for consent in any shared folder, records the adoption on an explicit yes, and hands off to `nfs-capture-voice`, `nfs-interview` or `nfs-outline`.
 
+For `structure`, the list also names two plugin files that no flow creates at adoption, so the author's yes for each folder covers them: `structure/promise-ledger.md`, which `nfs-promise-pass` creates later, and `research/permissions.md`, the permissions log, to which `research-librarian` may later add `needed` entries.
+
 ## What works on the day of adoption
 
 Word counts in `progress.json`, counted on prose only when a boundary is set; the AI-use log for chapter writes; a snapshot before each chapter edit; the status board and the status line; the doctor, which reports unadopted elements as notices; the session start's orientation block; and the gate's `prompt_scrub`, `continuity`, `state_coherence`, `session_write_flag` and `overlap` checks. The gate skips `claim_coverage` and `quote_fidelity` until `claims` is adopted, and `stylometry` until `style` is. Drafting with the plugin's agents needs every element, including `claims`.

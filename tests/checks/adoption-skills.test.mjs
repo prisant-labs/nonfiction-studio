@@ -68,6 +68,15 @@ test('nfs-adopt exists, plans with the doctor, and writes only after an explicit
   for (const element of ['style', 'brief', 'structure']) assert.ok(text.includes('nfs-adopt ' + element), element);
 });
 
+test('nfs-adopt Step 9 names the plugin files a folder yes covers beyond the flow\'s own', () => {
+  const text = skillText('nfs-adopt');
+  const start = text.indexOf('## Step 9');
+  assert.ok(start >= 0, 'nfs-adopt has a Step 9');
+  const step9 = text.slice(start, text.indexOf('\n## ', start + 1));
+  assert.match(step9, /`structure\/promise-ledger\.md`/, 'the promise ledger (ADR-0033)');
+  assert.match(step9, /`research\/permissions\.md`/, 'the permissions log (ADR-0032 Decision 5)');
+});
+
 test('nfs-new-book names nfs-adopt for existing writing and stops in an adopted book', () => {
   const text = skillText('nfs-new-book');
   const step1 = text.slice(text.indexOf('## Step 1'), text.indexOf('### Step 1a'));

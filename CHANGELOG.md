@@ -6,6 +6,10 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+### Changed
+
+- **`nfs-adopt` 0.1.3 names the permissions log.** When an adopted book takes on `structure`, Step 9 now also lists `research/permissions.md` among the plugin's files in `research/`, so the author's yes for that folder covers the file that `research-librarian` may later add `needed` entries to. If the author already keeps a file of that name, the skill says that `ns-doctor` will check it as the permissions log once `claims` is adopted.
+
 ## [0.8.0] - 2026-12-12
 
 ### Added
