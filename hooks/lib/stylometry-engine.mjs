@@ -97,7 +97,13 @@ const WORD_RE = /\p{L}+(?:-\p{L}+)*/gu;
 // design: preprocess() folds typographic apostrophes to U+0027 before this runs, so
 // this regex never has to know about them. Do not widen it here without removing
 // the fold, or the two mechanisms will drift apart.
-const CONTRACTION_RE = /[a-zA-Z]+'[a-zA-Z]+/g;
+//
+// The lookbehind keeps the scan linear. Without it, a long run of letters with no apostrophe
+// made the engine retry from every position inside the run, each retry walking to the run's
+// end: a 100,000-letter token took seconds on the hook paths. A match can never need to start
+// inside a run, because a start at the run's first letter reaches the same apostrophe, so the
+// matches are unchanged (tests/engines/stylometry-linear-time.test.mjs checks both claims).
+const CONTRACTION_RE = /(?<![a-zA-Z])[a-zA-Z]+'[a-zA-Z]+/g;
 
 // Punctuation regex: common prose punctuation characters counted per 100 words.
 // Hyphens within hyphenated words are NOT counted (they are part of the word token).
@@ -108,7 +114,9 @@ const PUNCT_RE = /[.,;:!?()"]/g;
 
 // Sentence-end detection: one or more .!? followed by whitespace or end of string.
 // Applied after text normalization (all whitespace collapsed to single space).
-const SENTENCE_END_RE = /[.!?]+(?:\s|$)/g;
+// The lookbehind keeps the scan linear on a long run of periods, for the same reason as
+// CONTRACTION_RE's: a start inside a run can only reach the end the run's first mark reaches.
+const SENTENCE_END_RE = /(?<![.!?])[.!?]+(?:\s|$)/g;
 
 // Moving-average type-token ratio window size, in tokens (Correction A, roadmap row 1.7,
 // voice registers). A single named constant, not a literal scattered through the code.
