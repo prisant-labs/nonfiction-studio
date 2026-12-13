@@ -92,6 +92,7 @@ the author has provided sources or the agent has resolved open questions.
 | `research/evidence-log.md` | After source is registered and claim is confirmed | Appended EV entry with `status: pending`, and a `risk` value other than `routine` when the claim plainly fits one; prior entries are never edited |
 | `research/sources.md` | Before the first EV entry citing a new source | Appended SRC record; `changed: true` and a dated `change-note` on a prior record when corrected |
 | `research/open-questions.md` | When an item is resolved or a new question arises | Resolved items marked; new questions appended |
+| `research/permissions.md` | When it logs a `quoted-material` claim that may need permission | Appended `PERM-nnnn` entry with `status: needed`, linked to the EV entry; prior entries are never edited |
 
 ## The ledger ID protocol
 
@@ -199,6 +200,15 @@ sixth from ADR-0031 (claim risk field), govern every session.
    per [ADR-0031 (claim risk field)](../../adr/ADR-0031-claim-risk-field.md). The
    agent never writes `routine`, because only the author marks a claim routine, and
    an entry it cannot classify stays unclassified.
+
+7. **Permissions log, `needed` only.** When the agent logs a `quoted-material`
+   claim that may need a rights holder's permission, it may append one entry to
+   `research/permissions.md` with `status: needed` and the EV ID in `evidence`,
+   per [ADR-0032 (provenance and attestations)](../../adr/ADR-0032-provenance-and-attestations.md)
+   and [the permissions log format](../../formats/permissions.md). It never sets
+   `requested`, `granted` or `not-required`, never writes a `reason`, and never
+   edits an existing entry, because whether a use needs permission is the
+   author's judgment.
 
 ## Security posture
 

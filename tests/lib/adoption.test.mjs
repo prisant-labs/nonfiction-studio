@@ -80,7 +80,11 @@ test('an unknown element name is an error, not a silent false', () => {
 });
 
 test('PLUGIN_FILES names the plugin\'s own files in each bible folder', () => {
-  assert.deepEqual(adoption.PLUGIN_FILES.research, ['evidence-log.md', 'open-questions.md', 'packets/', 'sources.md']);
+  assert.deepEqual(
+    adoption.PLUGIN_FILES.research,
+    ['evidence-log.md', 'open-questions.md', 'packets/', 'permissions.md', 'sources.md'],
+    'the research element lists the permissions log (ADR-0032 Decision 5), in code-unit order',
+  );
   assert.ok(adoption.PLUGIN_FILES.structure.includes('chapter-list.md'));
   assert.deepEqual(
     adoption.PLUGIN_FILES.structure,
@@ -148,6 +152,12 @@ test('the promise ledger counts as the plugin\'s own file in a shared structure/
   const root = track(adoptFixture('scope-ledger', { sharedFolders: [{ folder: 'structure', consented: '2026-10-05' }] }));
   assert.equal(allow('structure-architect', join(root, 'structure', 'promise-ledger.md'), root), null);
   assert.equal(typeof allow('structure-architect', join(root, 'structure', 'promise-ledger-notes.md'), root), 'string');
+});
+
+test('the permissions log counts as the plugin\'s own file in a shared research/ (ADR-0032 Decision 5)', () => {
+  const root = track(adoptFixture('scope-permissions'));
+  assert.equal(allow('research-librarian', join(root, 'research', 'permissions.md'), root), null);
+  assert.equal(typeof allow('research-librarian', join(root, 'research', 'permissions-notes.md'), root), 'string');
 });
 
 test('a shared context/ narrows thesis-architect to the plugin\'s context files', () => {

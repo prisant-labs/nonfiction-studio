@@ -64,7 +64,7 @@ The optional `risk` field, added by [ADR-0031 (claim risk field)](../adr/ADR-003
 | `named-living-person` | A claim about an identifiable living person, especially one that could damage a reputation | The author, `research-librarian`, `fact-checker` |
 | `legal-medical-financial` | A claim a reader might act on in law, health or money | The author, `research-librarian`, `fact-checker` |
 | `contested-science` | A claim on which qualified sources disagree | The author, `research-librarian`, `fact-checker` |
-| `quoted-material` | A quotation or close reproduction of someone else's words, which may also need permission | The author, `research-librarian`, `fact-checker` |
+| `quoted-material` | A quotation or close reproduction of someone else's words, which may also need permission; an item that may need it is logged in [the permissions log](permissions.md) | The author, `research-librarian`, `fact-checker` |
 
 A missing value means "unclassified", and so does any value outside this list, including a different case (`Routine`) or a trailing space. The gate treats an unclassified entry exactly as it treated every entry before this field existed, and it never reads a missing value as `routine`.
 
