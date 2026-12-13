@@ -37,6 +37,18 @@ The `scope` enum maps to Amazon KDP's AI content disclosure categories:
 | `assisted` | AI edited or suggested against author-written text; the content originates from the author |
 | `mechanical` | Formatting, snapshotting, or scanning with no authored content involved |
 
+### What the `PostToolBatch` hook records for a chapter write
+
+The hook appends one record for each `Write` or `Edit` call to a chapter file in a batch, in call order.
+
+- **Scope by tool.** A `Write` is `generated` and an `Edit` is `assisted`.
+- **An anchor-only edit is `mechanical`.** An `Edit` whose only change is to add, remove or reorder `[promise: PROM-nnnn]` or `[pays: PROM-nnnn]` anchors changes no word of the chapter, so its record is `mechanical`. Line endings and runs of whitespace are ignored in that comparison. An edit that also changes a word stays `assisted`. See [ADR-0033 (promise ledger)](../adr/ADR-0033-promise-ledger.md) for the anchors.
+- **A write that failed is not recorded.** A call that another hook denied, that the permission mode refused, or that failed input validation still reaches the hook. A call counts as failed only when both of these hold:
+  - its `tool_response` begins with one of the failure messages Claude Code was observed to send: `<tool_use_error>`, `PreToolUse:<tool> hook error:`, or `Permission to use <tool> has been denied`;
+  - the file now does not show the call's text, by the rule of [the provenance record](provenance.md): a `Write` whose `content` the file does not hold, or an `Edit` whose non-empty `new_string` the file does not hold.
+
+  A chapter gets no record only when every call to it in the batch failed. When one call landed, every call to that chapter is recorded. A success message keeps the record even if another plugin's hook reformatted the file afterwards. An unrecognized message, an `Edit` with an empty `new_string`, or a file the hook cannot read all count as landed. So the log errs toward recording AI use, never toward hiding it.
+
 ## Placement and append rules
 
 - The file is created as an empty zero-byte file at scaffold time and seeded at `templates/book-scaffold/_nonfiction-studio/ai-use-log.jsonl`.

@@ -657,8 +657,16 @@ export function beforeShellCommand(root, command, call) {
  * validation never fires PreToolUse but still appears in PostToolBatch (2026-12-12 probe), so
  * PostToolBatch must not read its absence as a missed handshake. Ambiguous cases count as
  * landed, which records a gap rather than hiding a change.
+ *
+ * Exported because the PostToolBatch hook applies the same rule to the AI-use log: a chapter
+ * whose every call in the batch provably did not land gets no AI-use record, so one meaning of
+ * "landed" serves both.
+ *
+ * @param {{toolName:string, toolInput:object}} call
+ * @param {string|null} raw - the file's text now, or null when it cannot be read
+ * @returns {boolean}
  */
-function callMayHaveLanded(call, raw) {
+export function callMayHaveLanded(call, raw) {
   if (raw === null) return false;
   const input = call.toolInput && typeof call.toolInput === 'object' ? call.toolInput : {};
   const text = toLf(raw);

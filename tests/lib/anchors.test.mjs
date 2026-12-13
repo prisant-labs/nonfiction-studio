@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ANCHOR_KINDS, PROMISE_ID_PREFIX, scanAnchors, stripAnchors
+  ANCHOR_KINDS, PROMISE_ID_PREFIX, scanAnchors, stripAnchors, isAnchorOnlyChange
 } from '../../hooks/lib/anchors.mjs';
 
 test('the prefix constant is PROM and every evaluated target grammar is built from it', () => {
@@ -94,4 +94,36 @@ test('totality: the scanner and the strip never throw, whatever they are given',
 test('scanner is file-agnostic: it takes any text and any path', () => {
   const found = scanAnchors('A thesis line. [promise: PROM-0001]', 'structure/thesis.md');
   assert.equal(found[0].file, 'structure/thesis.md');
+});
+
+// isAnchorOnlyChange: the AI-use log calls an Edit "mechanical" when it only adds or removes
+// evaluated anchors, because an anchor changes no word of the chapter (2026-12-12 follow-up).
+test('isAnchorOnlyChange: an anchor added after a sentence is anchor-only', () => {
+  assert.equal(isAnchorOnlyChange('The tide turns.', 'The tide turns. [promise: PROM-0001]'), true);
+  assert.equal(isAnchorOnlyChange('It paid off.', 'It paid off. [pays: PROM-0002]'), true);
+});
+
+test('isAnchorOnlyChange: an anchor removed is anchor-only, and CRLF does not matter', () => {
+  assert.equal(isAnchorOnlyChange('Line one. [pays: PROM-0003]\r\nLine two.', 'Line one.\nLine two.'), true);
+});
+
+test('isAnchorOnlyChange: a word change beside an anchor is not anchor-only', () => {
+  assert.equal(isAnchorOnlyChange('The tide turns.', 'The tide turned. [promise: PROM-0001]'), false);
+});
+
+test('isAnchorOnlyChange: identical text, and a whitespace-only change with no anchor, are not anchor-only', () => {
+  assert.equal(isAnchorOnlyChange('Same text. [promise: PROM-0001]', 'Same text. [promise: PROM-0001]'), false);
+  assert.equal(isAnchorOnlyChange('Two  spaces.', 'Two spaces.'), false);
+  assert.equal(isAnchorOnlyChange('Held. [pays: PROM-0004]  Next.', 'Held. [pays: PROM-0004] Next.'), false,
+    'an existing anchor does not make a whitespace-only change anchor-only');
+});
+
+test('isAnchorOnlyChange: a reserved kind is ordinary text, so adding one is not anchor-only', () => {
+  assert.equal(isAnchorOnlyChange('See the map.', 'See the map. [see: 03-maps]'), false);
+});
+
+test('isAnchorOnlyChange: a malformed anchor is ordinary text, and non-strings are never anchor-only', () => {
+  assert.equal(isAnchorOnlyChange('Text.', 'Text. [promise: PROM-1]'), false);
+  assert.equal(isAnchorOnlyChange(undefined, 'Text. [promise: PROM-0001]'), false);
+  assert.equal(isAnchorOnlyChange('Text.', null), false);
 });

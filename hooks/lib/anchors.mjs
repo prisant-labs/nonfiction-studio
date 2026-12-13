@@ -106,3 +106,29 @@ export function stripAnchors(text) {
   }
   return t;
 }
+
+/**
+ * Whether a change from one text to another only adds or removes evaluated anchors. The
+ * `PostToolBatch` hook uses it to log such an `Edit` as `mechanical` in the AI-use log rather than
+ * `assisted`, because an anchor changes no word of the chapter. Both sides are compared with their
+ * anchors removed, line endings converted to LF, and every run of whitespace read as one space, so
+ * the space placed before an inserted anchor does not count as a change. A change must actually
+ * add, remove or reorder an anchor: a whitespace-only change is not anchor-only, even in a passage
+ * that already holds one. Reserved kinds and
+ * malformed anchors are ordinary text. A non-string is never anchor-only.
+ *
+ * @param {string} before
+ * @param {string} after
+ * @returns {boolean}
+ */
+export function isAnchorOnlyChange(before, after) {
+  if (typeof before !== 'string' || typeof after !== 'string') return false;
+  const lf = s => s.replace(/\r\n?/g, '\n');
+  const b = lf(before);
+  const a = lf(after);
+  if (b === a) return false;
+  const words = s => stripAnchors(s).replace(/\s+/g, ' ').trim();
+  if (words(b) !== words(a)) return false;
+  const anchorsIn = s => (s.match(evaluatedAnchorRegex()) || []).join('\n');
+  return anchorsIn(b) !== anchorsIn(a);
+}

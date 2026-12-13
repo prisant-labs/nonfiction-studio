@@ -43,7 +43,7 @@ The `due` chapter is the chapter whose Payoff delivers the promise. The skill ma
 
 Anchors never change word counts, voice measurements or the provenance record. The stylometry preprocessor and the provenance record both strip them, as they strip claim markers, so adding an anchor never moves a measurement. The gate's `promise_coverage` check warns by default. It blocks only when the book sets that check's mode and the top-level `gate.mode` to `block`, and it is absent from the gate report when the book has no ledger. See [the promise ledger format](../../formats/promise-ledger.md) for the grammar.
 
-One thing does record an insertion. The plugin's hook logs an edit to a chapter file in the AI-use log as an `assisted` record, by the tool used, so an anchor insertion appears there. The skill tells you this before the first insertion. The [nfs-disclosure-report skill](nfs-disclosure-report.md) still asks you to confirm every category, and an anchor adds no words.
+One thing does record an insertion. The plugin's hook logs an edit that only places an anchor in the AI-use log as a `mechanical` record, because it changes no word of the chapter, so an anchor insertion appears there without counting as AI help with the text. The skill tells you this before the first insertion. The [nfs-disclosure-report skill](nfs-disclosure-report.md) still asks you to confirm every category, and an anchor adds no words.
 
 You remove the anchors before publication, as you remove claim markers.
 

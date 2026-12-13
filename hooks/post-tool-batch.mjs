@@ -69,7 +69,8 @@ import { countWords } from './lib/stylometry-engine.mjs';
 import { proseOf, proseBoundaryAt } from './lib/prose.mjs';
 import { resolveAgentLabel, foldForCompare } from './lib/agent-identity.mjs';
 import { DEMOTION_FALLBACK_STATUS, parseDecisionsLog, isEligibleForFinal } from './lib/status-engine.mjs';
-import { afterToolBatch } from './lib/provenance.mjs';
+import { afterToolBatch, callMayHaveLanded } from './lib/provenance.mjs';
+import { isAnchorOnlyChange } from './lib/anchors.mjs';
 
 // ---------------------------------------------------------------------------
 // Drain stdin - the platform delivers event JSON here on every invocation.
@@ -303,7 +304,9 @@ function insertAtRegistryPosition(chapters, newEntry, registry) {
 // Chapter writes (Write or Edit with file_path inside chapters/):
 //   - Deduplicated by resolved abs path; later entries override earlier ones
 //     for the same file (last tool call to a file determines the scope logged).
-//   - scope: "generated" for Write, "assisted" for Edit.
+//   - scope: "generated" for Write, "assisted" for Edit. At logging time, below, an
+//     Edit that only places an anchor becomes "mechanical", and a chapter whose
+//     every call failed gets no AI-use record at all.
 //
 // Dispatches (Task or Agent tool calls):
 //   - Each call produces a separate ai-use-log record (no deduplication).
@@ -345,7 +348,7 @@ for (const call of toolCalls) {
     if (isChapterPath(absPath)) {
       const scope = toolName === 'Write' ? 'generated' : 'assisted';
       chapterWrites.set(absPath, { scope });
-      chapterCallLog.push({ absPath, scope });
+      chapterCallLog.push({ absPath, scope, toolName, toolInput, toolResponse: call.tool_response });
     } else if (isProgressJsonPath(absPath)) {
       progressTouched = true;
     }
@@ -632,15 +635,62 @@ for (const { slug, newCount, relPath } of chapterDetails.values()) {
 // from the additionalContext block below instead.
 const demotionsBySlug = new Map(demotions.map(d => [d.slug, d]));
 
-for (const { absPath, scope } of chapterCallLog) {
+// Which chapters this batch actually wrote. A call another hook denied, the permission mode
+// refused, or input validation rejected still appears in tool_calls (2026-12-12 platform probe),
+// and logging it would count AI use that never happened. A call counts as failed only when BOTH
+// signals say so: its tool_response is one of the failure messages the probe recorded
+// (FAILED_RESPONSE_RE), AND the file now does not show the call's text (callMayHaveLanded, the
+// provenance record's rule in docs/formats/provenance.md). Neither alone is enough. The file test
+// alone would drop a real write that another plugin's hook reformatted before this hook ran; the
+// response test alone would trust wording that Claude Code may change. A chapter is skipped only
+// when EVERY call to it failed. Anything unrecognized, or a file that cannot be read, counts as
+// landed, so the log errs toward recording AI use, never toward hiding it. Only the AI-use records
+// use this: the recount above is harmless for an unchanged file, and an edit-driven demotion stays
+// on the conservative side.
+const FAILED_RESPONSE_RE = /^(?:<tool_use_error>|PreToolUse:\w+ hook error:|Permission to use \w+ has been denied)/;
+function callFailed(call, raw) {
+  const resp = call.toolResponse;
+  if (typeof resp !== 'string' || !FAILED_RESPONSE_RE.test(resp.trimStart())) return false;
+  return !callMayHaveLanded({ toolName: call.toolName, toolInput: call.toolInput }, raw);
+}
+const landedPaths = new Set();
+{
+  const callsByPath = new Map();
+  for (const c of chapterCallLog) {
+    if (!callsByPath.has(c.absPath)) callsByPath.set(c.absPath, []);
+    callsByPath.get(c.absPath).push(c);
+  }
+  for (const [absPath, calls] of callsByPath) {
+    let raw;
+    try {
+      raw = existsSync(absPath) ? readFileSync(absPath, 'utf8') : null;
+    } catch {
+      landedPaths.add(absPath);
+      continue;
+    }
+    if (!calls.every(c => callFailed(c, raw))) {
+      landedPaths.add(absPath);
+    }
+  }
+}
+
+for (const { absPath, scope: callScope, toolName, toolInput } of chapterCallLog) {
   const detail = chapterDetails.get(absPath);
   if (!detail) continue;
+  if (!landedPaths.has(absPath)) continue;
   const { slug, newCount, relPath } = detail;
   const prev = prevCounts.get(slug) ?? 0;
   const delta = newCount - prev;
   const deltaStr = delta >= 0 ? '+' + delta : String(delta);
+  // An Edit that only adds or removes [promise:] or [pays:] anchors changes no word of the
+  // chapter (ADR-0033, promise ledger), so it is bookkeeping, not AI assistance with the text.
+  const anchorOnly = toolName === 'Edit' &&
+    isAnchorOnlyChange(toolInput.old_string, toolInput.new_string);
+  const scope = anchorOnly ? 'mechanical' : callScope;
   const verb = scope === 'generated' ? 'Wrote' : 'Edited';
-  let summary = verb + ' ' + relPath + ': ' + newCount + ' words (delta ' + deltaStr + ').';
+  let summary = anchorOnly
+    ? 'Placed or removed a promise-ledger anchor in ' + relPath + '; no words changed.'
+    : verb + ' ' + relPath + ': ' + newCount + ' words (delta ' + deltaStr + ').';
   const demotion = demotionsBySlug.get(slug);
   if (demotion) {
     summary += ' Status demoted: final -> ' + demotion.to + ' (' + demotion.reason + ').';

@@ -54,7 +54,7 @@ The ledger file exists, so the skill reads it and adds one block after its last 
 
 ## Step 6 - The anchors
 
-The due chapter has no file, so the skill proposes the promise anchor only and says that the payoff anchor waits for that chapter. It tells the author what an insertion does: it adds the anchor text after the sentence, changes no word, and is logged by the hook as an `assisted` edit to the chapter.
+The due chapter has no file, so the skill proposes the promise anchor only and says that the payoff anchor waits for that chapter. It tells the author what an insertion does: it adds the anchor text after the sentence, changes no word, and is logged by the hook as a `mechanical` record for the chapter.
 
 | # | Anchor | File | Sentence |
 |---|---|---|---|

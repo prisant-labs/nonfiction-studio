@@ -81,6 +81,15 @@ The skill writes `production/disclosure-report.md` and nothing else.
 - **KDP changes its wording.** The report links the guidelines and dates the check, and tells the author to check the platform's current wording before answering.
 - **Writes the log never saw.** Writes outside the chapters folder, edits outside the plugin, and edits in a session without hooks leave no record. The skill asks about such text directly, and the report names the limit.
 
+## Amendment (2026-12-12): two exceptions to scope by tool
+
+The maintainer approved this change on 2026-12-12 as part of the v0.7.1 cleanup. Both exceptions came out of the v0.7.0 build. The proposal rule in Decision 3 is unchanged; what changes is the input it reads.
+
+- **An edit that only places a promise anchor is `mechanical`.** The `PostToolBatch` hook used to log such an `Edit` as `assisted`, so a chapter the author wrote alone, with only anchors added by `nfs-promise-pass`, was proposed as AI-assisted. An anchor changes no word of the chapter (ADR-0033, promise ledger), so the hook now logs it as `mechanical`, and that chapter is proposed as no AI content.
+- **A write that did not land is not logged.** A chapter `Write` or `Edit` that another hook denied, that the permission mode refused, or that failed input validation still reached the hook, which logged it as AI use. The hook now skips a chapter only when every call to it failed. A call counts as failed only when its response is a known failure message and the file also does not show the call's text. Anything less certain is still logged, so the log errs toward recording AI use.
+
+Records already in a book's log are not rewritten, so a proposal drawn from them stays as it was. The author still confirms every category. The rule is described in `docs/formats/ai-use-log.md`.
+
 ## Not decided here
 
 - **The training-data caution (FR-C-06).** It needs a log field that records web use, which is a change to the log format.
