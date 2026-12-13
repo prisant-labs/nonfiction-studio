@@ -1,6 +1,7 @@
 // what-it-is:   the evidence-log, sources, and promise ledger parser and serializer
 // what-it-does: parses research/evidence-log.md (S-08 section 6 grammar) and research/sources.md
-//               (S-08 section 7 grammar), and structure/promise-ledger.md (ADR-0033, promise ledger) into
+//               (S-08 section 7 grammar), structure/promise-ledger.md (ADR-0033, promise ledger), and
+//               research/permissions.md (ADR-0032, provenance and attestations, Decision 5) into
 //               typed entry arrays; serializes them back byte-faithfully;
 //               exports the resolvedStatuses set for coverage checks
 // why:          the grammar docs are law; one shared parser eliminates drift between ns-claims,
@@ -9,7 +10,7 @@
 //               hooks/lib/doctor-engine.mjs, hooks/lib/gate-engine.mjs, hooks/lib/orientation.mjs,
 //               hooks/lib/overlap-engine.mjs (parseEvidenceLog, for corpus discovery over
 //               research/evidence-log.md's verbatim fields), and hooks/lib/promise-engine.mjs
-//               (parsePromiseLedger)
+//               (parsePromiseLedger); doctor-engine.mjs also reads parsePermissionsLog
 
 // --- resolvedStatuses -----------------------------------------------------------
 // Corrected coverage rule (adjudicated 2026-07-18, TSK-015 ledger grammar review):
@@ -26,6 +27,7 @@ import { PROMISE_ID_PATTERN } from './anchors.mjs';
 const EV_HEADING = /^### (EV-\d{4}) \(([^)]+)\)$/;
 const SRC_HEADING = /^### (SRC-\d{4}) \(([^)]+)\)$/;
 const PROM_HEADING = new RegExp('^### (' + PROMISE_ID_PATTERN + ') \\(([^)]+)\\)$');
+const PERM_HEADING = /^### (PERM-\d{4}) \(([^)]+)\)$/;
 
 // Known EV fields (in canonical order).
 // 'verbatim' (D-07 (claim ledger with stable IDs) amendment, per OPP-D03: quote fidelity
@@ -62,6 +64,12 @@ const SRC_KNOWN = new Set(['type', 'nature', 'author', 'title', 'year', 'publish
 // Known PROM fields (ADR-0033). There is no `paid` field on purpose: paid is computed from the
 // anchors, never stored, so a `paid` bullet an author adds lands in `extra` and changes nothing.
 const PROM_KNOWN = new Set(['promise', 'due', 'status', 'added-by', 'date']);
+
+// Known PERM fields (ADR-0032, provenance and attestations, Decision 5). The record names what the
+// item is, its type, the rights holder, the chapters, linked EV entries, a status and where the grant
+// is kept; `reason` carries the author's reason for `not-required`, and `added-by` and `date` follow
+// the evidence log. `type` is free text: the plugin keeps no list of item types.
+const PERM_KNOWN = new Set(['item', 'type', 'holder', 'chapters', 'evidence', 'status', 'grant', 'reason', 'added-by', 'date']);
 
 // --- Shared parsing helpers -----------------------------------------------------
 
@@ -319,4 +327,39 @@ export function parsePromiseLedger(text) {
  */
 export function serializePromiseLedger(entries) {
   return entries.map(e => serializeEntry(e, PROM_CANONICAL)).join('\n\n');
+}
+
+// --- Permissions log (ADR-0032, provenance and attestations, Decision 5) ----------
+
+/**
+ * The four status values of a permissions entry, in the record's order. `granted` and
+ * `not-required` clear an item, and only the author sets them; the doctor checks only that a status
+ * is one of the four, because `added-by` records who logged an entry, not who last changed it.
+ */
+export const PERMISSION_STATUSES = new Set(['needed', 'requested', 'granted', 'not-required']);
+
+/**
+ * Identity coercion for PERM fields (all stored as strings, including the comma-separated
+ * `chapters` and `evidence` lists, which a reader splits itself).
+ */
+function coercePerm(key, value) {
+  return value;
+}
+
+/**
+ * Parses research/permissions.md text into an array of permission entries. Only
+ * `### PERM-nnnn (handle)` headings and their bullet fields are read; any other text is a free
+ * preamble. Each entry carries the known fields (left undefined when absent, for the doctor to
+ * judge), an 'extra' map for unknown fields, '_fieldOrder', and 'line', the 1-based line of its
+ * heading. A `\r\n` ending reads exactly as `\n`. Never throws: a value that is not a string has no
+ * entries.
+ *
+ * Known fields: item, type, holder, chapters, evidence, status, grant, reason, added-by, date.
+ *
+ * @param {string} text - full content of research/permissions.md
+ * @returns {object[]} array of PERM entry objects
+ */
+export function parsePermissionsLog(text) {
+  if (typeof text !== 'string') return [];
+  return parseBlocks(text.replace(/\r\n/g, '\n'), PERM_HEADING, PERM_KNOWN, coercePerm, true);
 }

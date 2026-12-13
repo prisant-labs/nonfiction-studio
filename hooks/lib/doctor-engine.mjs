@@ -6,6 +6,8 @@
 //               style-profile structure and baseline-consistency (F-CI-08, voice quality
 //               unchecked, deterministic half: closes docs/formats/style-profile.md's two
 //               previously-unbuilt promises, config agreement and Exemplars path resolution)
+//               and the permissions-log grammar (ADR-0032, provenance and attestations,
+//               Decision 5)
 // why:          one engine module isolates all logic for testing without CLI overhead;
 //               integrates ledger.mjs parsers, claims-engine.mjs marker scan, and
 //               stylometry-engine.mjs word counter as the single word-counting authority
@@ -25,7 +27,7 @@ import { proseOf, proseBoundaryAt } from './prose.mjs';
 import { ELEMENTS, adoptionAt } from './adoption.mjs';
 import { fileURLToPath } from 'node:url';
 
-import { parseEvidenceLog, parseSources, RISK_VALUES } from './ledger.mjs';
+import { parseEvidenceLog, parseSources, parsePermissionsLog, PERMISSION_STATUSES, RISK_VALUES } from './ledger.mjs';
 import { scanChapter } from './claims-engine.mjs';
 import { readAiUseLog, chapterCoverage } from './ai-use-log.mjs';
 import { unreadableRecordFindings } from './provenance.mjs';
@@ -141,6 +143,7 @@ const SNAPSHOT_NAME_RE = /^[^.].*\.[0-9]{8}T[0-9]{6}(?:[0-9]{3})?Z(?:-[0-9]+)?\.
 
 // Source-ID pattern
 const SRC_ID_RE = /^SRC-\d{4}$/;
+const EV_ID_RE = /^EV-\d{4}$/;
 
 // ---------------------------------------------------------------------------
 // Lightweight JSON Schema validator (handles the keywords used in progress.schema.json)
@@ -1167,5 +1170,57 @@ export function runChecks(root) {
   // The rest of the record is read through `ns-doctor --provenance`.
   findings.push(...unreadableRecordFindings(root));
 
+  // ---- 14. Permissions log grammar (ADR-0032, provenance and attestations, Decision 5) ----
+  // research/permissions.md belongs to the claims element, like the evidence log, so it is read
+  // only once claims is adopted. The check is grammar only: whether an item needs permission is the
+  // author's legal judgment, which the plugin never makes. It does not test who set a clearing
+  // status, because `added-by` records who logged an entry, not who last changed its status.
+  if (adoption.elements.claims) findings.push(...permissionsFindings(root));
+
   return { findings, notices };
+}
+
+/**
+ * Grammar findings for research/permissions.md: a missing `item`, `type` or `status`, a status
+ * outside the four values, a `not-required` entry with no `reason`, and an `evidence` item that is
+ * not an EV ID. A missing or unreadable file has no findings.
+ *
+ * @param {string} root - book root
+ * @returns {object[]} findings of type perm-grammar.malformed-entry
+ */
+export function permissionsFindings(root) {
+  const logPath = join(root, 'research', 'permissions.md');
+  if (!existsSync(logPath)) return [];
+  let text;
+  try {
+    text = readFileSync(logPath, 'utf8');
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const entry of parsePermissionsLog(text)) {
+    const bad = [];
+    for (const field of ['item', 'type', 'status']) {
+      if (entry[field] === undefined || entry[field] === '') bad.push('missing required field "' + field + '"');
+    }
+    if (entry.status !== undefined && entry.status !== '' && !PERMISSION_STATUSES.has(entry.status)) {
+      bad.push('status "' + entry.status + '" is not one of: ' + [...PERMISSION_STATUSES].join(', '));
+    }
+    if (entry.status === 'not-required' && (entry.reason === undefined || entry.reason === '')) {
+      bad.push('status is not-required but "reason" is missing; only a reason from the author clears an item without a grant');
+    }
+    if (typeof entry.evidence === 'string' && entry.evidence !== '') {
+      for (const item of entry.evidence.split(',').map(x => x.trim())) {
+        if (!EV_ID_RE.test(item)) bad.push('evidence "' + item + '" is not an EV ID (EV-nnnn)');
+      }
+    }
+    if (bad.length > 0) {
+      out.push({
+        type: 'perm-grammar.malformed-entry',
+        path: 'research/permissions.md#' + entry.id,
+        message: entry.id + ': ' + bad.join('; ')
+      });
+    }
+  }
+  return out;
 }

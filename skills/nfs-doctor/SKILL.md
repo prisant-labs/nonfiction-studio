@@ -34,6 +34,7 @@ Skill inputs read (by the engine via `--project=.`, in the `report`, `migrate`, 
 - `context/style-profile.md` (style-profile structure and baseline-consistency check: seven required sections present and in order once populated, `Baseline reference` field completeness, agreement with `config.json`'s stylometry baseline, Exemplars path resolution; a pre-capture stub is a notice unless `config.json` already carries a baseline)
 - the state folder's `ai-use-log.jsonl` and the `chapters/*.md` file listing (ai-use-log coverage check: parsed tolerantly, a malformed non-blank line is a finding naming its line number; per chapter, a filesystem mtime newer than its newest covering record - or no covering record at all - is an "uncovered writing window" notice; the report always states the coverage fraction)
 - the state folder's `provenance/` folder, when present (provenance record check: a record that is not readable JSON of the current record version is a finding; the next chapter write restarts it)
+- `research/permissions.md`, when present and once `claims` is adopted (permissions-log grammar check: required fields, the four status values, a `reason` on every `not-required` entry, `EV-nnnn` IDs in `evidence`)
 
 In `install-statusline` mode only, the skill itself (not the engine, and not via `--project=.`)
 also reads, and conditionally writes, `~/.claude/settings.json` - a user-scope file outside any
@@ -57,7 +58,7 @@ Parse the mode argument from the supplied tokens. The default mode when no argum
   section, immediately after this Step 1).
 - **`validate`:** The `validate` argument is subsumed into `report` in v1. The full check inventory already includes all schema validation. State the following and continue with mode `report`:
 
-  > The `validate` argument is an alias for `report` in v1: the full check inventory (structure, schemas, EV/SRC grammar, orphan markers, cross-references, word-count coherence, config coercion, snapshot naming, style-profile structure, ai-use-log coverage, provenance records) covers all schema validation. Running `report` now.
+  > The `validate` argument is an alias for `report` in v1: the full check inventory (structure, schemas, EV/SRC grammar, orphan markers, cross-references, word-count coherence, config coercion, snapshot naming, style-profile structure, ai-use-log coverage, provenance records, permissions log) covers all schema validation. Running `report` now.
 
 - **`fix`:** State the following and halt without making any tool calls:
 
@@ -222,7 +223,7 @@ Parse stdout as JSON. Present the clean pass:
 
 > Doctor verdict: PASS. Bible integrity check complete; no issues found.
 >
-> Schema version: 2. Checks run: bible structure, progress.json schema, meta.json and config.json shape, EV grammar, SRC grammar, orphan claim markers, orphan SRC references, word-count coherence, config-coercion notice, snapshot naming, style-profile structure, ai-use-log coverage, provenance records.
+> Schema version: 2. Checks run: bible structure, progress.json schema, meta.json and config.json shape, EV grammar, SRC grammar, orphan claim markers, orphan SRC references, word-count coherence, config-coercion notice, snapshot naming, style-profile structure, ai-use-log coverage, provenance records, permissions log.
 >
 > The doctor wrote no files. All reads were against the committed bible tree.
 
@@ -248,6 +249,7 @@ Parse stdout as JSON. Group findings by the prefix of the `type` field (the segm
 | `style-profile` | Style profile structure | `context/style-profile.md` is missing a required section, has sections out of order, is missing a `Baseline reference` field, disagrees with `config.json`'s stylometry baseline, has a broken `Exemplars` path, or is a stub alongside an already-captured baseline. Edit the named section, field, or path directly, or re-run `/nonfiction-studio:nfs-capture-voice` to resynchronize both files. |
 | `ai-use-log` | AI use log | A line in the state folder's `ai-use-log.jsonl` is not valid JSON. Edit or remove the named line (by line number); every other line is unaffected, since the file is append-only and each line is an independent record. |
 | `provenance` | Provenance record | A file in the state folder's `provenance/` folder is not a readable provenance record. Nothing needs fixing by hand: the next write to that chapter restarts its record with every paragraph unknown and notes the restart. To restart it now, delete the named `.json` file and its `.last.md` baseline. |
+| `perm-grammar` | Permissions log grammar | A permissions-log entry is malformed: a missing `item`, `type` or `status`, a status outside `needed`, `requested`, `granted` and `not-required`, a `not-required` entry with no `reason`, or an `evidence` item that is not an `EV-nnnn` ID (ADR-0032, provenance and attestations). Suggested next step: edit `research/permissions.md` to correct the named entry. Never write a `reason`, or a status of `granted` or `not-required`, on the author's behalf: whether a use needs permission is the author's judgment, and the plugin gives no legal advice. Ask the author instead. |
 
 Present the grouped findings in this order (any group with zero findings is omitted):
 

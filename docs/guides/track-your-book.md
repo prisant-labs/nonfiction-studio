@@ -62,6 +62,24 @@ ns-claims --by-risk
 
 Read the `routine` group: each entry there softens the gate once you set the key. `ns-doctor` reports a `routine` entry that an agent added, and a value that is not one of the five. The [ns-claims CLI reference](../reference/cli/ns-claims.md#claims-by-risk) shows the full output.
 
+### Log what may need permission
+
+A long quotation, an epigraph, song lyrics, an image or an interview may need a rights holder's permission before the book is published. Keep one list of them in `research/permissions.md`, one entry per item:
+
+```markdown
+### PERM-0001 (epigraph, opening lines)
+- item: Opening two sentences of the 1968 essay, 41 words
+- type: epigraph
+- holder: The author's estate
+- chapters: 01-the-signal
+- evidence: EV-0013
+- status: needed
+```
+
+The status is one of `needed`, `requested`, `granted` or `not-required`. Move it along as you ask and hear back, and note in `grant` where you keep the grant. A `not-required` entry needs a `reason` line in your own words. Whether a use needs permission is a legal judgment, and the plugin never makes it: it keeps your reason and nothing more.
+
+When the research agent logs a quotation with `risk: quoted-material`, it may add a `needed` entry for it. It never sets any other status. `ns-doctor` reports an entry that is missing a field, uses another status, or has no reason for `not-required`. The [permissions log format](../formats/permissions.md) defines every field. The file is optional, and a book without it sees no change.
+
 ### Keep your promises
 
 A promise is something the book tells the reader it will deliver, such as "by the end you will be able to run a listening tour". The easiest way to start a ledger is `/nonfiction-studio:nfs-promise-pass`: it proposes entries from your thesis and outline, records only the ones you accept, and asks before it places each anchor. See the [nfs-promise-pass skill reference](../reference/skills/nfs-promise-pass.md). You can also write an entry in `structure/promise-ledger.md` yourself:
