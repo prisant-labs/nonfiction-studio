@@ -141,7 +141,8 @@ A pending entry with no source yet identified:
 ## Consumed by
 
 - `bin/ns-claims` (TSK-025 (ns-claims engine)): resolves every `[claim: EV-NNNN]` chapter marker against this file, computes per-chapter `open_claim_count`, and produces the coverage report. With `--quotes` (OPP-D03 (quote fidelity and source packets)), resolves every `[quote: EV-nnnn]` marker against `verbatim` instead; with `--packets`, generates the per-chapter research packets under `research/packets/`.
-- `bin/ns-doctor` (TSK-028 (ns-doctor engine)): validates field presence and value constraints, cross-references every `source` field against `research/sources.md`, and reports orphaned or missing EV IDs.
+- `bin/ns-claims --by-risk` ([ADR-0031 (claim risk field)](../adr/ADR-0031-claim-risk-field.md)): lists every entry grouped by its `risk` value, with its `status`, `added-by` and the chapters that cite it.
+- `bin/ns-doctor` (TSK-028 (ns-doctor engine)): validates field presence and value constraints, including an optional `risk` value, cross-references every `source` field against `research/sources.md`, reports orphaned or missing EV IDs, and reports a `risk: routine` entry whose `added-by` is not `author`.
 - `fact-checker`: reads entries, updates the `status` field, and may add or raise a `risk` value (never `routine`); never modifies claim text.
 - `drafting-partner`: reads entries regardless of status and anchors `[claim: EV-nnnn]` markers to any EV ID that exists in the ledger at drafting time, per the agent's own claim-marking rule; requiring `status: verified` entries only would mark every drafted sentence `[UNVERIFIED]` given the pipeline order.
 - `citation-manager`: reads entries for export-path citation assembly.

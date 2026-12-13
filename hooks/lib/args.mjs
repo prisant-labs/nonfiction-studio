@@ -59,6 +59,9 @@ const FLAG_DEFS = {
   // ADR-0033 (promise ledger): the ns-claims --promises mode, which checks the promise ledger
   // against the promise and payoff anchors in the chapters.
   'promises':       { type: 'boolean' },
+  // ADR-0031 (claim risk field): the ns-claims --by-risk mode, which lists evidence entries
+  // grouped by their risk value.
+  'by-risk':        { type: 'boolean' },
 };
 
 /**

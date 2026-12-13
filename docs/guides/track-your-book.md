@@ -54,6 +54,14 @@ Now an open claim on an entry you marked `routine` only warns, and every other o
 
 Without the key, nothing changes, even if your entries carry `risk` lines. `routine_mode` can only soften: a value stricter than the check's own mode is lowered to it. Only you mark an entry `routine`. The research and fact-checking agents may add the other four values, but never `routine`, because that is the value that stops a gap from blocking.
 
+To see every entry by its value, with who added it and which chapters cite it, run:
+
+```
+ns-claims --by-risk
+```
+
+Read the `routine` group: each entry there softens the gate once you set the key. `ns-doctor` reports a `routine` entry that an agent added, and a value that is not one of the five. The [ns-claims CLI reference](../reference/cli/ns-claims.md#claims-by-risk) shows the full output.
+
 ### Keep your promises
 
 A promise is something the book tells the reader it will deliver, such as "by the end you will be able to run a listening tour". The easiest way to start a ledger is `/nonfiction-studio:nfs-promise-pass`: it proposes entries from your thesis and outline, records only the ones you accept, and asks before it places each anchor. See the [nfs-promise-pass skill reference](../reference/skills/nfs-promise-pass.md). You can also write an entry in `structure/promise-ledger.md` yourself:
