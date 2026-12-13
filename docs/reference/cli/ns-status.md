@@ -296,7 +296,9 @@ the two must agree byte for byte.
 on the schema's `status` enum (`empty`, `outlined`, `drafting`, `drafted`, `revised`, `gated`,
 `final`) - requires a dated human attestation entry in `context/decisions.md`
 ([format reference](../../formats/decisions.md)): `actor: author` exactly (not a roster slug),
-all required fields present, and a `links` entry naming the chapter's slug. Some planning prose
+all required fields present, a `links` entry naming the chapter's slug, and either no `kind` or
+`kind: final-pass` ([ADR-0032 (provenance and attestations)](../../adr/ADR-0032-provenance-and-attestations.md)).
+An entry of any other kind, such as `permissions-reviewed`, never confers `final`. Some planning prose
 for this project calls this same terminal state "locked"; there is no separate `locked` value on
 the enum - it is `final` under a different name, reused rather than adding an eighth schema value
 for a rename that would force a version bump and a migration.

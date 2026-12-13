@@ -35,6 +35,7 @@ Skill inputs read (by the engine via `--project=.`, in the `report`, `migrate`, 
 - the state folder's `ai-use-log.jsonl` and the `chapters/*.md` file listing (ai-use-log coverage check: parsed tolerantly, a malformed non-blank line is a finding naming its line number; per chapter, a filesystem mtime newer than its newest covering record - or no covering record at all - is an "uncovered writing window" notice; the report always states the coverage fraction)
 - the state folder's `provenance/` folder, when present (provenance record check: a record that is not readable JSON of the current record version is a finding; the next chapter write restarts it)
 - `research/permissions.md`, when present and once `claims` is adopted (permissions-log grammar check: required fields, the four status values, a `reason` on every `not-required` entry, `EV-nnnn` IDs in `evidence`)
+- `context/decisions.md`, when present and once `brief` is adopted (decision-log kinds check: an unknown `kind`, and a compliance kind whose `links` name a chapter)
 
 In `install-statusline` mode only, the skill itself (not the engine, and not via `--project=.`)
 also reads, and conditionally writes, `~/.claude/settings.json` - a user-scope file outside any
@@ -58,7 +59,7 @@ Parse the mode argument from the supplied tokens. The default mode when no argum
   section, immediately after this Step 1).
 - **`validate`:** The `validate` argument is subsumed into `report` in v1. The full check inventory already includes all schema validation. State the following and continue with mode `report`:
 
-  > The `validate` argument is an alias for `report` in v1: the full check inventory (structure, schemas, EV/SRC grammar, orphan markers, cross-references, word-count coherence, config coercion, snapshot naming, style-profile structure, ai-use-log coverage, provenance records, permissions log) covers all schema validation. Running `report` now.
+  > The `validate` argument is an alias for `report` in v1: the full check inventory (structure, schemas, EV/SRC grammar, orphan markers, cross-references, word-count coherence, config coercion, snapshot naming, style-profile structure, ai-use-log coverage, provenance records, permissions log, decision-log kinds) covers all schema validation. Running `report` now.
 
 - **`fix`:** State the following and halt without making any tool calls:
 
@@ -223,7 +224,7 @@ Parse stdout as JSON. Present the clean pass:
 
 > Doctor verdict: PASS. Bible integrity check complete; no issues found.
 >
-> Schema version: 2. Checks run: bible structure, progress.json schema, meta.json and config.json shape, EV grammar, SRC grammar, orphan claim markers, orphan SRC references, word-count coherence, config-coercion notice, snapshot naming, style-profile structure, ai-use-log coverage, provenance records, permissions log.
+> Schema version: 2. Checks run: bible structure, progress.json schema, meta.json and config.json shape, EV grammar, SRC grammar, orphan claim markers, orphan SRC references, word-count coherence, config-coercion notice, snapshot naming, style-profile structure, ai-use-log coverage, provenance records, permissions log, decision-log kinds.
 >
 > The doctor wrote no files. All reads were against the committed bible tree.
 
@@ -250,6 +251,7 @@ Parse stdout as JSON. Group findings by the prefix of the `type` field (the segm
 | `ai-use-log` | AI use log | A line in the state folder's `ai-use-log.jsonl` is not valid JSON. Edit or remove the named line (by line number); every other line is unaffected, since the file is append-only and each line is an independent record. |
 | `provenance` | Provenance record | A file in the state folder's `provenance/` folder is not a readable provenance record. Nothing needs fixing by hand: the next write to that chapter restarts its record with every paragraph unknown and notes the restart. To restart it now, delete the named `.json` file and its `.last.md` baseline. |
 | `perm-grammar` | Permissions log grammar | A permissions-log entry is malformed: a missing `item`, `type` or `status`, a status outside `needed`, `requested`, `granted` and `not-required`, a `not-required` entry with no `reason`, or an `evidence` item that is not an `EV-nnnn` ID (ADR-0032, provenance and attestations). Suggested next step: edit `research/permissions.md` to correct the named entry. Never write a `reason`, or a status of `granted` or `not-required`, on the author's behalf: whether a use needs permission is the author's judgment, and the plugin gives no legal advice. Ask the author instead. |
+| `decision-kind` | Decision-log kinds | An entry in `context/decisions.md` carries a `kind` outside `final-pass`, `claim-free`, `disclosure-stance`, `permissions-reviewed` and `sensitivity-reviewed`, or a book-level compliance kind whose `links` name a chapter (ADR-0032, provenance and attestations). Suggested next step: show the author the named entry. An unknown kind confers nothing, so a misspelled `final-pass` no longer makes its chapter `final`; ask which kind they meant. A compliance kind should link the book-level file it attests, not a chapter. The log is append-only and the attestation is the author's: never edit or add an entry for them. |
 
 Present the grouped findings in this order (any group with zero findings is omitted):
 

@@ -179,7 +179,7 @@ A verdict is `pass`, `warn`, or `block`, and a block names the check and the fin
 - **Blocking, unless you turn it on.** The shipped configuration sets the top-level `gate.mode` to `warn`, so a failing check reports `warn` until you set `gate.mode` to `block` in `_nonfiction-studio/config.json`.
 - **Who attested.** An attestation records `author` as its actor. The plugin cannot tell who wrote that entry.
 
-**Promotion is a ceremony, not a status change.** Marking a chapter `final` requires a dated attestation entry in `context/decisions.md` with `author` as the actor and the chapter as the subject. If an attested chapter is edited afterward, it falls back automatically, so the board cannot claim a chapter is finished after it changed. Recorded in [ADR-0011 (tranche 2 decisions)](docs/adr/ADR-0011-tranche-2-decisions.md).
+**Promotion is a ceremony, not a status change.** Marking a chapter `final` requires a dated attestation entry in `context/decisions.md` with `author` as the actor and the chapter as the subject. An entry typed with another `kind`, such as a permissions review, never promotes a chapter ([ADR-0032 (provenance and attestations)](docs/adr/ADR-0032-provenance-and-attestations.md)). If an attested chapter is edited afterward, it falls back automatically, so the board cannot claim a chapter is finished after it changed. Recorded in [ADR-0011 (tranche 2 decisions)](docs/adr/ADR-0011-tranche-2-decisions.md).
 
 <div align="right">(<a href="#readme-top">back to top</a>)</div>
 

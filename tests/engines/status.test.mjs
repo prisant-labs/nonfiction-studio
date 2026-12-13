@@ -667,6 +667,7 @@ test('parseDecisionsLog: parses the format doc\'s human-attestation worked examp
     decision: 'Chapter 03 approved for gate after a full manual read.',
     rationale: 'Stylometry warned on drift but the technical section reads correctly for the audience.',
     links: '_nonfiction-studio/gate/03-the-signal.20260717T154022Z.json, EV-0031 (survey figure)',
+    kind: null, // untyped (ADR-0032, Decision 4): the worked example carries no kind line
   });
 });
 

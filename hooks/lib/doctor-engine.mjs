@@ -6,8 +6,8 @@
 //               style-profile structure and baseline-consistency (F-CI-08, voice quality
 //               unchecked, deterministic half: closes docs/formats/style-profile.md's two
 //               previously-unbuilt promises, config agreement and Exemplars path resolution)
-//               and the permissions-log grammar (ADR-0032, provenance and attestations,
-//               Decision 5)
+//               the permissions-log grammar (ADR-0032, provenance and attestations,
+//               Decision 5), and the decision-log kinds (ADR-0032, Decision 4)
 // why:          one engine module isolates all logic for testing without CLI overhead;
 //               integrates ledger.mjs parsers, claims-engine.mjs marker scan, and
 //               stylometry-engine.mjs word counter as the single word-counting authority
@@ -25,6 +25,7 @@ import { join, dirname, basename } from 'node:path';
 import { DEFAULT_STATE_DIR, stateDirOf, stateDirNameOf, chaptersDirNameOf } from './bible.mjs';
 import { proseOf, proseBoundaryAt } from './prose.mjs';
 import { ELEMENTS, adoptionAt } from './adoption.mjs';
+import { decisionEntriesAt, linksNameChapter, DECISION_KINDS, COMPLIANCE_KINDS } from './status-engine.mjs';
 import { fileURLToPath } from 'node:url';
 
 import { parseEvidenceLog, parseSources, parsePermissionsLog, PERMISSION_STATUSES, RISK_VALUES } from './ledger.mjs';
@@ -1177,7 +1178,61 @@ export function runChecks(root) {
   // status, because `added-by` records who logged an entry, not who last changed its status.
   if (adoption.elements.claims) findings.push(...permissionsFindings(root));
 
+  // ---- 15. Decision-log kinds (ADR-0032, provenance and attestations, Decision 4) ----
+  // context/decisions.md belongs to the brief element. An unknown kind confers nothing, and a
+  // compliance kind that names a chapter would read as a final-pass attestation to an older plugin
+  // whose parser drops `kind`, so both are reported. An untyped entry is never a finding here.
+  if (adoption.elements.brief) findings.push(...decisionKindFindings(root, chaptersDir));
+
   return { findings, notices };
+}
+
+/**
+ * Findings for the optional `kind` on context/decisions.md entries: a kind outside the five, and a
+ * compliance kind (`disclosure-stance`, `permissions-reviewed`, `sensitivity-reviewed`) whose
+ * `links` name a chapter slug, matched as the promotion ceremony matches it (linksNameChapter).
+ *
+ * @param {string} root - book root
+ * @param {string} chaptersDir - absolute path of the book's chapters folder
+ * @returns {object[]} findings of type decision-kind.unknown and decision-kind.compliance-names-chapter
+ */
+export function decisionKindFindings(root, chaptersDir) {
+  const entries = decisionEntriesAt(root);
+  if (entries.length === 0) return [];
+  let slugs = [];
+  try {
+    slugs = readdirSync(chaptersDir).filter(f => f.endsWith('.md')).map(f => f.slice(0, -3)).sort();
+  } catch {
+    slugs = [];
+  }
+  const out = [];
+  for (const entry of entries) {
+    if (entry.kind == null) continue;
+    const where = 'context/decisions.md#' + entry.date + ' - ' + entry.label;
+    const name = 'entry "' + entry.date + ' - ' + entry.label + '"';
+    if (!DECISION_KINDS.has(entry.kind)) {
+      out.push({
+        type: 'decision-kind.unknown',
+        path: where,
+        message: name + ': kind "' + entry.kind + '" is not one of: ' + [...DECISION_KINDS].join(', ') +
+                 '; an unknown kind confers nothing (ADR-0032, provenance and attestations)'
+      });
+      continue;
+    }
+    if (COMPLIANCE_KINDS.has(entry.kind)) {
+      const named = slugs.filter(slug => linksNameChapter(entry.links, slug));
+      if (named.length > 0) {
+        out.push({
+          type: 'decision-kind.compliance-names-chapter',
+          path: where,
+          message: name + ': kind "' + entry.kind + '" is book-level but links name chapter ' +
+                   named.map(x => '"' + x + '"').join(', ') + '; link the book-level file it attests instead ' +
+                   '(ADR-0032, provenance and attestations)'
+        });
+      }
+    }
+  }
+  return out;
 }
 
 /**
