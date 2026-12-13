@@ -14,9 +14,9 @@
 // exit taxonomy: 0 = all assertions pass; 1 = assertion failure(s); 2 = operational error
 
 import { spawnSync, execFileSync } from 'node:child_process';
-import { mkdtempSync, cpSync, rmSync, existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve, dirname, relative } from 'node:path';
-import { createHash } from 'node:crypto';
+import { mkdtempSync, cpSync, rmSync, existsSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { snapshotTree, residueBetween } from './lib/examples-residue.mjs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
@@ -223,24 +223,9 @@ process.stdout.write('[test-fixtures] running bidirectional matrix (' + MATRIX.l
 // tarball export or a non-repo checkout.
 // ---------------------------------------------------------------------------
 
-const EXAMPLES_DIR = join(REPO_ROOT, 'examples');
-
-function snapshotExamples() {
-  const map = new Map();
-  const walk = (dir) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const abs = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(abs);
-        continue;
-      }
-      const rel = relative(REPO_ROOT, abs).split('\\').join('/');
-      map.set(rel, createHash('sha256').update(readFileSync(abs)).digest('hex'));
-    }
-  };
-  walk(EXAMPLES_DIR);
-  return map;
-}
+// The snapshot and the comparison live in scripts/lib/examples-residue.mjs, which
+// scripts/test-engines.mjs uses too, so both runners judge residue the same way.
+const snapshotExamples = () => snapshotTree(REPO_ROOT, 'examples');
 
 const beforeContent = snapshotExamples();
 
@@ -335,25 +320,10 @@ for (const td of tempDirs) {
 process.stdout.write('\n[test-fixtures] asserting the matrix wrote nothing into examples/\n');
 
 {
-  const afterContent = snapshotExamples();
-  const residue = [];
-
-  for (const [path, hash] of afterContent) {
-    const before = beforeContent.get(path);
-    if (before === undefined) {
-      residue.push('created: ' + path);
-    } else if (before !== hash) {
-      residue.push('modified: ' + path);
-    }
-  }
-  for (const path of beforeContent.keys()) {
-    if (!afterContent.has(path)) {
-      residue.push('deleted: ' + path);
-    }
-  }
+  const residue = residueBetween(beforeContent, snapshotExamples());
 
   if (residue.length > 0) {
-    const detail = residue.sort().join('\n');
+    const detail = residue.join('\n');
     failures.push('the matrix wrote into examples/ -- temp-clone discipline violated:\n' + detail);
     process.stderr.write('[test-fixtures] ERROR: the matrix wrote into examples/:\n' + detail + '\n');
   } else if (baselineDirt) {

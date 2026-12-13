@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
+import { snapshotTree, residueBetween } from './lib/examples-residue.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -34,6 +35,13 @@ const nodeArgs = ['--test', ...TEST_GLOBS];
 
 process.stdout.write('[test-engines] running: node ' + nodeArgs.join(' ') + '\n');
 
+// Snapshot the committed examples/ folder before the suites run, and fail the run if any test
+// wrote into it. Tests must work on temp clones. In v0.7.0 four SessionStart tests ran the hook
+// on examples/sample-book in place and left a provenance folder behind, which broke later clones;
+// only the fixture runner checked for residue then. The comparison is by content hash
+// (scripts/lib/examples-residue.mjs), so uncommitted work that predates the run is never blamed.
+const beforeExamples = snapshotTree(REPO_ROOT, 'examples');
+
 const result = spawnSync('node', nodeArgs, {
   cwd: REPO_ROOT,
   stdio: 'inherit',
@@ -45,5 +53,15 @@ if (result.error) {
   process.stderr.write('[test-engines] FATAL: could not spawn node: ' + result.error.message + '\n');
   process.exit(2);
 }
+
+const residue = residueBetween(beforeExamples, snapshotTree(REPO_ROOT, 'examples'));
+if (residue.length > 0) {
+  process.stderr.write(
+    '[test-engines] ERROR: a test wrote into the committed examples/ folder; use a temp clone:\n' +
+    residue.join('\n') + '\n'
+  );
+  process.exit(1);
+}
+process.stdout.write('[test-engines] examples/ unchanged by the suites\n');
 
 process.exit(result.status ?? 1);
