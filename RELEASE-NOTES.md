@@ -2,6 +2,43 @@
 
 Curated, author-facing highlights of each Nonfiction Studio release, newest first: what a release means for someone writing a book with the plugin. For the complete, chronological record of every change, see [CHANGELOG.md](https://github.com/prisant-labs/nonfiction-studio/blob/main/CHANGELOG.md).
 
+## 0.8.0 - 2026-12-12
+
+A feature release for publishing compliance. You can mark how risky each claim is and let routine gaps warn instead of block, keep a log of material that may need permission, and type your sign-offs so that only a final-pass sign-off makes a chapter final. It also makes the AI-use log more accurate.
+
+### What this means for you
+
+- **Mark how risky a claim is.** An evidence-log entry can carry a `risk` line: `routine`, `named-living-person`, `legal-medical-financial`, `contested-science` or `quoted-material`. A claim with no value is treated exactly as before. To let open routine claims warn while every other open claim still blocks, set `"routine_mode": "warn"` under `claim_coverage` in `_nonfiction-studio/config.json`. Only you mark a claim `routine`: the agents may mark a claim riskier, never routine.
+- **See your claims by risk.** `ns-claims --by-risk` lists every evidence entry under its risk value, with its status, who added it and the chapters that cite it. `ns-doctor` flags a `routine` mark that you did not add yourself, so a softened claim is always visible.
+- **A permissions log.** Keep `research/permissions.md`, one `PERM-nnnn` entry for each quotation, epigraph, image or interview that may need a rights holder's permission, with its status: `needed`, `requested`, `granted` or `not-required`. Only you set `granted` or `not-required`, with your reason. The plugin checks the log's form and never judges whether a use needs permission; that is a legal question it does not answer. The format is in `docs/formats/permissions.md`.
+- **Typed sign-offs.** An entry in `context/decisions.md` can carry a `kind`. Only `final-pass`, or an entry with no kind, makes a chapter eligible for `final`, so a permissions or sensitivity sign-off that names a chapter can no longer promote it by accident. A `claim-free` entry clears the warning for a chapter with no claim markers, without the exact phrase "no factual claims".
+- **A more accurate AI-use log.** A chapter write that never happened, because a hook denied it or it failed, is no longer logged as AI use. Placing a promise anchor is logged as `mechanical`, not as AI help with the text, so the disclosure draft no longer proposes "AI-assisted" for a chapter whose only AI edit was an anchor. Entries already in your log are not changed.
+- **Fewer surprises in the ledgers.** A blank line under an entry heading, which many Markdown editors insert, no longer leaves the promise ledger, evidence log or sources entry with no fields.
+
+To update an existing install, run `/plugin update nonfiction-studio@prisant-labs`. No book needs a migration step, and every new file and field is optional. One upgrade note: if an entry in `context/decisions.md` already carries a `kind:` line with any value other than `final-pass`, even a misspelling such as `final_pass`, it no longer makes its chapter `final`. The chapter is demoted to `revised` at the next chapter write. Run `ns-doctor` after updating: it names each such entry. This is a MINOR release because it adds optional fields, a file format, a CLI flag and two doctor checks.
+
+### Install
+
+```
+/plugin marketplace add prisant-labs/agent-plugins
+/plugin install nonfiction-studio@prisant-labs
+```
+
+The marketplace entry pins to `v0.8.0`.
+
+### Surface support
+
+Unchanged from 0.7.0: the Claude Code CLI is fully supported. Cowork and claude.ai chat cannot install the plugin as shipped, because it keeps executables in a top-level `bin/` folder.
+
+### Known limitations
+
+- The `publish-readiness` skill, which will read the permissions log and the typed sign-offs together, is not built yet. Until then, the log and the sign-offs are checked for form by `ns-doctor` and read by nothing else.
+- Marking a claim `routine` is the author's job, but the evidence log is plain Markdown, and an agent with write access could still write the word. `ns-doctor` makes such an entry visible; nothing makes it impossible.
+- The AI-use log's two changes apply to new records only. A disclosure draft built from an older log can still propose "AI-assisted" for a chapter whose only AI edit was an anchor, or count a write that was denied. You confirm every category, as before.
+- No Tier B eval case covers the risk field, the permissions log, the typed sign-offs, `nfs-promise-pass` or the HTML views. Tier A tests cover their contracts.
+- Tier B (maintainer-run, model-integration CI) ran live from the maintainer's own `claude` login on a fresh clone of the release candidate, commit 8464e26, not as a dispatched GitHub run. The integration run passed every assertion, and the evals passed all 24 graded dispatch cases (100%, threshold 70%).
+- Everything listed under 0.7.0's known limitations still applies, except two that this release fixes: a blank line under a ledger heading, and an anchor insertion logged as an AI-assisted edit.
+
 ## 0.7.0 - 2026-12-12
 
 A feature release. The plugin now measures who wrote each paragraph of your book, can track the promises your book makes to its reader, and can draw its records as pages you open in a browser.
