@@ -8,6 +8,7 @@
 //               [--quotes] [--packets] (OPP-D03: quote fidelity and source packets)
 //               [--promises] (ADR-0033: the promise ledger against its anchors in the chapters)
 //               [--promises --html] (ADR-0035: the same result drawn as the promise map page)
+//               [--by-risk] (ADR-0031: evidence entries grouped by their risk value)
 
 import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -19,7 +20,7 @@ import { makeReport, addFinding, finalize } from '../hooks/lib/report.mjs';
 import { decisionEntriesAt } from '../hooks/lib/status-engine.mjs';
 import {
   scanChapter, computeCoverage,
-  scanQuoteAnchors, computeQuoteFindings, buildResearchPacket
+  scanQuoteAnchors, computeQuoteFindings, buildResearchPacket, groupByRisk
 } from '../hooks/lib/claims-engine.mjs';
 import { evaluatePromiseBook, summarizePromises, LEDGER_FILE } from '../hooks/lib/promise-engine.mjs';
 
@@ -27,7 +28,7 @@ import { evaluatePromiseBook, summarizePromises, LEDGER_FILE } from '../hooks/li
 
 let opts;
 try {
-  opts = parseArgs(process.argv.slice(2), ['chapter', 'all', 'online', 'project', 'json', 'quotes', 'packets', 'promises', { name: 'html', type: 'boolean' }]);
+  opts = parseArgs(process.argv.slice(2), ['chapter', 'all', 'online', 'project', 'json', 'quotes', 'packets', 'promises', 'by-risk', { name: 'html', type: 'boolean' }]);
   if (opts.html && !opts.promises) throw new ArgsError('--html is available only with --promises');
   if (opts.html && opts.json) throw new ArgsError('--html and --json cannot be combined: a run prints one format');
   assertChapterSlug(opts.chapter);
@@ -55,6 +56,11 @@ if (opts.quotes && opts.packets) {
 // --promises (ADR-0033, promise ledger) is a third distinct mode, with the same rule.
 if (opts.promises && (opts.quotes || opts.packets)) {
   process.stderr.write('ns-claims: --promises, --quotes and --packets are mutually exclusive; run one at a time\n');
+  process.exit(2);
+}
+// --by-risk (ADR-0031, claim risk field) is a fourth, with the same rule.
+if (opts['by-risk'] && (opts.quotes || opts.packets || opts.promises)) {
+  process.stderr.write('ns-claims: --by-risk, --promises, --quotes and --packets are mutually exclusive; run one at a time\n');
   process.exit(2);
 }
 
@@ -207,6 +213,49 @@ if (opts.chapter) {
     .filter(f => f.endsWith('.md'))
     .sort()
     .map(f => join(chapterDir, f));
+}
+
+// ---- --by-risk: evidence entries grouped by risk value (ADR-0031, claim risk field) ---------
+// Read-only. Lists every entry under its value, or `unclassified`, with its status, its added-by
+// and the chapters that cite it, so every `routine` entry and who added it is visible. Citations
+// are read from every chapter even under --chapter, which only cuts the list to the entries that
+// chapter cites. Exit 0 on a listing; the doctor, not this mode, reports a problem. The JSON
+// carries no ts, so it is byte-identical across runs.
+if (opts['by-risk']) {
+  const allChapters = [];
+  for (const f of readdirSync(chapterDir).filter(n => n.endsWith('.md')).sort()) {
+    const absPath = join(chapterDir, f);
+    try {
+      allChapters.push({
+        file: relative(root, absPath).replace(/\\/g, '/'),
+        text: proseOf(readFileSync(absPath, 'utf8'), proseBoundary)
+      });
+    } catch (err) {
+      process.stderr.write('ns-claims: cannot read chapter ' + absPath + ': ' + err.message + '\n');
+      process.exit(2);
+    }
+  }
+  const scopeFile = opts.chapter ? chaptersName + '/' + opts.chapter + '.md' : null;
+  const { groups, counts } = groupByRisk(ledgerEntries, allChapters, { scopeFile });
+
+  if (opts.json) {
+    process.stdout.write(JSON.stringify({ mode: 'by-risk', scope: opts.chapter || null, counts, groups }, null, 2) + '\n');
+  } else {
+    const total = groups.reduce((n, g) => n + g.entries.length, 0);
+    const summary = groups.filter(g => g.entries.length > 0).map(g => g.entries.length + ' ' + g.risk).join(', ');
+    process.stdout.write('[claim_risk] ' + total + ' entr' + (total === 1 ? 'y' : 'ies') +
+      (scopeFile ? ' cited in ' + scopeFile : '') + (summary ? ': ' + summary : '') + '\n');
+    for (const g of groups) {
+      process.stdout.write(g.risk + ' (' + g.entries.length + ')\n');
+      for (const e of g.entries) {
+        const parts = [(e.status || '(no status)') + ', added-by ' + (e['added-by'] || '(none)')];
+        if (e.invalid !== undefined) parts.push('invalid risk ' + JSON.stringify(e.invalid));
+        parts.push(e.chapters.length > 0 ? 'cited in ' + e.chapters.join(', ') : 'not cited');
+        process.stdout.write('  ' + e.id + ' (' + e.handle + '): ' + parts.join('; ') + '\n');
+      }
+    }
+  }
+  process.exit(0);
 }
 
 // ---- --packets: generate per-chapter research packets (OPP-D03: quote fidelity and

@@ -249,7 +249,7 @@ The deterministic spine. Each is a thin shell over an engine in `hooks/lib/`, so
 | CLI | What it does |
 |---|---|
 | [`ns-gate`](docs/reference/cli/ns-gate.md) | Orchestrates the quality gate and writes the verdict report. |
-| [`ns-claims`](docs/reference/cli/ns-claims.md) | Inventories claim markers and reports evidence coverage. |
+| [`ns-claims`](docs/reference/cli/ns-claims.md) | Inventories claim markers and reports evidence coverage; `--by-risk` lists evidence entries by risk value. |
 | [`ns-stylometry`](docs/reference/cli/ns-stylometry.md) | Measures voice drift against the baseline; `--explain` makes a score interrogable. |
 | [`ns-scrub`](docs/reference/cli/ns-scrub.md) | Detects prompt-injection residue and cross-chapter continuity breaks. |
 | [`ns-status`](docs/reference/cli/ns-status.md) | Computes the read-only chapter board and whole-book totals. |

@@ -25,7 +25,7 @@ import { proseOf, proseBoundaryAt } from './prose.mjs';
 import { ELEMENTS, adoptionAt } from './adoption.mjs';
 import { fileURLToPath } from 'node:url';
 
-import { parseEvidenceLog, parseSources } from './ledger.mjs';
+import { parseEvidenceLog, parseSources, RISK_VALUES } from './ledger.mjs';
 import { scanChapter } from './claims-engine.mjs';
 import { readAiUseLog, chapterCoverage } from './ai-use-log.mjs';
 import { unreadableRecordFindings } from './provenance.mjs';
@@ -881,6 +881,18 @@ export function runChecks(root) {
           });
         }
       }
+      // ADR-0031 (claim risk field): claim_coverage.routine_mode accepts warn or block. The gate
+      // ignores any other value with a notice; the doctor reports it as a shape finding.
+      const ccCheck = config.gate && config.gate.checks && config.gate.checks.claim_coverage;
+      if (ccCheck && typeof ccCheck === 'object' && Object.prototype.hasOwnProperty.call(ccCheck, 'routine_mode') &&
+          ccCheck.routine_mode !== 'warn' && ccCheck.routine_mode !== 'block') {
+        findings.push({
+          type: 'shape.config-violation',
+          path: SD + '/config.json#gate.checks.claim_coverage.routine_mode',
+          message: 'config.json: gate.checks.claim_coverage.routine_mode must be "warn" or "block"; got ' +
+                   JSON.stringify(ccCheck.routine_mode) + '; the gate ignores it, so no claim is tiered'
+        });
+      }
       // additionalProperties: unknown fields tolerated per banked adjudication 1.
 
       // ---- 9. Config coercion notice (thesis_alignment mode block) ----------
@@ -900,6 +912,21 @@ export function runChecks(root) {
           message:
             '[D-03 notice] thesis_alignment mode "block" will be coerced to "warn" at gate time ' +
             'per D-03 (layered Stop gate): judgment checks never block in v1. ' +
+            'The doctor does not rewrite your config; this is an informational report only.'
+        });
+      }
+
+      // ---- 9a. Config clamp notice (claim_coverage routine_mode) -------------
+      // ADR-0031 (claim risk field): a routine_mode stricter than the check's own mode is clamped
+      // to that mode at gate time, because tiering only softens. Same READ-ONLY semantics as the
+      // two coercion notices: the doctor reports and never rewrites config.json.
+      if (ccCheck && ccCheck.routine_mode === 'block' && ccCheck.mode === 'warn') {
+        notices.push({
+          type: 'config-coercion.routine-mode',
+          path: SD + '/config.json#gate.checks.claim_coverage.routine_mode',
+          message:
+            '[ADR-0031 notice] claim_coverage.routine_mode "block" will be clamped to the mode of the check, "warn", at gate time: ' +
+            'tiering only softens routine claims, never raises them. ' +
             'The doctor does not rewrite your config; this is an informational report only.'
         });
       }
@@ -963,6 +990,11 @@ export function runChecks(root) {
           bad.push('status "' + entry.status + '" is not one of: ' +
                    [...EV_STATUS_VALID].join(', '));
         }
+        // ADR-0031 (claim risk field): `risk` is optional, but a value outside the five is a
+        // finding. The gate already treats such an entry as unclassified; this tells the author.
+        if (entry.risk !== undefined && !RISK_VALUES.has(entry.risk)) {
+          bad.push('risk "' + entry.risk + '" is not one of: ' + [...RISK_VALUES].join(', '));
+        }
         // Source ID format: must be SRC-nnnn or literal 'none'
         if (entry.source !== undefined && entry.source !== '' &&
             entry.source !== 'none' && !SRC_ID_RE.test(entry.source)) {
@@ -973,6 +1005,17 @@ export function runChecks(root) {
             type: 'ev-grammar.malformed-entry',
             path: 'research/evidence-log.md#' + entry.id,
             message: entry.id + ': ' + bad.join('; ')
+          });
+        }
+        // ADR-0031 (claim risk field), Decision 4: only the author marks a claim routine, because
+        // that is how its gap stops blocking a book that opts in to tiering. A routine entry that
+        // someone else added is reported, so a lowered tier the author did not make is visible.
+        if (entry.risk === 'routine' && entry['added-by'] !== 'author') {
+          findings.push({
+            type: 'ev-risk.routine-not-author',
+            path: 'research/evidence-log.md#' + entry.id,
+            message: entry.id + ': risk is routine but added-by "' + (entry['added-by'] || '') +
+                     '"; only the author marks a claim routine (ADR-0031, claim risk field)'
           });
         }
       }

@@ -9,7 +9,7 @@
 //               (scanChapter), and hooks/lib/overlap-engine.mjs (findQuoteAnchorSpans, for its
 //               quoted-span exclusion rule)
 
-import { resolvedStatuses, riskOf } from './ledger.mjs';
+import { resolvedStatuses, riskOf, RISK_VALUES } from './ledger.mjs';
 import { validateDecisionEntry, linksNameChapter } from './status-engine.mjs';
 
 // ADR-0020 (zero-marker guard): a chapter with no claim markers is unmeasured, not covered.
@@ -620,4 +620,58 @@ export function buildResearchPacket(chapterSlug, anchors, chaptersDirName = 'cha
   }
 
   return lines.join('\n');
+}
+
+// --- Claim risk listing (ADR-0031, claim risk field) --------------------------------
+// `ns-claims --by-risk` groups every evidence entry by its risk value, so the author can see
+// every `routine` entry and who added it. Groups are the five values plus `unclassified`, sorted
+// by code point, and every group is always present so the JSON has one shape.
+
+const RISK_GROUPS = [...RISK_VALUES, 'unclassified'].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+
+const EV_CITE_RE = /\[(?:claim|quote): (EV-\d{4})\]/g;
+
+/**
+ * Groups evidence entries by risk value, each with its status, added-by and the chapters that
+ * cite it through a `[claim: EV-nnnn]` or `[quote: EV-nnnn]` marker. An entry whose value is
+ * missing or invalid is `unclassified`; an invalid one also carries `invalid`, the value it holds.
+ * Deterministic: groups, entries (by ID) and chapters are sorted by code unit.
+ *
+ * @param {object[]} ledgerEntries - parseEvidenceLog output
+ * @param {{file: string, text: string}[]} chapters - every chapter, prose only
+ * @param {object} [opts]
+ * @param {string|null} [opts.scopeFile] - when set, list only entries this chapter file cites;
+ *   each entry's `chapters` stays whole-book
+ * @returns {{ groups: {risk: string, entries: object[]}[], counts: Object<string, number> }}
+ */
+export function groupByRisk(ledgerEntries, chapters, opts = {}) {
+  const citedIn = new Map();
+  for (const { file, text } of chapters) {
+    EV_CITE_RE.lastIndex = 0;
+    let m;
+    while ((m = EV_CITE_RE.exec(text)) !== null) {
+      if (!citedIn.has(m[1])) citedIn.set(m[1], new Set());
+      citedIn.get(m[1]).add(file);
+    }
+  }
+  const byCode = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const buckets = new Map(RISK_GROUPS.map(r => [r, []]));
+  for (const entry of ledgerEntries) {
+    const files = citedIn.has(entry.id) ? [...citedIn.get(entry.id)].sort(byCode) : [];
+    if (opts.scopeFile && !files.includes(opts.scopeFile)) continue;
+    const risk = riskOf(entry);
+    const item = {
+      id: entry.id,
+      handle: entry.handle,
+      status: entry.status == null ? null : entry.status,
+      'added-by': entry['added-by'] == null ? null : entry['added-by'],
+      chapters: files
+    };
+    if (risk === null && typeof entry.risk === 'string') item.invalid = entry.risk;
+    buckets.get(risk || 'unclassified').push(item);
+  }
+  const groups = RISK_GROUPS.map(r => ({ risk: r, entries: buckets.get(r).sort((a, b) => byCode(a.id, b.id)) }));
+  const counts = {};
+  for (const g of groups) counts[g.risk] = g.entries.length;
+  return { groups, counts };
 }

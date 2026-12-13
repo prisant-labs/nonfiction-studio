@@ -128,13 +128,13 @@ The engine runs thirteen checks in order. The `type` prefix of each finding iden
 |---|---|---|---|
 | Bible structure | 1 | `structure` | Scaffold-mandated paths: `_nonfiction-studio/progress.json`, `_nonfiction-studio/config.json`, `_nonfiction-studio/ai-use-log.jsonl`, `research/evidence-log.md`, `research/sources.md`, `context/style-profile.md`, `context/brief.md`, `structure/thesis.md`, `structure/outline.md` |
 | progress.json schema | 2 | `schema` | JSON validity and conformance against `templates/book-scaffold/_nonfiction-studio/progress.schema.json`; additionalProperties-tolerant |
-| meta.json and config.json shape | 3 | `shape` | Required field presence and types; enum values for `gate.mode`; additionalProperties-tolerant |
-| EV grammar | 4 | `ev-grammar` | Required fields, confidence and status enum values, SRC ID format in `research/evidence-log.md` |
+| meta.json and config.json shape | 3 | `shape` | Required field presence and types; enum values for `gate.mode` and for `gate.checks.claim_coverage.routine_mode` when present (`warn` or `block`, per ADR-0031 (claim risk field)); additionalProperties-tolerant |
+| EV grammar | 4 | `ev-grammar`, `ev-risk` | Required fields, confidence, status and optional risk enum values, SRC ID format in `research/evidence-log.md`; a `risk: routine` entry whose `added-by` is not `author` is an `ev-risk` finding (ADR-0031, claim risk field) |
 | SRC grammar | 5 | `src-grammar` | type and retrieval-status enum values in `research/sources.md` |
 | Orphan claim markers | 6 | `claim-marker` | `[claim: EV-nnnn]` markers in chapter files that reference EV IDs absent from the ledger |
 | Orphan SRC references | 7 | `src-ref` | SRC IDs referenced in EV entries but absent from sources.md; SRC IDs defined in sources.md but referenced by no EV entry |
 | Word-count coherence | 8 | `coherence` | Chapter word count in progress.json matches the file on disk (single authority: stylometry tokenizer per TSK-029b (state-coherence gate check)) |
-| Config-coercion notice | 9 | `config-coercion` | Reports `thesis_alignment.mode: block` as a notice (informational; never affects exit code; D-03 (layered Stop gate) coercion happens at gate time, not here) |
+| Config-coercion notice | 9 | `config-coercion` | Reports `thesis_alignment.mode: block`, `quote_fidelity.mode: block`, and a `claim_coverage.routine_mode` the gate will clamp as notices (informational; never affects exit code; D-03 (layered Stop gate) coercion happens at gate time, not here) |
 | Snapshot naming | 10 | `snapshot` | Files in `_nonfiction-studio/snapshots/` match the pattern `<slug>.<YYYYMMDDTHHMMSS[mmm]Z>[-N].md` |
 | Style profile structure | 11 | `style-profile` | `context/style-profile.md` (F-CI-08, voice quality unchecked, deterministic half): a pre-capture stub is a notice unless `config.json` already carries a stylometry baseline (then a finding); once populated, all seven sections present and in order, the `Baseline reference` block's three required fields, agreement with `config.json`'s stylometry baseline when one exists, and Exemplars path resolution |
 | ai-use-log coverage | 12 | `ai-use-log` | `_nonfiction-studio/ai-use-log.jsonl` (Task 5, Wave 1 exit: chat compliance parity): parsed tolerantly, a non-blank line that fails to parse as JSON is a finding naming its line number; per `chapters/*.md` file, a mtime newer than its newest covering record (or no covering record at all) is an "uncovered writing window" notice; the coverage fraction ("ai-use-log covers N of M chapters with writes") is always stated as a notice |
@@ -147,7 +147,8 @@ When exit 1 is returned, findings are grouped by the prefix of their `type` fiel
 |---|---|---|
 | `structure` | Bible structure | Re-run `/nonfiction-studio:nfs-new-book` to re-stamp missing scaffold paths (idempotent for existing content), or create the named path manually. |
 | `schema`, `shape` | Schema and shape | Inspect the named file and field; correct the type, add the missing required field, or fix the invalid JSON. |
-| `ev-grammar` | Evidence log grammar | Edit `research/evidence-log.md` to correct the named entry: add missing required fields, fix confidence or status enum values, or correct the SRC ID format. |
+| `ev-grammar` | Evidence log grammar | Edit `research/evidence-log.md` to correct the named entry: add missing required fields, fix confidence, status or risk enum values, or correct the SRC ID format. |
+| `ev-risk` | Claim risk | Ask the author whether they chose the `routine` value. If an agent wrote it, change it to a higher value or remove the `risk` line. If the author chose it on an entry an agent created, the finding stays, because the check reads `added-by`; do not change `added-by`. `ns-claims --by-risk` lists every entry by value. |
 | `src-grammar` | Sources grammar | Edit `research/sources.md` to correct the named entry: fix the type or retrieval-status enum value. |
 | `claim-marker` | Orphan claim markers | Run `/nonfiction-studio:nfs-fact-check <slug>` to reconcile chapter markers and the evidence ledger. |
 | `src-ref` | Orphan SRC references | Run `/nonfiction-studio:nfs-research` to add the missing SRC entry, or `/nonfiction-studio:nfs-fact-check` to reconcile cross-references. |

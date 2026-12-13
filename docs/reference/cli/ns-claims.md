@@ -20,6 +20,10 @@ With `--promises` ([ADR-0033 (promise ledger)](../../adr/ADR-0033-promise-ledger
 `ns-claims` instead checks the book's promise ledger against the `[promise: PROM-nnnn]` and
 `[pays: PROM-nnnn]` anchors in the chapters; see "Promise ledger" below.
 
+With `--by-risk` ([ADR-0031 (claim risk field)](../../adr/ADR-0031-claim-risk-field.md)),
+`ns-claims` lists every evidence entry grouped by its `risk` value, with its status, who
+added it, and the chapters that cite it; see "Claims by risk" below.
+
 ## Purpose
 
 `ns-claims` is the claim-coverage engine per S-07 (hooks and scripts). It reads
@@ -41,6 +45,7 @@ ns-claims [--chapter=<slug>] [--all] [--project=<dir>] [--json]
 ns-claims --quotes [--chapter=<slug>] [--all] [--project=<dir>] [--json]
 ns-claims --packets [--chapter=<slug>] [--all] [--project=<dir>] [--json]
 ns-claims --promises [--chapter=<slug>] [--all] [--project=<dir>] [--json | --html]
+ns-claims --by-risk [--chapter=<slug>] [--all] [--project=<dir>] [--json]
 ```
 
 ## Windows invocation
@@ -70,8 +75,9 @@ or use the same `node` plus full-path form.
 | `--quotes` | boolean | Run the quote-fidelity check instead of claim coverage (OPP-D03 (quote fidelity and source packets)). Read-only. |
 | `--packets` | boolean | Generate per-chapter research packets under `research/packets/` instead of claim coverage (OPP-D03 (quote fidelity and source packets)). Writes only under `research/`, never `_nonfiction-studio/`. |
 | `--promises` | boolean | Check the promise ledger `structure/promise-ledger.md` against its anchors in the chapters instead of claim coverage ([ADR-0033 (promise ledger)](../../adr/ADR-0033-promise-ledger.md)). Read-only. |
+| `--by-risk` | boolean | List evidence entries grouped by their `risk` value instead of claim coverage ([ADR-0031 (claim risk field)](../../adr/ADR-0031-claim-risk-field.md)). With `--chapter`, lists only the entries that chapter cites. Read-only. |
 
-`--quotes`, `--packets` and `--promises` are each a distinct mode: exactly one runs per invocation, in place
+`--quotes`, `--packets`, `--promises` and `--by-risk` are each a distinct mode: exactly one runs per invocation, in place
 of the default claim-coverage report, and combining any two exits 2. None of the flags changes `ns-claims`'s
 behavior when absent; the default report is unchanged.
 
@@ -79,7 +85,7 @@ behavior when absent; the default report is unchanged.
 
 | Exit code | Meaning |
 |---|---|
-| 0 | No open claim markers (default mode), including a run that reports unmarked chapters, whose JSON verdict is `warn`; or all quote anchors match `verbatim` exactly (`--quotes`); or packets were written successfully (`--packets`); or no promise findings (`--promises`), even with promises pending |
+| 0 | No open claim markers (default mode), including a run that reports unmarked chapters, whose JSON verdict is `warn`; or all quote anchors match `verbatim` exactly (`--quotes`); or packets were written successfully (`--packets`); or no promise findings (`--promises`), even with promises pending; or a listing printed (`--by-risk`), whatever it lists |
 | 1 | One or more unresolved claim markers (default mode); or one or more quote-fidelity findings (`--quotes`); or one or more promise findings (`--promises`) |
 | 2 | Argument error, missing evidence log (or, for `--promises`, missing promise ledger), missing chapters directory, or two mode flags combined |
 
@@ -249,6 +255,51 @@ Check the promise ledger against the chapters:
 
 ```
 ns-claims --promises --json
+```
+
+## Claims by risk
+
+`--by-risk` ([ADR-0031 (claim risk field)](../../adr/ADR-0031-claim-risk-field.md)) groups
+every entry in `research/evidence-log.md` by its optional `risk` value. It exists so the
+author can see every entry marked `routine`, and who added it: in a book that opts in to
+tiering with `claim_coverage.routine_mode`, a routine entry's open claim takes the milder
+gate mode, and only the author may mark one. The values are on
+[the evidence-log format](../../formats/evidence-log.md#risk-values).
+
+- There are six groups, always all present, in code-point order: `contested-science`,
+  `legal-medical-financial`, `named-living-person`, `quoted-material`, `routine`, and
+  `unclassified`. An entry with no value, an empty one, or one outside the five values is
+  `unclassified`; one with an invalid value also shows that value.
+- Each entry carries its ID, handle, `status`, `added-by`, and the chapter files that cite
+  it with a `[claim: EV-nnnn]` or `[quote: EV-nnnn]` marker. Entries are sorted by ID and
+  chapters by file name, by code point.
+- `--chapter=<slug>` lists only the entries that chapter cites. Each entry's chapter list
+  stays whole-book.
+- The mode reads no config and changes no exit code with what it lists: it exits 0 on a
+  listing. `ns-doctor` reports an invalid value and a `routine` entry whose `added-by` is not
+  `author`.
+- `--json` emits `{ "mode": "by-risk", "scope", "counts", "groups" }`, where `groups` is an
+  array of `{ "risk", "entries" }` and each entry is `{ "id", "handle", "status", "added-by",
+  "chapters" }`, plus `"invalid"` when the value is not one of the five. It carries no
+  timestamp, so unchanged files print byte-identical JSON.
+
+Text output, from a copy of the sample book with five entries added. `EV-0013` is a `routine` entry an agent added, which `ns-doctor` reports:
+
+```
+[claim_risk] 15 entries: 1 legal-medical-financial, 1 named-living-person, 2 routine, 11 unclassified
+contested-science (0)
+legal-medical-financial (1)
+  EV-0015 (uncited dosage): pending, added-by author; not cited
+named-living-person (1)
+  EV-0011 (allegation): pending, added-by research-librarian; cited in chapters/03-tiering.md
+quoted-material (0)
+routine (2)
+  EV-0012 (trivia): pending, added-by author; cited in chapters/03-tiering.md
+  EV-0013 (agent routine): pending, added-by fact-checker; cited in chapters/03-tiering.md
+unclassified (11)
+  EV-0001 (passive-consumption rate): verified, added-by research-librarian; cited in chapters/01-listening-before-speaking.md
+  ...
+  EV-0014 (bad value): pending, added-by author; invalid risk "trivial"; cited in chapters/03-tiering.md
 ```
 
 ## Relationship to other CLIs
