@@ -9,7 +9,7 @@
 //               (scanChapter), and hooks/lib/overlap-engine.mjs (findQuoteAnchorSpans, for its
 //               quoted-span exclusion rule)
 
-import { resolvedStatuses } from './ledger.mjs';
+import { resolvedStatuses, riskOf } from './ledger.mjs';
 import { validateDecisionEntry, linksNameChapter } from './status-engine.mjs';
 
 // ADR-0020 (zero-marker guard): a chapter with no claim markers is unmeasured, not covered.
@@ -93,7 +93,10 @@ const LINE_HAS_CLAIM_RE = /\[claim: EV-\d{4}\]/;
  * @returns {object[]} marker resolution array; each element:
  *   { form: 'claim'|'unverified'|'source-unverifiable',
  *     id: string|null, line: number, resolved: boolean,
- *     status: string|null, reason: string|null, orphan?: boolean }
+ *     status: string|null, reason: string|null, risk: string|null, orphan?: boolean }
+ *   `risk` is the entry's ADR-0031 (claim risk field) value from riskOf, or null when the marker
+ *   is unclassified: no entry, no valid value, or a form with no entry at all ([UNVERIFIED],
+ *   orphan [SOURCE-UNVERIFIABLE]).
  */
 export function scanChapter(text, ledgerEntries) {
   // Build O(1) lookup from EV ID to its entry object.
@@ -130,7 +133,7 @@ export function scanChapter(text, ledgerEntries) {
           reason = id + ' has status: ' + status;
         }
       }
-      markers.push({ form: 'claim', id, line: lineNum, resolved, status, reason });
+      markers.push({ form: 'claim', id, line: lineNum, resolved, status, reason, risk: riskOf(entry) });
     }
 
     // Form 2: [UNVERIFIED]
@@ -142,7 +145,8 @@ export function scanChapter(text, ledgerEntries) {
         line: lineNum,
         resolved: false,
         status: null,
-        reason: '[UNVERIFIED] tag: no evidence entry yet'
+        reason: '[UNVERIFIED] tag: no evidence entry yet',
+        risk: null
       });
     }
 
@@ -161,7 +165,8 @@ export function scanChapter(text, ledgerEntries) {
           resolved: false,
           orphan: true,
           status: null,
-          reason: 'orphan [SOURCE-UNVERIFIABLE]: no paired [claim: EV-nnnn] on this line'
+          reason: 'orphan [SOURCE-UNVERIFIABLE]: no paired [claim: EV-nnnn] on this line',
+          risk: null
         });
       }
       // Paired [SOURCE-UNVERIFIABLE]: the paired [claim: EV-NNNN] marker is already unresolved
@@ -214,7 +219,10 @@ export function computeCoverage(chapters, ledger, opts = {}) {
           line: marker.line,
           type: 'claim_coverage.' + marker.form,
           excerpt: buildExcerpt(marker),
-          detail: marker.reason
+          detail: marker.reason,
+          // ADR-0031 (claim risk field): the gate tiers open claims on this, and only when the
+          // book sets claim_coverage.routine_mode. null means unclassified.
+          risk: marker.risk == null ? null : marker.risk
         });
       }
     }

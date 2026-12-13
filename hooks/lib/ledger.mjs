@@ -33,7 +33,28 @@ const PROM_HEADING = new RegExp('^### (' + PROMISE_ID_PATTERN + ') \\(([^)]+)\\)
 // compared character-for-character with no normalization by the quote-fidelity check in
 // claims-engine.mjs. An entry without it parses and round-trips exactly as it did before
 // this field existed.
-const EV_KNOWN = new Set(['claim', 'source', 'locator', 'verbatim', 'confidence', 'status', 'added-by', 'date']);
+// 'risk' (ADR-0031, claim risk field) is OPTIONAL too: one of RISK_VALUES below. A missing or
+// invalid value is "unclassified", and riskOf is the one function every reader asks.
+const EV_KNOWN = new Set(['claim', 'source', 'locator', 'verbatim', 'confidence', 'risk', 'status', 'added-by', 'date']);
+
+// --- Claim risk (ADR-0031, claim risk field) -------------------------------------
+// The five closed values, in the record's order. Only `routine` can soften a gate verdict, and
+// only when the book opts in with claim_coverage.routine_mode; the other four are treated alike.
+export const RISK_VALUES = new Set(['routine', 'named-living-person', 'legal-medical-financial', 'contested-science', 'quoted-material']);
+
+/**
+ * The risk value of an evidence entry, or null when the entry is unclassified. Unclassified covers
+ * a missing field, an empty one, and any value outside RISK_VALUES (case and spacing count, so
+ * `Routine` and `routine ` are not values). A missing value is NEVER read as `routine`: that is
+ * the rule that keeps every existing book's gate unchanged (ADR-0031, Decision 2).
+ *
+ * @param {object|null|undefined} entry - a parsed EV entry
+ * @returns {string|null}
+ */
+export function riskOf(entry) {
+  if (!entry || typeof entry.risk !== 'string') return null;
+  return RISK_VALUES.has(entry.risk) ? entry.risk : null;
+}
 
 // Known SRC fields (in canonical order).
 const SRC_KNOWN = new Set(['type', 'nature', 'author', 'title', 'year', 'publisher', 'identifier', 'url', 'accessed', 'retrieval-status']);
@@ -179,7 +200,7 @@ function serializeEntry(entry, canonical) {
 // --- Evidence Log (S-08 section 6) ---------------------------------------------
 
 // Canonical EV field order for programmatic entries.
-const EV_CANONICAL = ['claim', 'source', 'locator', 'verbatim', 'confidence', 'status', 'added-by', 'date'];
+const EV_CANONICAL = ['claim', 'source', 'locator', 'verbatim', 'confidence', 'risk', 'status', 'added-by', 'date'];
 
 /**
  * Identity coercion for EV fields (all stored as strings; no numeric fields in EV).
@@ -193,7 +214,7 @@ function coerceEv(key, value) {
  * Each entry contains typed known fields and an 'extra' map for unknown fields.
  * The '_fieldOrder' array records the original field sequence for byte-faithful serialization.
  *
- * Known fields: claim, source, locator, verbatim, confidence, status, added-by, date.
+ * Known fields: claim, source, locator, verbatim, confidence, risk, status, added-by, date.
  * All other fields land in entry.extra.
  *
  * @param {string} text - full content of research/evidence-log.md

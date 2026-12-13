@@ -85,6 +85,8 @@ DEFAULT_GATE  <-  _nonfiction-studio/config.json (gate + thresholds)  <-  settin
 
 The settings overlay runs **before** the structural coercions (D-03, layered Stop gate: `thesis_alignment` and `quote_fidelity` can never block in v1), and this ordering is deliberate and load-bearing: `gate_mode` can raise the top-level `gate.mode` all the way to `block`, and `thresholds` can override any threshold value, but neither can promote `thesis_alignment` or `quote_fidelity` out of their coerced `warn` mode. The reason is structural rather than a convention someone could accidentally violate: the settings schema has no per-check mode key at all - `gate_mode` maps only to the single top-level `gate.mode` field - and the coercion blocks re-derive their verdict by reading `gate.checks` directly, a part of the config the settings overlay never writes to. A settings file cannot reach the one field that would let it bypass the coercion, because that field does not exist in its schema.
 
+The same structure keeps `claim_coverage.routine_mode`, the opt-in risk tiering of [ADR-0031 (claim risk field)](../adr/ADR-0031-claim-risk-field.md), in `config.json` alone. A `routine_mode` key written in this file, at the top level, under `thresholds`, or in a nested `gate` shape, is never read by the gate. See [the gate report format](gate-report.md#the-claim_coverage-entry).
+
 ## Consumed by
 
 - `hooks/lib/gate-engine.mjs` (`loadGateConfig`): reads `gate_mode` and `thresholds` per the precedence above; returns the settings warning as `settingsWarning` for its callers to print rather than printing it itself.

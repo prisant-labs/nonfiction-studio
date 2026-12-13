@@ -6,6 +6,10 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+### Added
+
+- **Claim risk and opt-in gate tiering (ADR-0031, claim risk field).** An evidence-log entry may carry an optional `risk` line with one of five values: `routine`, `named-living-person`, `legal-medical-financial`, `contested-science` or `quoted-material`. A book opts in to tiering with one key, `claim_coverage.routine_mode` in `_nonfiction-studio/config.json`: an open claim on a `routine` entry then takes that milder mode, and every other open claim keeps the check's own mode, including claims on entries with no value or an invalid one, `[UNVERIFIED]` tags and markers whose entry is missing. The gate report names the split. `routine_mode` accepts `warn` or `block`; a value stricter than the check's mode is clamped to it with a notice, any other value is ignored with a notice, the top-level `gate.mode` cap still applies, and the settings file cannot reach the key. Without the key, nothing changes. `research-librarian` may set the four higher values on entries it creates, and `fact-checker` may add or raise one; neither ever writes `routine`. The parser now reads `risk` as a known field, after `confidence`.
+
 ### Changed
 
 - **Blank lines under an entry heading are now skipped (ADR-0033 amendment).** The shared reader for the promise ledger, the evidence log and the sources file skips blank lines between an entry heading and its first bullet, which Markdown formatters insert. Before, such an entry read as having no fields, and a promise read as `invalid`. A blank line after the first bullet still ends the entry. On an existing book, an evidence entry or source record written this way now reads its fields, so a claim that was open can now resolve and a gate result can change. `nfs-promise-pass` 0.1.1 corrects its explanation of the rule.

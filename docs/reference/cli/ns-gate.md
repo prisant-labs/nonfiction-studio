@@ -99,7 +99,7 @@ Invariant 2, `hooks/lib/gate-engine.mjs:895`).
 
 | Check | Default mode | Blocks when mode=`block` and top-level `gate.mode` is not `warn`? |
 |---|---|---|
-| `claim_coverage` | block | Yes, for open markers. An unmarked chapter (no markers, at least 200 words of prose) always warns and never blocks, per [ADR-0020 (zero-marker guard)](../../adr/ADR-0020-zero-marker-guard.md). A marker whose ledger entry cites a source missing from `research/sources.md` also always warns, per [ADR-0021 (orphan sources in the gate)](../../adr/ADR-0021-orphan-sources-in-the-gate.md) |
+| `claim_coverage` | block | Yes, for open markers. An unmarked chapter (no markers, at least 200 words of prose) always warns and never blocks, per [ADR-0020 (zero-marker guard)](../../adr/ADR-0020-zero-marker-guard.md). A marker whose ledger entry cites a source missing from `research/sources.md` also always warns, per [ADR-0021 (orphan sources in the gate)](../../adr/ADR-0021-orphan-sources-in-the-gate.md). With the opt-in `routine_mode` key, open claims on entries marked `risk: routine` take that milder mode and the detail names the split, per [ADR-0031 (claim risk field)](../../adr/ADR-0031-claim-risk-field.md); see [the gate report format](../../formats/gate-report.md#risk-tiering-with-routine_mode) |
 | `quote_fidelity` | warn | No (structurally coerced to warn; block is unreachable until the quote normalization and adjudication policy ships, roadmap row 1.5) |
 | `prompt_scrub` | block | Yes |
 | `stylometry` | warn | No (warn only) |

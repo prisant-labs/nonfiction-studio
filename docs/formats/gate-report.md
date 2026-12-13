@@ -82,6 +82,22 @@ floor the check reports pass-with-advice and never blocks, regardless of the agg
 
 Open markers follow the check's configured mode, as for any deterministic check. An unmarked chapter, one with no claim markers and at least 200 words of prose, is always `warn`, in every mode, per [ADR-0020 (zero-marker guard)](../adr/ADR-0020-zero-marker-guard.md); the entry's verdict is the more severe of the two. An unmarked chapter adds the signal token `claim_coverage.unmarked` to `detail` and its chapter path, with no line anchor, to `evidence`. A claim marker whose EV entry cites an SRC ID missing from `research/sources.md` is also always `warn`, per [ADR-0021 (orphan sources in the gate)](../adr/ADR-0021-orphan-sources-in-the-gate.md). It adds the signal token `claim_coverage.orphan-source` to `detail`, naming each missing SRC ID and the EV entries that cite it, and adds each citing marker as `<chapter>#L<line>`, then `research/sources.md`, to `evidence`. Neither finding changes the coverage arithmetic. The entry keeps the shape of every other check entry.
 
+#### Risk tiering with `routine_mode`
+
+A book can opt in to tiering open claims by risk, per [ADR-0031 (claim risk field)](../adr/ADR-0031-claim-risk-field.md), with one key on the check in `_nonfiction-studio/config.json`:
+
+```json
+"claim_coverage": { "enabled": true, "mode": "block", "routine_mode": "warn" }
+```
+
+- **Without the key, nothing changes.** Every open claim follows `mode`, whatever its entry's `risk` value says, and `detail` reads exactly as it did before the key existed.
+- **With the key, open claims split in two.** An open `[claim: EV-nnnn]` marker whose entry says `risk: routine` takes `routine_mode`. Every other open claim keeps `mode`: an entry with another value, an entry with no value or an invalid one, a marker whose entry is missing, an `[UNVERIFIED]` tag, and an orphan `[SOURCE-UNVERIFIABLE]`. The open-claim verdict is the more severe of the two, and it combines with the unmarked and orphan-source findings above as before.
+- **`detail` names the split**, for example `1 open claim(s) at block (named-living-person); 4 open routine claim(s) at warn; claim_coverage.claim`. The labels in parentheses are the risk values of the non-routine open claims, with `unclassified` for any that have none, sorted by code point. `evidence` still lists every open claim.
+- **`routine_mode` only softens.** Its allowed values are `warn` and `block`. A value stricter than the check's own `mode` (for example `block` under `mode: "warn"`) is clamped to `mode`, and the gate prints a coercion notice. Any other value, including `off`, is ignored with a notice, so no claim is tiered.
+- **The cap still applies.** The top-level `gate.mode` cap from D-03 (layered Stop gate) still governs the aggregate verdict, and the unmarked and orphan-source findings keep their fixed `warn`.
+- **The settings file does not reach the key.** `.claude/nonfiction-studio.local.md` has no per-check key, so a `routine_mode` written there is ignored; see [the settings format](settings.md).
+- **The coverage arithmetic does not change.** A routine open claim is still an open claim: `ns-claims` counts it, and its own exit code still follows open markers alone.
+
 ### The overlap check entry
 
 Since Wave 1 exit Task 7 (the seventh configurable gate check), `overlap` reports local n-gram

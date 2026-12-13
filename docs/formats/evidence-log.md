@@ -16,7 +16,7 @@ Evidence entry headings follow this pattern:
 
 ## Field grammar
 
-Each entry is a Markdown bullet list directly under its heading. The parser skips blank lines between the heading and the first bullet, but a blank line after the first bullet ends the entry. The parser reads each line as `- key: value`. All keys are lowercase with hyphens. The eight fields below are the complete set; no additional keys are permitted in a valid entry.
+Each entry is a Markdown bullet list directly under its heading. The parser skips blank lines between the heading and the first bullet, but a blank line after the first bullet ends the entry. The parser reads each line as `- key: value`. All keys are lowercase with hyphens. The nine fields below are the complete set; no additional keys are permitted in a valid entry.
 
 | Field | Type | Required | Allowed values and notes |
 |---|---|---|---|
@@ -25,6 +25,7 @@ Each entry is a Markdown bullet list directly under its heading. The parser skip
 | `locator` | string | optional | Page, section, timestamp, or paragraph pointer within the cited source; may be left blank |
 | `verbatim` | string | optional | The exact source text for a quoted span, as a single line. Anchored in chapter prose with a `[quote: EV-nnnn]` marker (docs/formats/claim-markers.md form 4) and compared character-for-character, with no normalization, by the quote-fidelity check. An entry without `verbatim` is valid and behaves exactly as an entry predating this field |
 | `confidence` | enum | required | One of `high`, `medium`, `low` |
+| `risk` | enum | optional | One of `routine`, `named-living-person`, `legal-medical-financial`, `contested-science`, `quoted-material`; see "Risk values" below. A missing or invalid value means the entry is unclassified, and an unclassified entry behaves exactly as an entry predating this field |
 | `status` | enum | required | One of `pending`, `verified`, `unverified`, `source-unverifiable`, `interpretation` |
 | `added-by` | roster slug | required | The agent slug or `author` that logged this entry |
 | `date` | YYYY-MM-DD | required | Calendar date the entry was added |
@@ -53,6 +54,24 @@ Comparison against `verbatim` is character-for-character with no normalization: 
 | `medium` | Inferred from a reliable secondary source or corroborated across multiple sources |
 | `low` | Single secondary source or paraphrase |
 
+### Risk values
+
+The optional `risk` field, added by [ADR-0031 (claim risk field)](../adr/ADR-0031-claim-risk-field.md), says how much harm an error in the claim could do. An entry carries at most one value. An entry that fits two takes the stricter one.
+
+| Value | Use it for | Who may write it |
+|---|---|---|
+| `routine` | A low-stakes fact whose error would embarrass but not harm: a date, a figure of speech, a well-known statistic | The author only |
+| `named-living-person` | A claim about an identifiable living person, especially one that could damage a reputation | The author, `research-librarian`, `fact-checker` |
+| `legal-medical-financial` | A claim a reader might act on in law, health or money | The author, `research-librarian`, `fact-checker` |
+| `contested-science` | A claim on which qualified sources disagree | The author, `research-librarian`, `fact-checker` |
+| `quoted-material` | A quotation or close reproduction of someone else's words, which may also need permission | The author, `research-librarian`, `fact-checker` |
+
+A missing value means "unclassified", and so does any value outside this list, including a different case (`Routine`) or a trailing space. The gate treats an unclassified entry exactly as it treated every entry before this field existed, and it never reads a missing value as `routine`.
+
+The value matters to the gate only when the book opts in to tiering with `claim_coverage.routine_mode` in `_nonfiction-studio/config.json` (see [the gate report format](gate-report.md#the-claim_coverage-entry)). Then an open claim on a `routine` entry is reported at the milder mode, and every other open claim keeps the check's own mode. The four values other than `routine` are treated alike by the gate; the difference among them is for the author.
+
+Only the author marks an entry `routine`, because marking a claim `routine` is how its gap stops blocking. `research-librarian` may set any of the other four values on an entry it creates. `fact-checker` may add one of those four to an unclassified entry, or replace `routine` with one of them when the claim's wording calls for it; it never writes `routine`, never removes a value, and never changes one of the four into another. An entry an agent cannot classify stays unclassified. `ns-doctor` reports a `routine` entry whose `added-by` is not `author`, and an invalid value.
+
 ## Ordering and placement rules
 
 - `research/evidence-log.md` is append-only. New entries are always added at the end of the file.
@@ -60,7 +79,7 @@ Comparison against `verbatim` is character-for-character with no normalization: 
 - If a claim is superseded or retracted, the `status` field is updated; the entry is never deleted.
 - A blank `locator` line (for example, `- locator:`) is valid when no locator is available.
 - `bin/ns-claims` parses the file from top to bottom; entry order does not affect coverage computation.
-- `fact-checker` may update only the `status` field of an existing entry; it never modifies the `claim`, `source`, `locator`, `confidence`, `added-by`, or `date` fields.
+- `fact-checker` may update the `status` field of an existing entry, and may add or raise its `risk` value as "Risk values" above describes; it never modifies the `claim`, `source`, `locator`, `confidence`, `added-by`, or `date` fields.
 - `SubagentStop` hook (Phase 2, not yet shipped): will write entries on the same append-only basis as `research-librarian`, once built.
 
 ## Example
@@ -92,6 +111,20 @@ A sourced and verified entry that also anchors a direct quote, carrying `verbati
 - date: 2026-07-17
 ```
 
+A pending entry about a named person, classified by `research-librarian`:
+
+```markdown
+### EV-0040 (board resignation)
+- claim: The company's former chair resigned after the audit committee questioned his expense claims.
+- source: SRC-0011
+- locator: para. 6
+- confidence: medium
+- risk: named-living-person
+- status: pending
+- added-by: research-librarian
+- date: 2026-12-12
+```
+
 A pending entry with no source yet identified:
 
 ```markdown
@@ -109,8 +142,8 @@ A pending entry with no source yet identified:
 
 - `bin/ns-claims` (TSK-025 (ns-claims engine)): resolves every `[claim: EV-NNNN]` chapter marker against this file, computes per-chapter `open_claim_count`, and produces the coverage report. With `--quotes` (OPP-D03 (quote fidelity and source packets)), resolves every `[quote: EV-nnnn]` marker against `verbatim` instead; with `--packets`, generates the per-chapter research packets under `research/packets/`.
 - `bin/ns-doctor` (TSK-028 (ns-doctor engine)): validates field presence and value constraints, cross-references every `source` field against `research/sources.md`, and reports orphaned or missing EV IDs.
-- `fact-checker`: reads entries and updates the `status` field only; never modifies claim text.
+- `fact-checker`: reads entries, updates the `status` field, and may add or raise a `risk` value (never `routine`); never modifies claim text.
 - `drafting-partner`: reads entries regardless of status and anchors `[claim: EV-nnnn]` markers to any EV ID that exists in the ledger at drafting time, per the agent's own claim-marking rule; requiring `status: verified` entries only would mark every drafted sentence `[UNVERIFIED]` given the pipeline order.
 - `citation-manager`: reads entries for export-path citation assembly.
-- `Stop` gate (via `bin/ns-claims`): warns or blocks when `open_claim_count` is non-zero, per `config.json` gate settings.
+- `Stop` gate (via `bin/ns-claims`): warns or blocks when `open_claim_count` is non-zero, per `config.json` gate settings. With `claim_coverage.routine_mode` set, open claims on `routine` entries take that milder mode ([ADR-0031 (claim risk field)](../adr/ADR-0031-claim-risk-field.md)).
 - `Stop` gate `quote_fidelity` check (D-03 (layered Stop gate), `hooks/lib/gate-engine.mjs`): compares each `[quote: EV-nnnn]` anchor's preceding quoted span against `verbatim` character-for-character. Warn mode only; block mode is structurally coerced to warn until the normalization and adjudication policy ships (roadmap row 1.5).
