@@ -41,6 +41,8 @@ export function countProseWords(text) {
  * claims (ADR-0020, section 3). The match reuses the promotion ceremony's rule - `actor` is
  * exactly "author", the required fields are present, and `links` names the chapter slug as a
  * whole token - and adds one condition: `decision` contains "no factual claims" (any case).
+ * That is the rule for an untyped entry. A typed entry (ADR-0032, Decision 4) clears the warning
+ * only when its `kind` is `claim-free`, and then needs no phrase; any other kind never clears it.
  * The attestation does not lapse on edit; the engine has no reliable edit signal.
  *
  * @param {string} slug - the chapter file name without .md
@@ -52,7 +54,11 @@ export function isAttestedClaimFree(slug, entries) {
   for (const entry of entries) {
     if (!entry || entry.actor !== 'author') continue;
     if (!validateDecisionEntry(entry).valid) continue;
-    if (!entry.decision.toLowerCase().includes(CLAIM_FREE_PHRASE)) continue;
+    if (entry.kind != null) {
+      if (entry.kind !== 'claim-free') continue;
+    } else if (!entry.decision.toLowerCase().includes(CLAIM_FREE_PHRASE)) {
+      continue;
+    }
     if (linksNameChapter(entry.links, slug)) return true;
   }
   return false;

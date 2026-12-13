@@ -24,6 +24,26 @@ Each entry body is a Markdown bullet list with the following fields:
 | `decision` | string | required | One plain sentence stating what was decided or attested |
 | `rationale` | string | required | One plain sentence explaining the reason |
 | `links` | string | optional | Comma-separated list of bible-relative paths and reference IDs relevant to the decision; may be left blank |
+| `kind` | enum | optional | One of `final-pass`, `claim-free`, `disclosure-stance`, `permissions-reviewed`, `sensitivity-reviewed`; see "Kinds" below. Absent or blank means the entry is untyped |
+
+## Kinds
+
+An entry may carry an optional `kind` line, per [ADR-0032 (provenance and attestations)](../adr/ADR-0032-provenance-and-attestations.md), Decision 4. It says what the entry attests, so that only a human final pass can make a chapter `final`. Values are exact: case and spacing count.
+
+| `kind` | Meaning | Scope | Confers `final` |
+|---|---|---|---|
+| `final-pass` | The author attests a human final pass of a chapter | One chapter, named in `links` | Yes |
+| `claim-free` | The author attests that a chapter makes no factual claims ([ADR-0020 (zero-marker guard)](../adr/ADR-0020-zero-marker-guard.md)) | One chapter | No |
+| `disclosure-stance` | The author confirms the book's AI disclosure | The book; `links` names `production/disclosure-report.md` | No |
+| `permissions-reviewed` | The author has reviewed [the permissions log](permissions.md) | The book; `links` names `research/permissions.md` | No |
+| `sensitivity-reviewed` | The author has reviewed sensitivity flags | The book | No |
+
+The rules:
+
+- **An untyped entry behaves exactly as before.** An entry with no `kind` line, or a blank one, is untyped. An untyped `author` entry that links a chapter still confers `final`, and the phrase rule for claim-free attestations still applies to it. Every entry written before this field existed is untyped.
+- **A typed entry confers only what its kind says.** Only `final-pass` confers `final`. A `claim-free` entry clears the unmarked warning without the phrase. No other kind does either.
+- **An unknown `kind` confers nothing.** `bin/ns-doctor` reports it as `decision-kind.unknown`. A stray `kind:` line with a misspelled value therefore takes away an entry's power to make a chapter `final`.
+- **The three compliance kinds never name a chapter.** They link the book-level file they attest. `bin/ns-doctor` reports one whose `links` name a chapter slug as `decision-kind.compliance-names-chapter`. This also protects an older plugin version: its parser drops `kind`, so a compliance entry that named a chapter would look like a final-pass attestation to it.
 
 ## Ordering and placement rules
 
@@ -32,12 +52,13 @@ Each entry body is a Markdown bullet list with the following fields:
 - The heading date is the calendar date the entry was written, not the date of the event being recorded.
 - The `SubagentStop` hook (Phase 2, not yet shipped) will append one entry per editorial outcome it records, once built.
 - The `publish-readiness` skill (Phase 2, not yet shipped) appends one entry per human-final-pass attestation per D-10 (compliance layer).
-- `hooks/lib/status-engine.mjs`'s `validateDecisionEntry` (called from `hooks/post-tool-batch.mjs`) validates field presence and reports entries missing a required field; this is the shipped validator for this grammar. `bin/ns-doctor` does not currently validate this file - an earlier version of this document overclaimed that it did.
+- `hooks/lib/status-engine.mjs`'s `validateDecisionEntry` (called from `hooks/post-tool-batch.mjs`) validates field presence and reports entries missing a required field; this is the shipped validator for this grammar. `bin/ns-doctor` validates only the `kind` rules above (its check 15), and only once the book has adopted the `brief` element.
 
 ## Promotion attestation shape
 
 Reaching the `final` chapter status - the terminal state on the schema's `status` enum (`templates/book-scaffold/_nonfiction-studio/progress.schema.json`); some planning prose calls this same state "locked," but no separate enum value exists for it - requires a promotion attestation entry meeting all of the following, checked by `hooks/lib/status-engine.mjs`'s `isEligibleForFinal`:
 
+- `kind` is absent, or exactly `final-pass` (see "Kinds" above). An entry of any other kind never confers eligibility, even when it names the chapter.
 - `actor` is the literal string `author`, exactly - not a roster slug. A roster-slug entry (for example `actor: fact-checker`) records an agent's editorial judgment, not the human final-pass sign-off `final` represents, and never confers eligibility on its own.
 - `actor`, `decision`, and `rationale` are all present and non-empty (the ordinary required-field rule above).
 - `links` names the chapter's slug - as a `chapters/<slug>.md` path, a `_nonfiction-studio/gate/<slug>.<timestamp>.json` gate-report path, or the bare slug - so the entry can be matched back to the chapter it attests.
@@ -49,7 +70,7 @@ Reaching the `final` chapter status - the terminal state on the schema's `status
 A chapter with no claim markers and at least 200 words of prose is reported as unmarked by the `claim_coverage` check, per [ADR-0020 (zero-marker guard)](../adr/ADR-0020-zero-marker-guard.md). An author clears that warning for a chapter that truly makes no factual claims with an entry meeting all of the following, checked by `hooks/lib/claims-engine.mjs`'s `isAttestedClaimFree`:
 
 - `actor` is exactly `author`, and `decision` and `rationale` are present, as for a promotion attestation.
-- `decision` contains the phrase `no factual claims`, in any case, so that a promotion attestation for the same chapter does not clear the warning by accident.
+- Either the entry is untyped and `decision` contains the phrase `no factual claims`, in any case, so that a promotion attestation for the same chapter does not clear the warning by accident; or its `kind` is `claim-free`, which needs no phrase. An entry of any other kind never clears the warning.
 - `links` names the chapter's slug, matched the same way as for a promotion attestation.
 
 ```markdown
@@ -86,7 +107,8 @@ An editorial outcome that will be written by the `SubagentStop` hook (Phase 2, n
 
 ## Consumed by
 
-- `hooks/post-tool-batch.mjs` (shipped): reads and parses this file on every relevant write to decide chapter promotion and automatic demotion; see "Promotion attestation shape" above. The one parser and eligibility predicate it uses live in `hooks/lib/status-engine.mjs` (`parseDecisionsLog`, `validateDecisionEntry`, `isEligibleForFinal`), shared so the hook and the deterministic chapter board cannot drift on what "eligible" means.
+- `hooks/post-tool-batch.mjs` (shipped): reads and parses this file on every relevant write to decide chapter promotion and automatic demotion; see "Promotion attestation shape" above. The one parser and eligibility predicate it uses live in `hooks/lib/status-engine.mjs` (`parseDecisionsLog`, `validateDecisionEntry`, `isEligibleForFinal`, and the `DECISION_KINDS` set), shared so the hook and the deterministic chapter board cannot drift on what "eligible" means.
+- `bin/ns-doctor` (shipped): its check 15 reads the log through `decisionEntriesAt`, once `brief` is adopted, and reports an unknown `kind` and a compliance kind that names a chapter.
 - `SubagentStop` hook (Phase 2, not yet shipped): will append editorial outcome entries when a named agent completes a drafting or editorial turn, once built.
 - `hooks/lib/claims-engine.mjs` (shipped): reads the log through `decisionEntriesAt` in `hooks/lib/status-engine.mjs` to clear the unmarked-chapter warning; see "Claim-free attestation shape" above. `bin/ns-claims` and `bin/ns-gate` both call it.
 

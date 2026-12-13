@@ -207,7 +207,7 @@ The table also has a `Measured` column. It shows, for each chapter, the share of
 A chapter reaches `final` only through your own decision. The studio never sets it for you.
 
 1. Run the gate and read the verdict. The plugin's code does not require a pass, but a chapter you attest without a passing gate has not been checked.
-2. Append a dated entry to `context/decisions.md` with `actor: author` and the chapter's slug in `links`. The format is described in [the decisions file format](../formats/decisions.md).
+2. Append a dated entry to `context/decisions.md` with `actor: author`, `kind: final-pass` and the chapter's slug in `links`. The `kind` line is optional, and an entry without one still works. The format is described in [the decisions file format](../formats/decisions.md).
 3. In a separate step from any edit to the chapter itself, set that chapter's `status` to `final` in `_nonfiction-studio/progress.json`.
 
 An entry looks like this:
@@ -217,8 +217,11 @@ An entry looks like this:
 - actor: author
 - decision: Chapter 01 approved after a full manual read.
 - rationale: The gate passed and I checked every marked claim myself.
+- kind: final-pass
 - links: chapters/01-your-chapter-slug.md
 ```
+
+Only a `final-pass` entry, or one with no `kind` line, can make a chapter `final`. An entry that records another review, such as `kind: permissions-reviewed`, never does, even if it names the chapter.
 
 Two protections follow. A `final` status with no matching author entry is reverted. And any later edit to the chapter's file drops it back to `revised`, even if the attestation still exists. The plugin records that an entry says `author`. It cannot prove who wrote it. See [the ns-status promotion ceremony](../reference/cli/ns-status.md#the-promotion-ceremony-and-automatic-demotion).
 

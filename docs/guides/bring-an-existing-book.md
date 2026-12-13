@@ -189,7 +189,7 @@ One effect of writing outside Claude Code is worth knowing. The plugin updates w
 
 ## Marking a chapter final
 
-A chapter reaches `final` only through your own decision, and the studio never sets it for you. The shipped code requires a dated entry in `context/decisions.md` with `actor: author` and the chapter's name in `links`. Your own editing of `_nonfiction-studio/progress.json` sets the status, in a step that does not also edit the chapter. Any later edit to the chapter drops it back to `revised`. The full rule is in [the decisions file format](../formats/decisions.md) and [the ns-status promotion ceremony](../reference/cli/ns-status.md#the-promotion-ceremony-and-automatic-demotion).
+A chapter reaches `final` only through your own decision, and the studio never sets it for you. The shipped code requires a dated entry in `context/decisions.md` with `actor: author` and the chapter's name in `links`, and either no `kind` line or `kind: final-pass`. Your own editing of `_nonfiction-studio/progress.json` sets the status, in a step that does not also edit the chapter. Any later edit to the chapter drops it back to `revised`. The full rule is in [the decisions file format](../formats/decisions.md) and [the ns-status promotion ceremony](../reference/cli/ns-status.md#the-promotion-ceremony-and-automatic-demotion).
 
 That decisions file is created by `nfs-adopt brief`, so adopt the brief before you promote a chapter. The plugin records that an entry says `author`. It cannot prove who wrote it.
 

@@ -561,12 +561,19 @@ export const DEMOTION_FALLBACK_STATUS = 'revised';
 
 const DECISION_HEADING_RE = /^###\s+(\d{4}-\d{2}-\d{2})\s+-\s+(.+?)\s*$/;
 const DECISION_FIELD_RE = /^-\s*([a-zA-Z]+):\s?(.*)$/;
-const DECISION_FIELD_NAMES = new Set(['actor', 'decision', 'rationale', 'links']);
+const DECISION_FIELD_NAMES = new Set(['actor', 'decision', 'rationale', 'links', 'kind']);
+
+// ADR-0032 (provenance and attestations), Decision 4: an entry may carry an optional `kind`. Only
+// `final-pass`, or an untyped legacy entry, confers `final`. The three compliance kinds are
+// book-level and never name a chapter. Values are exact: case and spacing count.
+export const DECISION_KINDS = new Set(['final-pass', 'claim-free', 'disclosure-stance', 'permissions-reviewed', 'sensitivity-reviewed']);
+export const COMPLIANCE_KINDS = new Set(['disclosure-stance', 'permissions-reviewed', 'sensitivity-reviewed']);
 const REQUIRED_DECISION_FIELDS = ['actor', 'decision', 'rationale'];
 
 /**
  * Parses context/decisions.md text into an array of entries in file order:
- * { date, label, actor, decision, rationale, links }. A field absent from an
+ * { date, label, actor, decision, rationale, links, kind }. `kind` (ADR-0032, Decision 4) is null
+ * for an untyped entry, including one whose `kind:` line is blank. A field absent from an
  * entry's bullet list comes back as null (validateDecisionEntry below is what
  * turns that into a finding); links is the one field the grammar itself
  * allows to be genuinely absent or blank. Content before the first heading
@@ -577,7 +584,8 @@ const REQUIRED_DECISION_FIELDS = ['actor', 'decision', 'rationale'];
  *
  * @param {string} text - raw context/decisions.md content
  * @returns {Array<{date: string, label: string, actor: string|null,
- *                   decision: string|null, rationale: string|null, links: string|null}>}
+ *                   decision: string|null, rationale: string|null, links: string|null,
+ *                   kind: string|null}>}
  */
 export function parseDecisionsLog(text) {
   const entries = [];
@@ -595,6 +603,7 @@ export function parseDecisionsLog(text) {
         decision: null,
         rationale: null,
         links: null,
+        kind: null,
       };
       continue;
     }
@@ -603,7 +612,10 @@ export function parseDecisionsLog(text) {
     if (!fieldMatch) continue;
     const key = fieldMatch[1].toLowerCase();
     if (!DECISION_FIELD_NAMES.has(key)) continue;
-    current[key] = fieldMatch[2].trim();
+    const value = fieldMatch[2].trim();
+    // A blank `kind:` line is the same as no kind: the entry stays untyped (ADR-0032, Decision 4).
+    if (key === 'kind' && value === '') continue;
+    current[key] = value;
   }
   if (current) entries.push(current);
   return entries;
@@ -687,7 +699,10 @@ export function linksNameChapter(links, slug) {
  *      general, but reaching `final` specifically requires a dated HUMAN
  *      attestation: a roster slug records an agent's editorial judgment, not
  *      the author's human final-pass sign-off `final` represents.
- * and whose `links` field names this exact slug (linksNameChapter).
+ * and whose `links` field names this exact slug (linksNameChapter), and whose `kind` is either
+ * absent (an untyped legacy entry, which keeps working exactly as before) or exactly `final-pass`
+ * (ADR-0032, Decision 4). Every other kind, known or not, confers nothing, so a permissions or
+ * sensitivity attestation that names a chapter can never promote it.
  *
  * Pure: takes already-parsed entries, touches no filesystem.
  * hooks/post-tool-batch.mjs is the only caller that ever acts on this result;
@@ -704,6 +719,7 @@ export function isEligibleForFinal(slug, entries) {
   if (!Array.isArray(entries)) return false;
   for (const entry of entries) {
     if (!entry || entry.actor !== 'author') continue;
+    if (entry.kind != null && entry.kind !== 'final-pass') continue;
     if (!validateDecisionEntry(entry).valid) continue;
     if (linksNameChapter(entry.links, slug)) return true;
   }
