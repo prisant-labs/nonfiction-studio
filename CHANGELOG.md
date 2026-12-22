@@ -6,9 +6,18 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+### Added
+
+- **ADR-0036 (publish readiness and the `risk-by` field), accepted.** A decision record, not yet built. It records the maintainer's 2026-12-22 walk rulings. A new `nfs-publish-readiness` skill will run the pre-publication checklist without an agent, reading its facts from a read-only `ns-doctor --publish-readiness` mode. The permissions section clears only when the author has attested the review and no entry is still open. A disclosure stance dated before the disclosure report is reported as stale. The final-pass section writes nothing. Evidence entries will gain an optional `risk-by` field, and the doctor's `routine` finding will key on it, falling back to `added-by`. `routine_mode` stays limited to `warn` and `block`. ADR-0030 (disclosure report) and ADR-0031 (claim risk field) carry dated notes pointing at the new record.
+
 ### Changed
 
+- **ADR-0035 (view renderer): its four Proposed items are Deferred.** The URL rule, an `--edges` field on `ns-claims --json`, heuristic suggestions in a shipped view, and a mod's render hook are deferred until track C3 (the next round of views work) starts. None is decided.
 - **`nfs-adopt` 0.1.3 names the permissions log.** When an adopted book takes on `structure`, Step 9 now also lists `research/permissions.md` among the plugin's files in `research/`, so the author's yes for that folder covers the file that `research-librarian` may later add `needed` entries to. If the author already keeps a file of that name, the skill says that `ns-doctor` will check it as the permissions log once `claims` is adopted.
+
+### Upgrade note
+
+- **Books adopted before v0.8.0 with a shared `research/` folder.** `research/permissions.md` is now one of the plugin's own files in that folder (ADR-0032, provenance and attestations, Decision 5), so `research-librarian` may add `needed` entries to it. The author's earlier consent for the shared folder named a list without that file. If you keep a file of that name for your own use, rename it before an agent writes there. The next release notes carry this line.
 
 ## [0.8.0] - 2026-12-12
 

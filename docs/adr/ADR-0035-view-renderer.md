@@ -1,8 +1,8 @@
 # ADR-0035: View Renderer - Static HTML from One Renderer, Shipped as `--html` on Existing CLIs
 
-**TL;DR:** Visual views of a book are self-contained, deterministic HTML pages written by one shared renderer in `hooks/lib/views/`. Each view ships as an `--html` option on the existing CLI whose JSON it draws, starting with `ns-status --html` for the book board; no new `ns-*` CLI is added. The CLI prints the page to stdout, as `--json` prints its object, so every CLI stays read-only, and the caller saves the page under the state folder's `views/`. Four further questions from the views prototype are recorded here as Proposed and are not decided.
+**TL;DR:** Visual views of a book are self-contained, deterministic HTML pages written by one shared renderer in `hooks/lib/views/`. Each view ships as an `--html` option on the existing CLI whose JSON it draws, starting with `ns-status --html` for the book board; no new `ns-*` CLI is added. The CLI prints the page to stdout, as `--json` prints its object, so every CLI stays read-only, and the caller saves the page under the state folder's `views/`. Four further questions from the views prototype were recorded here as Proposed; the maintainer deferred all four until track C3 (the next round of views work) starts.
 
-- Status: Decisions 1 and 2 accepted under the maintainer's 2026-12-12 walk rulings (D1, visual delivery form; D2, views under the CLI hold). Decision 3 records how this build carries them out and is accepted with them. The four items under "Proposed, not decided" stay open for the maintainer.
+- Status: Decisions 1 and 2 accepted under the maintainer's 2026-12-12 walk rulings (D1, visual delivery form; D2, views under the CLI hold). Decision 3 records how this build carries them out and is accepted with them. The four items under "Deferred until track C3" were deferred under the maintainer's 2026-12-22 walk rulings (D12), until track C3 starts.
 - Date: 2026-12-12
 - Related: [ADR-0009 (apparatus CLI)](ADR-0009-apparatus-cli.md), whose growth policy the `--html` route satisfies without a new CLI. [ADR-0023 (terminal micro-visuals)](ADR-0023-terminal-micro-visuals.md), the text-side precedent for presentation that never changes `--json`. [ADR-0019 (Stop hook judgment layer)](ADR-0019-stop-hook-judgment-layer.md), whose lesson keeps rendering out of every hook. [ADR-0032 (provenance and attestations)](ADR-0032-provenance-and-attestations.md) and [ADR-0033 (promise ledger)](ADR-0033-promise-ledger.md), whose engines the promise map and the provenance view draw. OPP-V01 (shared view renderer) and OPP-V02 (visual book board), the portfolio items this record serves.
 - Decision: VIEWS ARE STATIC, SELF-CONTAINED HTML PAGES FROM ONE RENDERER; EACH SHIPS AS `--html` ON THE EXISTING CLI WHOSE JSON IT DRAWS; THE PAGE GOES TO STDOUT AND THE CLI WRITES NOTHING; THE PAGE CARRIES NO SCRIPT AND A CONTENT SECURITY POLICY THAT BLOCKS EVERY REQUEST.
@@ -50,9 +50,9 @@ These follow from the portfolio's view contract and from the rulings above; they
 - **Engine output only.** A view draws the numbers its CLI computes. It adds no estimate, such as a word target the engines do not emit, and no heuristic.
 - **Readable without color.** Every colored mark carries a text label or a glyph. The page follows the light and dark preference and prints cleanly.
 
-## Proposed, not decided
+## Deferred until track C3
 
-The views prototype raised four questions that the 2026-12-12 walk did not rule on. They stay open. No view in this build depends on any of them.
+The views prototype raised four questions that the 2026-12-12 walk did not rule on. This record first listed them as Proposed. Under the maintainer's 2026-12-22 walk rulings (D12), all four are Deferred until track C3 starts, and none is decided. No view in this build depends on any of them. [ADR-0036 (publish readiness and risk-by)](ADR-0036-publish-readiness-and-risk-by.md) records the same walk's other rulings.
 
 1. **The URL rule.** The portfolio proposes a check that fails any generated page containing an `http:` or `https:` URL. `research/sources.md` holds real source URLs, so a view of sources would need the rule reworded, for example to "no URL in a fetchable attribute". The first views show no source and contain no URL.
 2. **An `--edges` field on `ns-claims --json`.** It would let an evidence map or a relationship graph draw claim-to-evidence-to-source edges without assembling them itself. No view in this build draws those edges.
