@@ -31,6 +31,7 @@ ns-doctor [--check | --report] [--migrate] [--validate-packs] [--project=<dir>] 
 ns-doctor --adopt-plan [--chapters-dir=<name>] [--project=<dir>] [--json]
 ns-doctor --ai-use [--project=<dir>] [--json]
 ns-doctor --provenance [--project=<dir>] [--json | --html]
+ns-doctor --publish-readiness [--project=<dir>] [--json]
 ```
 
 ## Windows invocation
@@ -40,7 +41,7 @@ system does not add `bin/` to PATH (ADR-0005, bin PATH on Windows). Hook, skill,
 and agent contexts must resolve the plugin root first, then invoke:
 
 ```
-node "<plugin-root>/bin/ns-doctor" [--check | --report] [--migrate] [--validate-packs] [--adopt-plan] [--ai-use] [--provenance [--html]] [--project=<dir>] [--json]
+node "<plugin-root>/bin/ns-doctor" [--check | --report] [--migrate] [--validate-packs] [--adopt-plan] [--ai-use] [--provenance [--html]] [--publish-readiness] [--project=<dir>] [--json]
 ```
 
 where `<plugin-root>` is the resolved plugin installation path. Direct
@@ -58,6 +59,7 @@ or use the same `node` plus full-path form.
 | `--adopt-plan` | boolean | Print the read-only adoption plan for the directory itself, without walking up; see "Adoption plan" below. Always prints JSON; `--json` is accepted and changes nothing. |
 | `--ai-use` | boolean | Print the read-only AI-use summary: the log's records grouped by file, with a proposed disclosure category per chapter; see "AI-use summary" below. |
 | `--provenance` | boolean | Print the read-only provenance summary: per chapter, the share of words in each provenance class, from the records the hooks keep; see "Provenance record" below. |
+| `--publish-readiness` | boolean | Print the read-only publish-readiness summary: four sections, each `clear` or `open` with the reasons that keep it open; see "Publish readiness" below. |
 | `--chapters-dir=<name>` | string | With `--adopt-plan`, list the chapters of that candidate folder instead of the one with the most Markdown files. A name that is not a candidate exits 2 and names the candidates. |
 | `--project=<dir>` | string | Override the book root to `<dir>`. If omitted, walks up from the current directory looking for a book root: `context/` and `chapters/`, or a `nonfiction-studio.json` that names the book's chapters folder (an adopted book), with `meta.json` in the state folder (`_nonfiction-studio/`, or the name recorded in `nonfiction-studio.json`). |
 | `--json` | boolean | Emit the full result as JSON to stdout. |
@@ -158,6 +160,47 @@ node "<plugin-root>/bin/ns-doctor" --provenance --html > _nonfiction-studio/view
 
 The page carries no script and no URL, its content security policy blocks every request, every path and gap reason is escaped, and its bytes are ASCII with LF line endings. The colors follow the light or dark preference, and every class also appears as a text label and a number.
 
+## Publish readiness (`--publish-readiness`)
+
+`ns-doctor --publish-readiness` is the read-only summary that the [nfs-publish-readiness skill](../skills/nfs-publish-readiness.md) puts to the author, per [ADR-0036 (publish readiness and risk-by)](../../adr/ADR-0036-publish-readiness-and-risk-by.md). It reads `context/decisions.md`, `production/disclosure-report.md`, `research/permissions.md`, `research/evidence-log.md` and the state folder's `progress.json`, and writes nothing. It exits 0 with a summary whatever the sections' states, because it is a report, not a check; it exits 2 only when no book is found. Nothing in it reads the clock or a file's modification time, so its JSON and its text are byte-identical across runs for a fixed tree, and every list is sorted by code unit.
+
+| Field | Value |
+|---|---|
+| `check` | `"publish-readiness"` |
+| `ready` | `true` only when every section is `clear` |
+| `open_sections` | The names of the open sections, in code-unit order |
+| `adoption` | `{ "brief", "claims" }`: whether the book has adopted each element. Sign-offs are read only with `brief`; the permissions log and the evidence log only with `claims` |
+| `checklist` | `{ "path", "present" }` for `production/publish-checklist.md` |
+| `sections` | `disclosure`, `permissions`, `sensitivity` and `final_pass`, each with `state` (`clear` or `open`) and `reasons`, a code-unit-sorted list of the reason codes below, plus the fields in the next table |
+
+| Section | Fields |
+|---|---|
+| `disclosure` | `report` (`{ "path", "present", "prepared" }`, where `prepared` is the report's `Prepared` date or `null`), `attestation` (`{ "date", "label" }` of the newest sign-off, or `null`), `stale` |
+| `permissions` | `log` (`{ "path", "present", "read" }`), `attestation`, `entries` (every entry: `id`, `handle`, `item`, `type`, `status`, `added_by`, `reason`, `open`), `open_entries` (IDs), `not_required` (`id`, `item`, `reason`, the reason exactly as written), `malformed` (`id`, `message`, as check 14 reports them), `may_need_entry` (`id`, `handle`, `claim` of each `quoted-material` evidence entry that no permissions entry links) |
+| `sensitivity` | `attestation`, and `sensitivity_reader`, always `"not-run"`: the plugin has no sensitivity reader agent |
+| `final_pass` | `chapters` (`slug`, `status`, `eligible`, from `progress.json`; `eligible` uses the promotion ceremony's own rule), `not_final` (slugs) |
+
+The reason codes:
+
+| Code | Section | Meaning |
+|---|---|---|
+| `no-report` | disclosure | `production/disclosure-report.md` does not exist |
+| `report-undated` | disclosure | The report has no line that starts with `Prepared YYYY-MM-DD` |
+| `attestation-stale` | disclosure | The newest `disclosure-stance` sign-off is dated before the report's `Prepared` date. The same day is not stale |
+| `no-log` | permissions | `research/permissions.md` does not exist. A log with no entries is a log |
+| `open-entries` | permissions | An entry's status is not `granted` or `not-required`, including a missing or invalid one |
+| `malformed-entries` | permissions | Check 14 reports an entry |
+| `claims-not-adopted` | permissions | The book has not adopted `claims`, so the log is not read |
+| `no-attestation` | disclosure, permissions, sensitivity | No sign-off of the section's kind counts |
+| `brief-not-adopted` | disclosure, permissions, sensitivity | The book has not adopted `brief`, so no sign-off is read |
+| `no-progress` | final_pass | `progress.json` cannot be read |
+| `no-chapters` | final_pass | `progress.json` lists no chapters |
+| `chapters-not-final` | final_pass | A chapter's status is not `final` |
+
+A sign-off counts only when the entry's `actor` is exactly `author`, its `actor`, `decision` and `rationale` are present, and its `kind` is exactly the section's kind. Among several, the latest heading date wins. The unlinked quotations in `may_need_entry` never add a reason: many quotations need no permission.
+
+Without `--json`, the mode prints `[publish-readiness]` lines: whether the book is ready, then each section's state and reasons and its facts, including one line per permissions entry with its `added-by`, each `not-required` reason verbatim, and one line per chapter.
+
 ## Adoption plan (`--adopt-plan`)
 
 `ns-doctor --adopt-plan` is the read-only plan that the `nfs-adopt` skill shows before it writes anything, per [ADR-0016 (adopting an existing book)](../../adr/ADR-0016-adopting-an-existing-book.md). It reads the one directory it is given (the current directory, or `--project`), never walks up to an enclosing book, and writes nothing. It exits 0 with a plan, and 2 when the directory cannot be read or `--chapters-dir` names no candidate. Its output is byte-identical across runs: every list is sorted by code unit, and nothing in it depends on the clock.
@@ -228,3 +271,4 @@ invokes `ns-doctor` interactively and formats its output for author consumption.
 - [ai-use-log.jsonl format reference](../../formats/ai-use-log.md) - the compliance-log grammar the ai-use-log coverage check (12) reads
 - [nfs-doctor skill reference](../skills/nfs-doctor.md) - user-facing skill that invokes ns-doctor
 - [nfs-disclosure-report skill reference](../skills/nfs-disclosure-report.md) - the skill that runs `ns-doctor --ai-use`
+- [nfs-publish-readiness skill reference](../skills/nfs-publish-readiness.md) - the skill that runs `ns-doctor --publish-readiness`

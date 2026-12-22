@@ -202,6 +202,12 @@ Before you publish, run `/nonfiction-studio:nfs-disclosure-report`. It reads the
 
 The table also has a `Measured` column. It shows, for each chapter, the share of words the provenance record measured as written by the AI, by you, or neither. The plugin starts that record at your first session start and updates it on every chapter write. The measurement is a proxy, not proof, and the skill says so in the report. See [nfs-disclosure-report](../reference/skills/nfs-disclosure-report.md).
 
+## Step 14. Check the book is ready to publish
+
+When the disclosure draft is written, run `/nonfiction-studio:nfs-publish-readiness`. It reads `ns-doctor --publish-readiness` and shows four sections: the AI-use disclosure, permissions, sensitivity, and the final pass. Each section is clear or open, and an open section names what is missing. The skill then offers to record your sign-off for each open section as a dated entry in `context/decisions.md`. It writes one entry only after you say yes to that entry, and a blanket answer such as "do them all" writes nothing. Last, it offers to write `production/publish-checklist.md`, a record of where each section stands.
+
+The review never sets a chapter to `final` and never decides whether a use needs permission. A disclosure sign-off dated before the report's `Prepared` date is stale, so redraft or re-sign after you change the report. The sensitivity sign-off is your own statement: no sensitivity reader has run, and the checklist says so. See [nfs-publish-readiness](../reference/skills/nfs-publish-readiness.md).
+
 ## What "final" requires
 
 A chapter reaches `final` only through your own decision. The studio never sets it for you.

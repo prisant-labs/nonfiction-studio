@@ -80,6 +80,8 @@ The status is one of `needed`, `requested`, `granted` or `not-required`. Move it
 
 When the research agent logs a quotation with `risk: quoted-material`, it may add a `needed` entry for it. It never sets any other status. `ns-doctor` reports an entry that is missing a field, uses another status, or has no reason for `not-required`. The [permissions log format](../formats/permissions.md) defines every field. The file is optional, and a book without it sees no change.
 
+Before you publish, `/nonfiction-studio:nfs-publish-readiness` reads this log. Its permissions section stays open while any entry is `needed` or `requested`, and it clears only when you add a `permissions-reviewed` sign-off as well. It lists every entry with who added it, so an entry an agent marked `granted` or `not-required` is in front of you before you sign. A `quoted-material` claim that no entry links is listed as one that may need an entry; it never fails the section. See the [nfs-publish-readiness skill reference](../reference/skills/nfs-publish-readiness.md).
+
 ### Keep your promises
 
 A promise is something the book tells the reader it will deliver, such as "by the end you will be able to run a listening tour". The easiest way to start a ledger is `/nonfiction-studio:nfs-promise-pass`: it proposes entries from your thesis and outline, records only the ones you accept, and asks before it places each anchor. See the [nfs-promise-pass skill reference](../reference/skills/nfs-promise-pass.md). You can also write an entry in `structure/promise-ledger.md` yourself:

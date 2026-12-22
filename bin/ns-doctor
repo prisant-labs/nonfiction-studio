@@ -10,6 +10,7 @@
 //               ns-doctor --adopt-plan [--chapters-dir=<name>] [--project=<dir>] [--json]
 //               ns-doctor --ai-use [--project=<dir>] [--json]
 //               ns-doctor --provenance [--project=<dir>] [--json | --html]
+//               ns-doctor --publish-readiness [--project=<dir>] [--json]
 
 import { existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -24,6 +25,7 @@ import {
 import { buildAdoptPlan } from '../hooks/lib/adopt-plan.mjs';
 import { summarizeAiUse } from '../hooks/lib/ai-use-log.mjs';
 import { summarizeProvenance, CLASSES as PROVENANCE_CLASSES } from '../hooks/lib/provenance.mjs';
+import { summarizePublishReadiness, renderPublishReadinessText } from '../hooks/lib/publish-readiness.mjs';
 
 // ---- arg parsing ---------------------------------------------------------------
 
@@ -37,6 +39,7 @@ try {
     { name: 'adopt-plan', type: 'boolean' },
     { name: 'ai-use', type: 'boolean' },
     { name: 'provenance', type: 'boolean' },
+    { name: 'publish-readiness', type: 'boolean' },
     { name: 'html', type: 'boolean' },
     { name: 'chapters-dir', type: 'string' },
     'report',
@@ -238,6 +241,18 @@ if (opts.provenance) {
     for (const o of summary.orphans) out.push(p + ' NOTICE: orphan record ' + o + ' (no chapter file of that name)');
     process.stdout.write(out.join('\n') + '\n');
   }
+  process.exit(0);
+}
+
+// ---- --publish-readiness: the pre-publication checklist's facts, read-only (ADR-0036) ----
+// Four sections - disclosure stance, permissions inventory, sensitivity review, human final pass -
+// each `clear` or `open` with fixed reason codes, for the nfs-publish-readiness skill to put to the
+// author. Writes nothing and reads no clock or file time, so the JSON and the text are byte-identical
+// across runs for a fixed tree. Exits 0 with a summary whatever the states (2 only when no book is
+// found, above): it is a report, not a check.
+if (opts['publish-readiness']) {
+  const summary = summarizePublishReadiness(root);
+  process.stdout.write(opts.json ? JSON.stringify(summary, null, 2) + '\n' : renderPublishReadinessText(summary));
   process.exit(0);
 }
 

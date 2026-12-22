@@ -28,6 +28,7 @@ This table reflects the current release. Adoption is described in [ADR-0016 (ado
 | The AI-use log for chapter writes Claude makes, and a disclosure draft from it with `nfs-disclosure-report` (text written before adoption has no record, so you choose its category) | | Drafting with the plugin's agents (`nfs-draft`) |
 | The doctor's integrity report | | Back matter with `nfs-build-apparatus` |
 | The gate's `prompt_scrub`, `continuity`, `state_coherence`, and `overlap` checks | | |
+| The final-pass section of the pre-publication review, `nfs-publish-readiness` | Its sign-offs, which are entries in `context/decisions.md`: run `nfs-adopt brief` | Its permissions section, which reads the permissions log only once claim tracking is adopted |
 
 ## What happens to claim coverage
 
