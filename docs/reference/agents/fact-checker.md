@@ -130,8 +130,10 @@ table in [the evidence-log format](../../formats/evidence-log.md#risk-values). B
 add `named-living-person`, `legal-medical-financial`, `contested-science`, or
 `quoted-material` to an unclassified entry, or replace `routine` with one of them when
 the chapter's wording calls for it. It never writes `routine`, never removes a value,
-and never changes one higher value into another. Each change is named in the
-per-chapter report. Only the author marks a claim `routine`, because that is how its
+and never changes one higher value into another. Each change also sets the entry's
+`risk-by` to `fact-checker`, per
+[ADR-0036 (publish readiness and risk-by)](../../adr/ADR-0036-publish-readiness-and-risk-by.md),
+and is named in the per-chapter report. Only the author marks a claim `routine`, because that is how its
 gap stops blocking a book that has opted in to tiering.
 
 ## Fact, interpretation, and opinion
@@ -273,7 +275,8 @@ gated content.
   `research-librarian` creates entries and sets them to `pending`; only `fact-checker`
   resolves them further.
 - **Risk only goes up.** The `fact-checker` may add a higher `risk` value or replace
-  `routine` with one; it never writes `routine`, removes a value, or lowers one.
+  `routine` with one, setting `risk-by: fact-checker`; it never writes `routine`,
+  removes a value, or lowers one.
 - **Never allocates IDs.** The `fact-checker` never allocates new EV or SRC
   identifiers. That role belongs exclusively to `research-librarian`.
 - **Sanctioned backward move only.** The only permitted backward status transition is

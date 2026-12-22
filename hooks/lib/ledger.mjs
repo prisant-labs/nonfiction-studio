@@ -37,7 +37,9 @@ const PERM_HEADING = /^### (PERM-\d{4}) \(([^)]+)\)$/;
 // this field existed.
 // 'risk' (ADR-0031, claim risk field) is OPTIONAL too: one of RISK_VALUES below. A missing or
 // invalid value is "unclassified", and riskOf is the one function every reader asks.
-const EV_KNOWN = new Set(['claim', 'source', 'locator', 'verbatim', 'confidence', 'risk', 'status', 'added-by', 'date']);
+// 'risk-by' (ADR-0036, publish readiness and risk-by, Decision 8) is OPTIONAL: who set `risk`, the
+// author or an agent's name. riskSetterOf is the one function that reads it.
+const EV_KNOWN = new Set(['claim', 'source', 'locator', 'verbatim', 'confidence', 'risk', 'risk-by', 'status', 'added-by', 'date']);
 
 // --- Claim risk (ADR-0031, claim risk field) -------------------------------------
 // The five closed values, in the record's order. Only `routine` can soften a gate verdict, and
@@ -56,6 +58,21 @@ export const RISK_VALUES = new Set(['routine', 'named-living-person', 'legal-med
 export function riskOf(entry) {
   if (!entry || typeof entry.risk !== 'string') return null;
   return RISK_VALUES.has(entry.risk) ? entry.risk : null;
+}
+
+/**
+ * Who set an evidence entry's `risk` value, and which field said so (ADR-0036, publish readiness and
+ * risk-by, Decision 8). A non-blank `risk-by` decides. When `risk-by` is absent or blank, `added-by`
+ * stands in for it, so a book that has never written the field reads exactly as it did under ADR-0031.
+ *
+ * @param {object|null|undefined} entry - a parsed EV entry
+ * @returns {{ by: string, field: 'risk-by'|'added-by' }} `by` is '' when neither field has a value
+ */
+export function riskSetterOf(entry) {
+  const riskBy = entry && typeof entry['risk-by'] === 'string' ? entry['risk-by'].trim() : '';
+  if (riskBy !== '') return { by: riskBy, field: 'risk-by' };
+  const addedBy = entry && typeof entry['added-by'] === 'string' ? entry['added-by'] : '';
+  return { by: addedBy, field: 'added-by' };
 }
 
 // Known SRC fields (in canonical order).
@@ -208,7 +225,7 @@ function serializeEntry(entry, canonical) {
 // --- Evidence Log (S-08 section 6) ---------------------------------------------
 
 // Canonical EV field order for programmatic entries.
-const EV_CANONICAL = ['claim', 'source', 'locator', 'verbatim', 'confidence', 'risk', 'status', 'added-by', 'date'];
+const EV_CANONICAL = ['claim', 'source', 'locator', 'verbatim', 'confidence', 'risk', 'risk-by', 'status', 'added-by', 'date'];
 
 /**
  * Identity coercion for EV fields (all stored as strings; no numeric fields in EV).

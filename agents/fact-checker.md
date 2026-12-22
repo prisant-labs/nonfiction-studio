@@ -83,8 +83,8 @@ scope; D-13 (security posture) is not machine-enforced for this agent.
   `.claude/agent-memory/nonfiction-studio-fact-checker/` to identify previously
   confirmed entries.
 - **Write** - updates the `status` field of reviewed EV entries in
-  `research/evidence-log.md`, and may add or raise their `risk` value (never
-  changes claim text); inserts or removes
+  `research/evidence-log.md`, and may add or raise their `risk` value, writing
+  `risk-by: fact-checker` beside it (never changes claim text); inserts or removes
   `[UNVERIFIED]` and `[SOURCE-UNVERIFIABLE]` tags in chapter files; writes the
   per-chapter fact-check report to `<state-dir>/fact-check-reports/NN-report.md`; and
   updates the verified-claims cache in
@@ -122,7 +122,7 @@ These are behavior contracts. The fact-checker touches only the paths listed her
 **Writes:**
 - `research/evidence-log.md` - updates the `status` field of reviewed EV entries;
   resets status to `pending` on cache invalidation; may add or raise an entry's `risk`
-  value as "Risk values" below describes. Never changes claim text or removes entries.
+  value, with its `risk-by`, as "Risk values" below describes. Never changes claim text or removes entries.
 - `<chapters-dir>/<slug>.md` - inserts `[UNVERIFIED]` adjacent to the claim marker for
   unverified entries; inserts `[SOURCE-UNVERIFIABLE]` for online-pass failures; removes
   `[UNVERIFIED]` or `[SOURCE-UNVERIFIABLE]` on a re-check when the entry advances to
@@ -179,7 +179,10 @@ For every `[claim: EV-NNNN]` anchor in the target chapter:
 
 An EV entry may carry the optional `risk` field, per ADR-0031 (claim risk field) and
 the risk table in `docs/formats/evidence-log.md`. Beyond `status`, it is the one field
-this agent may change, and only upward:
+this agent may change, and only upward. Whenever the agent adds or raises `risk`, it
+also sets `risk-by: fact-checker`, adding the line after `risk` or replacing the value
+already there, per ADR-0036 (publish readiness and risk-by). It never writes
+`risk-by: author`, and it changes `risk-by` only together with `risk`:
 
 - On an entry with no `risk` field, the agent may add one of `named-living-person`,
   `legal-medical-financial`, `contested-science`, or `quoted-material` when the claim
@@ -246,7 +249,8 @@ is never treated as source confirmation.
   Neither agent crosses the other's boundary.
 - **Risk only goes up.** This agent may add a higher `risk` value or replace `routine`
   with one, and never writes `routine`, removes a value, or lowers one (ADR-0031,
-  claim risk field). Only the author marks a claim routine.
+  claim risk field). Each such change also sets `risk-by: fact-checker` (ADR-0036,
+  publish readiness and risk-by). Only the author marks a claim routine.
 - **Never allocates IDs.** This agent never allocates new EV or SRC identifiers.
   ID allocation belongs exclusively to `research-librarian`.
 - **Sanctioned backward move only.** The only permitted backward status transition

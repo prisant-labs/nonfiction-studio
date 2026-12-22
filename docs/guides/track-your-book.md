@@ -52,7 +52,7 @@ By default the gate's claim check treats every open claim alike: one unsourced d
 
 Now an open claim on an entry you marked `routine` only warns, and every other open claim still blocks, including a claim on an entry with no `risk` line at all. The gate report names the split, for example `1 open claim(s) at block (named-living-person); 4 open routine claim(s) at warn`. A claim still blocks only once you also set the gate's own mode to `block`, as before.
 
-Without the key, nothing changes, even if your entries carry `risk` lines. `routine_mode` can only soften: a value stricter than the check's own mode is lowered to it. Only you mark an entry `routine`. The research and fact-checking agents may add the other four values, but never `routine`, because that is the value that stops a gap from blocking.
+Without the key, nothing changes, even if your entries carry `risk` lines. `routine_mode` can only soften: a value stricter than the check's own mode is lowered to it. Only you mark an entry `routine`, and when you do, add `- risk-by: author` on the next line. The research and fact-checking agents may add the other four values, but never `routine`, because that is the value that stops a gap from blocking. Each agent writes its own name in `risk-by` when it sets a value, so the log says who set each one.
 
 To see every entry by its value, with who added it and which chapters cite it, run:
 
@@ -60,7 +60,7 @@ To see every entry by its value, with who added it and which chapters cite it, r
 ns-claims --by-risk
 ```
 
-Read the `routine` group: each entry there softens the gate once you set the key. `ns-doctor` reports a `routine` entry that an agent added, and a value that is not one of the five. The [ns-claims CLI reference](../reference/cli/ns-claims.md#claims-by-risk) shows the full output.
+Read the `routine` group: each entry there softens the gate once you set the key. `ns-doctor` reports a `routine` entry whose `risk-by` is not `author`, and a value that is not one of the five. When an entry has no `risk-by` line, it reads `added-by` instead. The [ns-claims CLI reference](../reference/cli/ns-claims.md#claims-by-risk) shows the full output.
 
 ### Log what may need permission
 

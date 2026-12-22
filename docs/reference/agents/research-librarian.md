@@ -89,7 +89,7 @@ the author has provided sources or the agent has resolved open questions.
 
 | Path | Written when | Contents |
 |---|---|---|
-| `research/evidence-log.md` | After source is registered and claim is confirmed | Appended EV entry with `status: pending`, and a `risk` value other than `routine` when the claim plainly fits one; prior entries are never edited |
+| `research/evidence-log.md` | After source is registered and claim is confirmed | Appended EV entry with `status: pending`, and a `risk` value other than `routine`, with `risk-by: research-librarian`, when the claim plainly fits one; prior entries are never edited |
 | `research/sources.md` | Before the first EV entry citing a new source | Appended SRC record; `changed: true` and a dated `change-note` on a prior record when corrected |
 | `research/open-questions.md` | When an item is resolved or a new question arises | Resolved items marked; new questions appended |
 | `research/permissions.md` | When it logs a `quoted-material` claim that may need permission | Appended `PERM-nnnn` entry with `status: needed`, linked to the EV entry; prior entries are never edited |
@@ -199,7 +199,9 @@ sixth from ADR-0031 (claim risk field), govern every session.
    `quoted-material` in its optional `risk` field when the claim plainly fits it,
    per [ADR-0031 (claim risk field)](../../adr/ADR-0031-claim-risk-field.md). The
    agent never writes `routine`, because only the author marks a claim routine, and
-   an entry it cannot classify stays unclassified.
+   an entry it cannot classify stays unclassified. Whenever it sets `risk`, it writes
+   `risk-by: research-librarian` beside it, per
+   [ADR-0036 (publish readiness and risk-by)](../../adr/ADR-0036-publish-readiness-and-risk-by.md).
 
 7. **Permissions log, `needed` only.** When the agent logs a `quoted-material`
    claim that may need a rights holder's permission, it may append one entry to
@@ -227,8 +229,8 @@ credibility of the source.
   even in sessions that add many entries, to get the true current highest ID.
 - **Pending only.** New EV entries always land at `status: pending`. Only
   `fact-checker` advances status.
-- **Never `routine`.** The agent sets only the four higher `risk` values, and
-  only on entries it creates.
+- **Never `routine`.** The agent sets only the four higher `risk` values, with
+  `risk-by: research-librarian`, and only on entries it creates.
 - **Append-only.** Prior entries are not deleted and not rewritten except for the
   `changed: true` flag protocol described above.
 - **Web gate is hard.** WebSearch and WebFetch are not called unless

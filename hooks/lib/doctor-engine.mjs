@@ -28,7 +28,7 @@ import { ELEMENTS, adoptionAt } from './adoption.mjs';
 import { decisionEntriesAt, linksNameChapter, DECISION_KINDS, COMPLIANCE_KINDS } from './status-engine.mjs';
 import { fileURLToPath } from 'node:url';
 
-import { parseEvidenceLog, parseSources, parsePermissionsLog, PERMISSION_STATUSES, RISK_VALUES } from './ledger.mjs';
+import { parseEvidenceLog, parseSources, parsePermissionsLog, PERMISSION_STATUSES, RISK_VALUES, riskSetterOf } from './ledger.mjs';
 import { scanChapter } from './claims-engine.mjs';
 import { readAiUseLog, chapterCoverage } from './ai-use-log.mjs';
 import { unreadableRecordFindings } from './provenance.mjs';
@@ -1012,14 +1012,18 @@ export function runChecks(root) {
           });
         }
         // ADR-0031 (claim risk field), Decision 4: only the author marks a claim routine, because
-        // that is how its gap stops blocking a book that opts in to tiering. A routine entry that
-        // someone else added is reported, so a lowered tier the author did not make is visible.
-        if (entry.risk === 'routine' && entry['added-by'] !== 'author') {
+        // that is how its gap stops blocking a book that opts in to tiering. A routine entry whose risk
+        // someone else set is reported, so a lowered tier the author did not make is visible. Who set
+        // it is `risk-by`, or `added-by` when `risk-by` is absent or blank (ADR-0036, publish readiness
+        // and risk-by, Decision 8), so an author can confirm a routine mark on an agent's entry.
+        const setter = riskSetterOf(entry);
+        if (entry.risk === 'routine' && setter.by !== 'author') {
           findings.push({
             type: 'ev-risk.routine-not-author',
             path: 'research/evidence-log.md#' + entry.id,
-            message: entry.id + ': risk is routine but added-by "' + (entry['added-by'] || '') +
-                     '"; only the author marks a claim routine (ADR-0031, claim risk field)'
+            message: entry.id + ': risk is routine but ' + setter.field + ' "' + setter.by +
+                     '"; only the author marks a claim routine. If the author chose it, add "- risk-by: author" ' +
+                     'to the entry and leave added-by as it is (ADR-0031, claim risk field; ADR-0036, risk-by)'
           });
         }
       }
