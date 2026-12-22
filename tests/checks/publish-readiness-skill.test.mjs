@@ -65,7 +65,8 @@ test('the skill reads every fact through the read-only ns-doctor --publish-readi
   assert.match(step(2), /node "<plugin-root>\/bin\/ns-doctor" --publish-readiness --project=\. --json/);
   assert.match(SKILL, /`bin\/ns-doctor --publish-readiness --project=\. --json`, which reads [^\n]*and writes nothing/);
   assert.match(SKILL, /The skill never computes a state, compares a date or judges anything itself/);
-  assert.match(step(3), /Where a fact is `null`, write "none given"/);
+  assert.match(step(3), /Where a fact is `null`, write the wording the list below gives for it, or "none given" where it gives none/);
+  assert.match(step(3), /or "no Prepared date"/);
 });
 
 test('every reason code the engine can emit is explained in the Step 3 table', () => {
