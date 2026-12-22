@@ -72,6 +72,8 @@ Marking a claim `routine` is how a gap stops blocking. So only the author may do
 - **Visibility.** `ns-claims --by-risk` lists entries grouped by value, with each entry's `added-by`. The doctor reports every `routine` entry whose `added-by` is not `author`, so a lowered tier the author did not make is visible.
 - **Honest limit.** The ledger is plain Markdown, and an agent with write access could still write the word. The write-scope guard from ADR-0007 (agent identity resolution) limits which agents can write the ledger at all, and the doctor finding makes the remaining case visible. Nothing makes it impossible.
 
+**Amended 2026-12-22.** [ADR-0036 (publish readiness and risk-by)](ADR-0036-publish-readiness-and-risk-by.md), Decision 8, adds an optional `risk-by` field that records who set `risk`. The doctor finding above keys on `risk-by`, and falls back to `added-by` when the field is absent, so an author can confirm a routine mark on an entry an agent created without editing `added-by`. Both agents set `risk-by` to their own name whenever they set `risk`.
+
 ### 5. Surfaces, and no new CLI
 
 - **`ns-claims --by-risk`** is a new flag on an existing CLI. It prints each value with its entries, their status, and the chapters that cite them. With `--json` it emits the same grouping, sorted by code point.

@@ -25,6 +25,8 @@ S-06 section 3.15 has the skill delegate to `compliance-auditor` to sort records
 
 This is the decision that departs from the planning spec. The maintainer accepted it explicitly.
 
+**Amended 2026-12-22.** [ADR-0036 (publish readiness and risk-by)](ADR-0036-publish-readiness-and-risk-by.md), Decision 7, takes `compliance-auditor` out of version 1 of publish readiness too. The sentence above that gives the agent a role there no longer holds: publish readiness is agentless.
+
 ### 2. A new `ns-doctor` mode, not a new CLI
 
 The summary lives in `ns-doctor --ai-use`, like `--adopt-plan` under ADR-0016. The doctor is already the plugin's read-only inspector of the book folder, and it already reads this log for check 12. Adding a mode adds no CLI, so the hold on new CLIs does not apply.
