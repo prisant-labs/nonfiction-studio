@@ -6,6 +6,8 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ## Unreleased
 
+## [0.9.0] - 2026-12-22
+
 ### Added
 
 - **ADR-0036 (publish readiness and the `risk-by` field), accepted.** A decision record, built by the three entries after it. It records the maintainer's 2026-12-22 walk rulings. A new `nfs-publish-readiness` skill runs the pre-publication checklist without an agent, reading its facts from a read-only `ns-doctor --publish-readiness` mode. The permissions section clears only when the author has attested the review and no entry is still open. A disclosure stance dated before the disclosure report is reported as stale. The final-pass section writes nothing. Evidence entries gain an optional `risk-by` field, and the doctor's `routine` finding keys on it, falling back to `added-by`. `routine_mode` stays limited to `warn` and `block`. ADR-0030 (disclosure report) and ADR-0031 (claim risk field) carry dated notes pointing at the new record.
@@ -24,7 +26,7 @@ This file is written from the commit history of the branch it ships from, not fr
 
 ### Upgrade note
 
-- **Books adopted before v0.8.0 with a shared `research/` folder.** `research/permissions.md` is now one of the plugin's own files in that folder (ADR-0032, provenance and attestations, Decision 5), so `research-librarian` may add `needed` entries to it. The author's earlier consent for the shared folder named a list without that file. If you keep a file of that name for your own use, rename it before an agent writes there. The next release notes carry this line.
+- **Books adopted before v0.8.0 with a shared `research/` folder.** `research/permissions.md` is now one of the plugin's own files in that folder (ADR-0032, provenance and attestations, Decision 5), so `research-librarian` may add `needed` entries to it. The author's earlier consent for the shared folder named a list without that file. If you keep a file of that name for your own use, rename it before an agent writes there. The 0.9.0 release notes carry this line.
 
 ## [0.8.0] - 2026-12-12
 

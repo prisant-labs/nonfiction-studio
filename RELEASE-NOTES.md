@@ -2,6 +2,40 @@
 
 Curated, author-facing highlights of each Nonfiction Studio release, newest first: what a release means for someone writing a book with the plugin. For the complete, chronological record of every change, see [CHANGELOG.md](https://github.com/prisant-labs/nonfiction-studio/blob/main/CHANGELOG.md).
 
+## 0.9.0 - 2026-12-22
+
+A feature release for the pre-publication review. A new skill walks you through four checks before you publish and records your sign-offs, and an evidence entry can now say who set its risk.
+
+### What this means for you
+
+- **A pre-publication checklist.** `/nonfiction-studio:nfs-publish-readiness` reports four sections: the AI-use disclosure, the permissions log, the sensitivity review and the human final pass. For each one it says whether it is clear, and what keeps it open in plain words. It offers your sign-off for the disclosure, permissions and sensitivity sections one at a time, and writes each to `context/decisions.md` only after you say yes to that entry. A blanket "yes to all" writes nothing. It then offers to write `production/publish-checklist.md`, a dated record of where each section stands. It invokes no agent, never makes a chapter `final`, never changes a permissions status, and is not legal advice.
+- **The same review from the command line.** `ns-doctor --publish-readiness` prints the four sections, as text or with `--json`, and writes nothing. A disclosure sign-off dated before the disclosure report was prepared is reported as stale. The permissions section clears only when you have signed off the log and no entry is still `needed` or `requested`. The sensitivity section always says that no sensitivity reader has run, because the plugin has no such agent.
+- **Who set a claim's risk.** An evidence entry can carry a `risk-by` line after `risk`, naming who set the risk value. `ns-doctor` now reads it for its warning about a `routine` mark you did not set. If you mark an entry an agent logged as `routine`, add `- risk-by: author` to clear that warning honestly, without editing `added-by`. A book that never writes the field sees no change.
+- **Smaller changes.** `nfs-adopt` now names `research/permissions.md` when an adopted book takes on `structure`, and `nfs-disclosure-report` points to the new checklist.
+
+To update an existing install, run `/plugin update nonfiction-studio@prisant-labs`. No book needs a migration step, and every new file and field is optional. One upgrade note: if your book was adopted before v0.8.0 and shares its `research/` folder with the plugin, `research/permissions.md` is now one of the plugin's own files there, so `research-librarian` may add `needed` entries to it. If you keep a file of that name for your own use, rename it before an agent writes there. This is a MINOR release because it adds a skill, a doctor mode and an optional field.
+
+### Install
+
+```
+/plugin marketplace add prisant-labs/agent-plugins
+/plugin install nonfiction-studio@prisant-labs
+```
+
+The marketplace entry pins to `v0.9.0`.
+
+### Surface support
+
+Unchanged from 0.8.0: the Claude Code CLI is fully supported. Cowork and claude.ai chat cannot install the plugin as shipped, because it keeps executables in a top-level `bin/` folder.
+
+### Known limitations
+
+- An adopted book cannot read as ready yet. The permissions section reads the log only once a book has adopted `claims`, and adopting `claims` is not available in this release, so that section stays open for every adopted book.
+- Only the disclosure sign-off can go stale. A permissions or sensitivity sign-off is not checked against later changes, so sign off again after you change the log or the book; the skill offers a fresh sign-off when you ask for one.
+- No Tier B eval case covers `nfs-publish-readiness`, `ns-doctor --publish-readiness` or the `risk-by` field. Tier A tests cover their contracts, including mutation tests of the engine and the skill text.
+- Tier B (maintainer-run, model-integration CI) ran live from the maintainer's own `claude` login on fresh clones, not as a dispatched GitHub run. On the release candidate, commit 89f27e7, the integration run passed every assertion, and three eval runs passed 22, 21 and 22 of the 24 graded dispatch cases (88 to 92%, threshold 70%). The misses fall on a few near-tie cases, such as deep-mode `nfs-check-chapter` naming `voice-guardian` before `continuity-checker`, and `nfs-outline` choosing between its two architect agents. The same cases also missed on `v0.8.0` and on each commit between it and this release, run the same day, which scored between 22 and 24 of 24. They reflect run-to-run model variance, not a change in this release.
+- Everything listed under 0.8.0's known limitations still applies, except the first, which this release fixes: the publish-readiness skill now reads the permissions log and the typed sign-offs together.
+
 ## 0.8.0 - 2026-12-12
 
 A feature release for publishing compliance. You can mark how risky each claim is and let routine gaps warn instead of block, keep a log of material that may need permission, and type your sign-offs so that only a final-pass sign-off makes a chapter final. It also makes the AI-use log more accurate.
