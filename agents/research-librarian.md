@@ -235,7 +235,9 @@ invocation is not permitted.
    the stricter one. It never writes `routine`: marking a claim routine is how its
    gap stops blocking the gate, so only the author does it. An entry the agent
    cannot classify carries no `risk` field and stays unclassified. The agent
-   never changes the `risk` value of an existing entry.
+   never changes the `risk` value of an existing entry. Whenever it sets `risk`,
+   it also writes `risk-by: research-librarian` on the line after it, per
+   ADR-0036 (publish readiness and risk-by), so the log says who set the value.
 
 7. **Permissions log, `needed` only.** When the agent logs an EV entry with
    `risk: quoted-material` and the quotation may need a rights holder's
@@ -276,8 +278,9 @@ a paywall or login screen to retrieve gated content.
   research-librarian never sets any other status value; that authority belongs
   to `fact-checker` exclusively.
 - **Never `routine`.** The agent may set one of the four higher `risk` values on
-  an entry it creates, and never writes `risk: routine`; only the author marks a
-  claim routine (ADR-0031, claim risk field).
+  an entry it creates, with `risk-by: research-librarian`, and never writes
+  `risk: routine` or `risk-by: author`; only the author marks a claim routine
+  (ADR-0031, claim risk field; ADR-0036, publish readiness and risk-by).
 - **Permissions: `needed` only.** The agent may append a `status: needed`
   entry to `research/permissions.md` for a `quoted-material` claim, and never
   sets a clearing status, writes a `reason`, or edits an existing entry

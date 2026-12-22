@@ -26,6 +26,7 @@ Each entry is a Markdown bullet list directly under its heading. The parser skip
 | `verbatim` | string | optional | The exact source text for a quoted span, as a single line. Anchored in chapter prose with a `[quote: EV-nnnn]` marker (docs/formats/claim-markers.md form 4) and compared character-for-character, with no normalization, by the quote-fidelity check. An entry without `verbatim` is valid and behaves exactly as an entry predating this field |
 | `confidence` | enum | required | One of `high`, `medium`, `low` |
 | `risk` | enum | optional | One of `routine`, `named-living-person`, `legal-medical-financial`, `contested-science`, `quoted-material`; see "Risk values" below. A missing or invalid value means the entry is unclassified, and an unclassified entry behaves exactly as an entry predating this field |
+| `risk-by` | roster slug or `author` | optional | Who set the `risk` value: `author`, or the agent that set it. Written on the line after `risk`. Absent or blank means `added-by` stands in for it; see "Who set the risk value" below |
 | `status` | enum | required | One of `pending`, `verified`, `unverified`, `source-unverifiable`, `interpretation` |
 | `added-by` | roster slug | required | The agent slug or `author` that logged this entry |
 | `date` | YYYY-MM-DD | required | Calendar date the entry was added |
@@ -70,7 +71,29 @@ A missing value means "unclassified", and so does any value outside this list, i
 
 The value matters to the gate only when the book opts in to tiering with `claim_coverage.routine_mode` in `_nonfiction-studio/config.json` (see [the gate report format](gate-report.md#the-claim_coverage-entry)). Then an open claim on a `routine` entry is reported at the milder mode, and every other open claim keeps the check's own mode. The four values other than `routine` are treated alike by the gate; the difference among them is for the author.
 
-Only the author marks an entry `routine`, because marking a claim `routine` is how its gap stops blocking. `research-librarian` may set any of the other four values on an entry it creates. `fact-checker` may add one of those four to an unclassified entry, or replace `routine` with one of them when the claim's wording calls for it; it never writes `routine`, never removes a value, and never changes one of the four into another. An entry an agent cannot classify stays unclassified. `ns-doctor` reports a `routine` entry whose `added-by` is not `author`, and an invalid value.
+Only the author marks an entry `routine`, because marking a claim `routine` is how its gap stops blocking. `research-librarian` may set any of the other four values on an entry it creates. `fact-checker` may add one of those four to an unclassified entry, or replace `routine` with one of them when the claim's wording calls for it; it never writes `routine`, never removes a value, and never changes one of the four into another. An entry an agent cannot classify stays unclassified. `ns-doctor` reports a `routine` entry whose risk was not set by the author, and an invalid value.
+
+### Who set the risk value
+
+The optional `risk-by` field, added by [ADR-0036 (publish readiness and risk-by)](../adr/ADR-0036-publish-readiness-and-risk-by.md), records who set the entry's `risk` value. `added-by` records who logged the entry, which is often someone else.
+
+- `research-librarian` and `fact-checker` write `risk-by` with their own name whenever they set or raise `risk`.
+- An author who marks an entry `routine` writes `risk-by: author` beside it. This matters most on an entry an agent logged: `added-by` stays as it was, so the log still says who found the claim.
+- `ns-doctor` reads `risk-by` to decide whether a `routine` entry was marked by the author. When `risk-by` is absent or blank, it reads `added-by` instead, so an entry written before this field existed is judged exactly as before.
+- The gate and `ns-claims --by-risk` do not read `risk-by`. It changes who the doctor reports, never a verdict.
+
+```markdown
+### EV-0031 (founding year)
+- claim: The library opened in 1895.
+- source: SRC-0006
+- locator: p. 4
+- confidence: high
+- risk: routine
+- risk-by: author
+- status: verified
+- added-by: research-librarian
+- date: 2026-12-22
+```
 
 ## Ordering and placement rules
 
@@ -79,7 +102,7 @@ Only the author marks an entry `routine`, because marking a claim `routine` is h
 - If a claim is superseded or retracted, the `status` field is updated; the entry is never deleted.
 - A blank `locator` line (for example, `- locator:`) is valid when no locator is available.
 - `bin/ns-claims` parses the file from top to bottom; entry order does not affect coverage computation.
-- `fact-checker` may update the `status` field of an existing entry, and may add or raise its `risk` value as "Risk values" above describes; it never modifies the `claim`, `source`, `locator`, `confidence`, `added-by`, or `date` fields.
+- `fact-checker` may update the `status` field of an existing entry, and may add or raise its `risk` value as "Risk values" above describes, setting `risk-by: fact-checker` with it; it never modifies the `claim`, `source`, `locator`, `confidence`, `added-by`, or `date` fields.
 - `SubagentStop` hook (Phase 2, not yet shipped): will write entries on the same append-only basis as `research-librarian`, once built.
 
 ## Example
@@ -142,7 +165,7 @@ A pending entry with no source yet identified:
 
 - `bin/ns-claims` (TSK-025 (ns-claims engine)): resolves every `[claim: EV-NNNN]` chapter marker against this file, computes per-chapter `open_claim_count`, and produces the coverage report. With `--quotes` (OPP-D03 (quote fidelity and source packets)), resolves every `[quote: EV-nnnn]` marker against `verbatim` instead; with `--packets`, generates the per-chapter research packets under `research/packets/`.
 - `bin/ns-claims --by-risk` ([ADR-0031 (claim risk field)](../adr/ADR-0031-claim-risk-field.md)): lists every entry grouped by its `risk` value, with its `status`, `added-by` and the chapters that cite it.
-- `bin/ns-doctor` (TSK-028 (ns-doctor engine)): validates field presence and value constraints, including an optional `risk` value, cross-references every `source` field against `research/sources.md`, reports orphaned or missing EV IDs, and reports a `risk: routine` entry whose `added-by` is not `author`.
+- `bin/ns-doctor` (TSK-028 (ns-doctor engine)): validates field presence and value constraints, including an optional `risk` value, cross-references every `source` field against `research/sources.md`, reports orphaned or missing EV IDs, and reports a `risk: routine` entry whose `risk-by`, or `added-by` when `risk-by` is absent, is not `author`.
 - `fact-checker`: reads entries, updates the `status` field, and may add or raise a `risk` value (never `routine`); never modifies claim text.
 - `drafting-partner`: reads entries regardless of status and anchors `[claim: EV-nnnn]` markers to any EV ID that exists in the ledger at drafting time, per the agent's own claim-marking rule; requiring `status: verified` entries only would mark every drafted sentence `[UNVERIFIED]` given the pipeline order.
 - `citation-manager`: reads entries for export-path citation assembly.
