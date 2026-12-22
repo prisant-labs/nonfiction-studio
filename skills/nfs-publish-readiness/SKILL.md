@@ -96,7 +96,7 @@ Start with one line: whether the book is ready (`ready`), and the open sections 
 
 > This checklist identifies potential concerns for your review. It is not legal advice. For material issues, consult a publishing attorney, a literary agent familiar with AI clauses, or the Authors Guild member services.
 
-Then one block per section, in this order. For each, give its state, then every reason in `reasons` in the words of this table, then its facts. Where a fact is `null`, write "none given", and never fill it from anywhere else.
+Then one block per section, in this order. For each, give its state, then every reason in `reasons` in the words of this table, then its facts. Where a fact is `null`, write the wording the list below gives for it, or "none given" where it gives none, and never fill it from anywhere else.
 
 | Reason | Say |
 |---|---|
