@@ -1,10 +1,10 @@
 # Decision Log Format
 
-**Purpose.** This is the normative grammar for `context/decisions.md`, the append-only editorial and attestation trail defined in S-08 (schemas and file formats) section 12 and D-10 (compliance layer). The `SubagentStop` hook (Phase 2, not yet shipped) will write editorial outcome entries once built; the `publish-readiness` skill (Phase 2, not yet shipped) writes human-final-pass attestation entries; the export path reads the file. The `nfs-disclosure-report` skill neither reads nor writes it (ADR-0030, disclosure report). Every field name, value constraint, and structural rule below is authoritative. A parser author must be able to implement a conformant reader without consulting any other document.
+**Purpose.** This is the normative grammar for `context/decisions.md`, the append-only editorial and attestation trail defined in S-08 (schemas and file formats) section 12 and D-10 (compliance layer). The `SubagentStop` hook (Phase 2, not yet shipped) will write editorial outcome entries once built; the `nfs-publish-readiness` skill writes the three book-level compliance entries (`disclosure-stance`, `permissions-reviewed`, `sensitivity-reviewed`) and never a final-pass entry; the export path reads the file. The `nfs-disclosure-report` skill neither reads nor writes it (ADR-0030, disclosure report). Every field name, value constraint, and structural rule below is authoritative. A parser author must be able to implement a conformant reader without consulting any other document.
 
 Paths on this page use the default state folder, `_nonfiction-studio/`. A book can give that folder another name, recorded in `nonfiction-studio.json` at the book root; see [ADR-0015 (state folder name)](../adr/ADR-0015-state-folder-name.md).
 
-**Shipped consumer: the chapter promotion ceremony.** `hooks/post-tool-batch.mjs` (`_nonfiction-studio/progress.json`'s sole writer) now reads and parses this file on every relevant write to decide whether a chapter may hold the terminal `final` status. A human-final-pass attestation entry, in the shape shown below, is what makes a chapter eligible; see "Promotion attestation shape" below for the exact rule and [`ns-status`'s ceremony section](../reference/cli/ns-status.md#the-promotion-ceremony-and-automatic-demotion) for the full lifecycle. This is a real, shipped reader - not a Phase 2 placeholder - even though the `publish-readiness` skill that will eventually WRITE these entries is still Phase 2; until that skill ships, a human writes the attestation entry directly.
+**Shipped consumer: the chapter promotion ceremony.** `hooks/post-tool-batch.mjs` (`_nonfiction-studio/progress.json`'s sole writer) now reads and parses this file on every relevant write to decide whether a chapter may hold the terminal `final` status. A human-final-pass attestation entry, in the shape shown below, is what makes a chapter eligible; see "Promotion attestation shape" below for the exact rule and [`ns-status`'s ceremony section](../reference/cli/ns-status.md#the-promotion-ceremony-and-automatic-demotion) for the full lifecycle. This is a real, shipped reader. The author writes the final-pass entry directly: no skill writes one, because a final pass is the author's own sign-off on a chapter ([ADR-0036 (publish readiness and risk-by)](../adr/ADR-0036-publish-readiness-and-risk-by.md), Decision 3).
 
 ## Entry structure
 
@@ -51,7 +51,7 @@ The rules:
 - Entries are never edited or deleted after they land.
 - The heading date is the calendar date the entry was written, not the date of the event being recorded.
 - The `SubagentStop` hook (Phase 2, not yet shipped) will append one entry per editorial outcome it records, once built.
-- The `publish-readiness` skill (Phase 2, not yet shipped) appends one entry per human-final-pass attestation per D-10 (compliance layer).
+- The `nfs-publish-readiness` skill appends one entry per compliance section the author signs off, each only on a yes to that entry; it never appends a final-pass entry.
 - `hooks/lib/status-engine.mjs`'s `validateDecisionEntry` (called from `hooks/post-tool-batch.mjs`) validates field presence and reports entries missing a required field; this is the shipped validator for this grammar. `bin/ns-doctor` validates only the `kind` rules above (its check 15), and only once the book has adopted the `brief` element.
 
 ## Promotion attestation shape
@@ -85,7 +85,7 @@ This attestation does not lapse when the chapter is edited, because the claims e
 
 ## Example
 
-A human-final-pass attestation written by the `publish-readiness` skill (Phase 2, not yet shipped):
+A human-final-pass attestation, written by the author:
 
 ```markdown
 ### 2026-07-17 - human final pass attestation, chapter 03
@@ -93,6 +93,17 @@ A human-final-pass attestation written by the `publish-readiness` skill (Phase 2
 - decision: Chapter 03 approved for gate after a full manual read.
 - rationale: Stylometry warned on drift but the technical section reads correctly for the audience.
 - links: _nonfiction-studio/gate/03-the-signal.20260717T154022Z.json, EV-0031 (survey figure)
+```
+
+A permissions sign-off written by the `nfs-publish-readiness` skill on the author's yes. It links the log it attests and never a chapter, so it cannot make any chapter `final`:
+
+```markdown
+### 2026-12-22 - permissions log reviewed
+- actor: author
+- decision: The author reviewed every entry in research/permissions.md, and 1 of 3 are still open.
+- rationale: The author read each entry's status, rights holder and reason before publication.
+- links: research/permissions.md
+- kind: permissions-reviewed
 ```
 
 An editorial outcome that will be written by the `SubagentStop` hook (Phase 2, not yet shipped):
@@ -112,7 +123,7 @@ An editorial outcome that will be written by the `SubagentStop` hook (Phase 2, n
 - `SubagentStop` hook (Phase 2, not yet shipped): will append editorial outcome entries when a named agent completes a drafting or editorial turn, once built.
 - `hooks/lib/claims-engine.mjs` (shipped): reads the log through `decisionEntriesAt` in `hooks/lib/status-engine.mjs` to clear the unmarked-chapter warning; see "Claim-free attestation shape" above. `bin/ns-claims` and `bin/ns-gate` both call it.
 
-- `publish-readiness` skill (Phase 2, not yet shipped): appends the human-final-pass attestation entry required by D-10 (compliance layer) before clearing the publish gate; part of the TSK-045 era compliance flow.
-- `nfs-disclosure-report` skill (shipped): does not read or write this file. Its report records the author's confirmed categories itself, and the typed compliance attestations wait for `publish-readiness`, so that no disclosure entry can make a chapter eligible for `final` (ADR-0030, disclosure report).
+- `nfs-publish-readiness` skill (shipped): appends a `disclosure-stance`, `permissions-reviewed` or `sensitivity-reviewed` entry when the author signs off that section, and reads every entry through `ns-doctor --publish-readiness`, where a sign-off counts only with `actor: author` and the exact kind ([ADR-0036 (publish readiness and risk-by)](../adr/ADR-0036-publish-readiness-and-risk-by.md)).
+- `nfs-disclosure-report` skill (shipped): does not read or write this file. Its report records the author's confirmed categories itself, and the typed compliance attestations are written by `nfs-publish-readiness`, so that no disclosure entry can make a chapter eligible for `final` (ADR-0030, disclosure report).
 - `nfs-interview` flow: the structured author interview that seeds the initial voice profile; any decision entries from this flow are the earliest entries in the log.
 - Export path: reads the log to include the attestation trail in the exported manuscript package.

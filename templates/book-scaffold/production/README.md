@@ -19,7 +19,8 @@ Exports are written to production/exports/ as `<title>.<format>`.
 1. Complete all chapters and run /nfs-check-chapter on each.
 2. Run /nonfiction-studio:nfs-disclosure-report to draft the AI-use disclosure
    (production/disclosure-report.md). You confirm every chapter's category first.
-3. Run /publish-readiness for the pre-publication compliance checklist.
+3. Run /nonfiction-studio:nfs-publish-readiness for the pre-publication checklist
+   (production/publish-checklist.md). You sign off each section yourself.
 4. Run /export-manuscript [format] to assemble and export the final manuscript.
 
 ## Front and back matter

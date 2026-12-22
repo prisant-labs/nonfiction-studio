@@ -75,6 +75,8 @@ const SKILLS = [
   'nfs-capture-voice',
   // ADR-0030 (disclosure report): nfs-disclosure-report runs ns-doctor --ai-use.
   'nfs-disclosure-report',
+  // ADR-0036 (publish readiness and risk-by): nfs-publish-readiness runs ns-doctor --publish-readiness.
+  'nfs-publish-readiness',
 ];
 const SKILL_COUNT_LABEL = SKILLS.length + ' resolver-carrying skills';
 

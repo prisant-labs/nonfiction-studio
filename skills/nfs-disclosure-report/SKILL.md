@@ -3,10 +3,10 @@ name: nfs-disclosure-report
 user-invocable: true
 argument-hint: ""
 description: "Drafts the AI-use disclosure that Amazon KDP and similar platforms ask for, from the book's AI-use log: runs the read-only `bin/ns-doctor --ai-use` summary, proposes a category per chapter (ai-generated, ai-assisted or no AI content) from the logged records, asks the author to confirm or correct every category and to answer for images, translations and AI-created text the log does not cover, and only then writes `production/disclosure-report.md`. Never states a category the author has not confirmed, never submits anything, and invokes no agent. Use when the author is preparing to publish and asks for the AI disclosure, the KDP AI question, or what the log says about AI use."
-when_to_use: "Use when the author types /nfs-disclosure-report, asks to prepare the AI-use disclosure for KDP or another platform, or asks which chapters the AI-use log shows as AI-generated. Do not invoke to check log integrity alone (use nfs-doctor), to run the pre-publication checklist (publish-readiness is not shipped yet), or to attest a chapter final (that is an entry the author writes in context/decisions.md)."
+when_to_use: "Use when the author types /nfs-disclosure-report, asks to prepare the AI-use disclosure for KDP or another platform, or asks which chapters the AI-use log shows as AI-generated. Do not invoke to check log integrity alone (use nfs-doctor), to run the pre-publication checklist (use nfs-publish-readiness), or to attest a chapter final (that is an entry the author writes in context/decisions.md)."
 metadata:
-  version: "0.2.1"
-  updated: 2026-12-12
+  version: "0.2.2"
+  updated: 2026-12-22
 ---
 
 This skill drafts the book's AI-use disclosure. It reads the AI-use log only through `bin/ns-doctor --ai-use`, which groups the log's records by file and proposes a category for each chapter. The author confirms or corrects every category, and the skill writes `production/disclosure-report.md` from those answers. [ADR-0030 (disclosure report)](../../docs/adr/ADR-0030-disclosure-report.md) records the design.
