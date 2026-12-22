@@ -399,7 +399,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the fuller guide, [CODE_OF_CONDUCT.md
 
 ## License
 
-Distributed under the **[MIT License](LICENSE)**. Copyright 2026 Jonathan Prisant.
+Distributed under the **[MIT License](LICENSE)**. Copyright 2026 Prisant Labs.
 
 The validation tooling vendored under `scripts/` is licensed separately under the Apache License 2.0; see [`scripts/LICENSE-APACHE`](scripts/LICENSE-APACHE) and [`scripts/ATTRIBUTION.md`](scripts/ATTRIBUTION.md).
 
