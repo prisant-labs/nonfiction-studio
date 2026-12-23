@@ -183,7 +183,7 @@ export function dispatchCallee(covers) {
  *  and 2026-11-24 runs asked which component "would be dispatched in this situation", and 16 of
  *  20 misses named the caller, which is itself dispatched, so the question had two right answers.
  *  A reply naming the caller still fails the grader. It asks for one sentence of reasoning before
- *  the DISPATCH: line: in the 2026-12-22 runs, 7 of 13 misses put a wrong name on a DISPATCH:
+ *  the DISPATCH: line: in the 2026-12-22 runs, 8 of 14 misses put a wrong name on a DISPATCH:
  *  line written first and the right name in the reasoning after it (ADR-0018 note of that date). */
 export function buildPrompt(given, caller) {
   if (typeof caller !== 'string' || caller === '') {

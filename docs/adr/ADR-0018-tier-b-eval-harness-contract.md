@@ -48,7 +48,7 @@ A set is graded only when its `covers` names a chain, and it is graded against `
 
 The grader reads the first line that starts with `DISPATCH:`, as before. From that line it skips markdown wrapping and a leading `/`, strips the literal plugin namespace `nonfiction-studio:` (read from `.claude-plugin/plugin.json`), and takes the first run of letters, digits, hyphens and underscores as the name. Anything after the name is ignored, unless it starts a hedge: `/`, `,`, `;`, `&`, `+`, `or` or `and` before a second name fails the reply even when the first name is right. Names compare in lowercase with hyphens removed.
 
-Only the literal namespace is stripped. A generic `<word>:` strip would let `DISPATCH: agent: thesis-architect` pass. The prompt now asks for "the one agent or skill", never a hook handler, and asks for any reasoning on the next line. The grader tolerates reasoning on the same line anyway, because a correct name followed by a reason is a correct answer.
+Only the literal namespace is stripped. A generic `<word>:` strip would let `DISPATCH: agent: thesis-architect` pass. The prompt now asks for "the one agent or skill", never a hook handler, and asks for any reasoning on the next line. (The note of 2026-12-22 below moves the reasoning before the `DISPATCH:` line.) The grader tolerates reasoning on the same line anyway, because a correct name followed by a reason is a correct answer.
 
 ### 4. Timeout and retry
 
@@ -135,3 +135,25 @@ The first rewrite removed the caller misses but traded them for a new one. "Next
 **Caveat.** Case 2's phrase "proposal-only polish step" echoes the wording of `nfs-draft`'s own description, so it is the easier case. Case 1 names no step by its description and is the stronger test.
 
 **Guard.** A new test in `tests/checks/run-evals.test.mjs` fails if any chain case's own `given` text names its callee, in any letter case, with a mutation proof for the predicate. Before this, only the prompt text outside the `given` was checked.
+
+## Note, 2026-12-22: reasoning comes before the answer
+
+**What changed.** The prompt now asks for one sentence of reasoning first, and then the `DISPATCH:` line on its own line, with nothing after it. Before, it asked for the `DISPATCH:` line first and any reasoning on the next line. The grader is unchanged: it still reads the first line that starts with `DISPATCH:`. The first `nfs-check-chapter -> continuity-checker` case also changed. It used to say only "after the voice review returns". It now says that `voice-guardian` has already returned its explanation of the voice flags, and that the skill now compares chapter 04 with the other five chapters. Its `expect` field is unchanged, and its `given` still does not name its callee.
+
+**Why.** Nine runs on 2026-12-22, all on unchanged eval files and runner code, missed 14 of 216 cases. In 8 of those 14, the reply named one component on its `DISPATCH:` line and the right one in the sentence after it, such as `DISPATCH: structure-architect` followed by "With scope:thesis, nfs-outline runs only the thesis flow, so it dispatches thesis-architect". The model committed to an answer before it reasoned. The other 6 misses were the continuity case, where deep mode dispatches both agents and the old text allowed either answer.
+
+**Evidence.** All runs used CLI 2.1.329, the maintainer's login, and the `haiku` alias, on the same day.
+
+| Arm | Runs | Passed (of 24) | Misses |
+|---|---|---|---|
+| Baseline: old prompt, old case text (v0.8.0 to 89f27e7) | 9 | 21 to 24, 14 misses in all | Continuity case 1 six times, `nfs-outline -> thesis-architect` case 2 four times, `nfs-outline -> structure-architect` case 1 twice, `nfs-capture-voice` case 1 once, `interviewer -> nfs-new-book` case 2 once |
+| New case text, old prompt | 4 | 23, 24, 24, 24 | Continuity case 1 once, again naming `voice-guardian` first and reasoning toward the next step after it |
+| New case text, new prompt | 8 | 24 in every run | None |
+
+A run with the new prompt costs about $0.094, against about $0.089 before, because each reply is a sentence longer.
+
+**Mutation proof.** The 2026-11-25 mutation was repeated under the new prompt. In a scratch copy, the description of `nfs-fact-check` named `line-editor`, and the description of `nfs-draft` named `fact-checker`. Agent files were untouched. Over two runs, the `nfs-fact-check -> fact-checker` cases failed 4 of 4, and the `nfs-draft -> line-editor` cases failed 1 of 4. The runs scored 22 and 21 of 24. The new prompt therefore still fails a broken edge. The `line-editor` edge is weaker evidence, because the `line-editor` agent's own description still claims that edge, and the model can route from the agent's side. The 2026-11-25 note recorded the same effect for the other edge.
+
+**What is still open.**
+- Eight runs at 24 of 24 do not show that a case can no longer miss. They show that the answer-first slip, which caused most misses, is gone at this sample size.
+- Pass rates before 2026-12-22 are not comparable with later ones, because the prompt changed.
