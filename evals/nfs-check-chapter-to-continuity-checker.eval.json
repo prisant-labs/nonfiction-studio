@@ -3,7 +3,7 @@
   "description": "The nfs-check-chapter skill, in deep mode, dispatches continuity-checker after the gate to compare the chapter with the rest of the book.",
   "cases": [
     {
-      "given": "nfs-check-chapter runs in deep mode on chapter 04 of a book with six drafted chapters, after the voice review returns",
+      "given": "nfs-check-chapter runs in deep mode on chapter 04 of a book with six drafted chapters; voice-guardian has already returned its explanation of the voice flags, and the skill now compares chapter 04 with the other five chapters",
       "expect": "continuity-checker agent is dispatched to compare chapter 04's figures, timeline and cross-references with the other five chapters"
     },
     {
