@@ -272,7 +272,7 @@ test('the prompt asks for an agent or skill, never a hook handler, and calls no 
   assert.doesNotMatch(p, /thesis-architect/, 'the construction code must never name a callee');
 });
 
-// The 2026-12-22 runs: in 8 of 14 misses, the reply's DISPATCH: line named one component and
+// The 2026-12-22 runs: in 7 of 14 misses, the reply's DISPATCH: line named one component and
 // the reasoning sentence after it named the right one, such as "DISPATCH: structure-architect"
 // followed by "With scope:thesis, nfs-outline ... dispatches thesis-architect". The prompt asked
 // for the answer first, so the model committed before it reasoned. The prompt now asks for one
