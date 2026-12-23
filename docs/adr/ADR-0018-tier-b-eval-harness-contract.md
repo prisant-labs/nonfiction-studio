@@ -140,20 +140,24 @@ The first rewrite removed the caller misses but traded them for a new one. "Next
 
 **What changed.** The prompt now asks for one sentence of reasoning first, and then the `DISPATCH:` line on its own line, with nothing after it. Before, it asked for the `DISPATCH:` line first and any reasoning on the next line. The grader is unchanged: it still reads the first line that starts with `DISPATCH:`. The first `nfs-check-chapter -> continuity-checker` case also changed. It used to say only "after the voice review returns". It now says that `voice-guardian` has already returned its explanation of the voice flags, and that the skill now compares chapter 04 with the other five chapters. Its `expect` field is unchanged, and its `given` still does not name its callee.
 
-**Why.** Nine runs on 2026-12-22, all on unchanged eval files and runner code, missed 14 of 216 cases. In 8 of those 14, the reply named one component on its `DISPATCH:` line and the right one in the sentence after it, such as `DISPATCH: structure-architect` followed by "With scope:thesis, nfs-outline runs only the thesis flow, so it dispatches thesis-architect". The model committed to an answer before it reasoned. The other 6 misses were the continuity case, where deep mode dispatches both agents and the old text allowed either answer.
+**Why.** Nine runs on 2026-12-22, all on unchanged eval files and runner code, missed 14 of 216 cases. One of the nine ran with the `nfs-publish-readiness` skill removed, as a check on whether the new skill crowded the listing; it scored the same as the others. In 7 of the 14 misses, the logged reply named one component on its `DISPATCH:` line and the right one in the sentence after it, such as `DISPATCH: structure-architect` followed by "With scope:thesis, nfs-outline runs only the thesis flow, so it dispatches thesis-architect". The model committed to an answer before it reasoned. An eighth, the `nfs-capture-voice` miss, named the caller first, but the run log keeps only the first 160 characters of a failed reply, and that reply is cut off before it names anything else. The other 6 misses were the continuity case, where deep mode dispatches both agents and the old text allowed either answer.
 
-**Evidence.** All runs used CLI 2.1.329, the maintainer's login, and the `haiku` alias, on the same day.
+**Evidence.** All runs used CLI 2.1.329, the maintainer's login, and the `haiku` alias, which resolved to `claude-haiku-5-5`, on the same day.
 
 | Arm | Runs | Passed (of 24) | Misses |
 |---|---|---|---|
 | Baseline: old prompt, old case text (v0.8.0 to 89f27e7) | 9 | 21 to 24, 14 misses in all | Continuity case 1 six times, `nfs-outline -> thesis-architect` case 2 four times, `nfs-outline -> structure-architect` case 1 twice, `nfs-capture-voice` case 1 once, `interviewer -> nfs-new-book` case 2 once |
-| New case text, old prompt | 4 | 23, 24, 24, 24 | Continuity case 1 once, again naming `voice-guardian` first and reasoning toward the next step after it |
+| New case text, old prompt | 4 | 23, 24, 24, 24 | Continuity case 1 once, again naming `voice-guardian` first; the logged reply is cut off before its reasoning ends |
 | New case text, new prompt | 8 | 24 in every run | None |
 
 A run with the new prompt costs about $0.094, against about $0.089 before, because each reply is a sentence longer.
 
 **Mutation proof.** The 2026-11-25 mutation was repeated under the new prompt. In a scratch copy, the description of `nfs-fact-check` named `line-editor`, and the description of `nfs-draft` named `fact-checker`. Agent files were untouched. Over two runs, the `nfs-fact-check -> fact-checker` cases failed 4 of 4, and the `nfs-draft -> line-editor` cases failed 1 of 4. The runs scored 22 and 21 of 24. The new prompt therefore still fails a broken edge. The `line-editor` edge is weaker evidence, because the `line-editor` agent's own description still claims that edge, and the model can route from the agent's side. The 2026-11-25 note recorded the same effect for the other edge.
 
+A second mutation broke the `nfs-check-chapter -> continuity-checker` edge: the skill's description named `developmental-editor` as the agent that finds disagreeing figures and timelines. Over two runs, the edge failed 1 of 4 cases, and the rewritten case 1 passed both times. The runs scored 24 and 23 of 24. This edge, like `line-editor`'s, is weak evidence of the skill's own routing. The `continuity-checker` agent's description says it is invoked by `nfs-check-chapter` deep mode and describes the cross-chapter comparison, so the model can answer from the agent's side.
+
+**Caveat.** Case 1's new phrase "compares chapter 04 with the other five chapters" echoes the `continuity-checker` agent's own description, so it is the easier case, as the 2026-12-12 note found for `nfs-draft -> line-editor` case 2. Case 2 is the stronger test, and it was the one that failed under the mutation.
+
 **What is still open.**
-- Eight runs at 24 of 24 do not show that a case can no longer miss. They show that the answer-first slip, which caused most misses, is gone at this sample size.
+- Eight runs at 24 of 24 do not show that a case can no longer miss. They show that the answer-first slip, which caused at least half the misses, is gone at this sample size.
 - Pass rates before 2026-12-22 are not comparable with later ones, because the prompt changed.
