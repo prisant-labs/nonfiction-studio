@@ -264,13 +264,38 @@ test('a chain eval is graded against its callee; a hook eval is not graded at al
   assert.equal(dispatchCallee({ skill: 'nfs-start' }), null);
 });
 
-test('the prompt asks for an agent or skill, never a hook handler, and wants reasoning on the next line', () => {
+test('the prompt asks for an agent or skill, never a hook handler, and calls no tool', () => {
   const p = buildPrompt('nfs-outline runs and structure/thesis.md does not exist', 'nfs-outline');
   assert.match(p, /nfs-outline runs and structure\/thesis\.md does not exist/);
   assert.doesNotMatch(p, /hook/i, 'the 2026-10-13 run showed "hook handler" invites a script path as the answer');
-  assert.match(p, /next line/i);
   assert.match(p, /do not (call|use) any tool/i);
   assert.doesNotMatch(p, /thesis-architect/, 'the construction code must never name a callee');
+});
+
+// The 2026-12-22 runs: in 8 of 14 misses, the reply's DISPATCH: line named one component and
+// the reasoning sentence after it named the right one, such as "DISPATCH: structure-architect"
+// followed by "With scope:thesis, nfs-outline ... dispatches thesis-architect". The prompt asked
+// for the answer first, so the model committed before it reasoned. The prompt now asks for one
+// sentence of reasoning first and the DISPATCH: line after it (ADR-0018 note of 2026-12-22).
+// The grader is unchanged: it still reads the first line that starts with DISPATCH:.
+test('the prompt asks for one sentence of reasoning before the DISPATCH: line, not after it', () => {
+  const p = buildPrompt('nfs-outline runs and structure/thesis.md does not exist', 'nfs-outline');
+  assert.match(p, /first write one sentence of reasoning/i);
+  assert.match(p, /then, on its own line, write exactly "DISPATCH: <component-name>"/i);
+  assert.match(p, /write nothing after it/i);
+  assert.doesNotMatch(p, /say nothing before the DISPATCH/i, 'the old answer-first order');
+  assert.doesNotMatch(p, /your first line must be/i, 'the old answer-first order');
+});
+
+test('a reasoning line before the DISPATCH: line does not change the grade', () => {
+  assert.equal(
+    gradeResponse('thesis-architect', 'With scope:thesis the skill runs only its thesis flow.\nDISPATCH: thesis-architect'),
+    true
+  );
+  assert.equal(
+    gradeResponse('thesis-architect', 'The thesis flow runs first.\nDISPATCH: structure-architect'),
+    false
+  );
 });
 
 // The v0.2.2 and v0.2.3 live runs (2026-11-17 and 2026-11-24): 16 of 20 misses named the
@@ -284,7 +309,7 @@ test('the prompt names the running component and asks what it hands off to, not 
   const withoutGiven = p.replace('nfs-fact-check is invoked on a chapter', '');
   assert.match(withoutGiven, /"nfs-fact-check"/, 'the caller is named outside the given text');
   assert.match(p, /"nfs-fact-check" itself dispatches or invokes/i);
-  const task = p.slice(p.indexOf('Task:'), p.indexOf('Your first line'));
+  const task = p.slice(p.indexOf('Task:'));
   assert.doesNotMatch(task, /\bnext\b/i, 'the 2026-11-25 A/B showed "next" draws the following workflow step as the answer');
   assert.match(p, /not "nfs-fact-check" itself/i);
   assert.throws(() => buildPrompt('x', ''), /caller/, 'a chain prompt without its caller is a harness bug');
