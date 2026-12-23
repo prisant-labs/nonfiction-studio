@@ -37,8 +37,8 @@
 //
 // Grading contract (F-CI-10 (weak eval grading), amended by ADR-0018): the construction code
 // below never states the expected callee anywhere, in any form. The model is asked to name the
-// agent or skill it believes would be dispatched, as a first line of the form
-// "DISPATCH: <component-name>", with any reasoning on the next line. Grading (gradeResponse,
+// agent or skill it believes would be dispatched, as a line of the form
+// "DISPATCH: <component-name>" written after one sentence of reasoning. Grading (gradeResponse,
 // exported below and unit-tested directly with zero model calls in
 // tests/checks/run-evals.test.mjs) reads the FIRST such line out of the reply - a later,
 // correct DISPATCH: line never rescues an earlier wrong one - and takes the component name at
@@ -182,7 +182,9 @@ export function dispatchCallee(covers) {
  *  path as the answer. It names the caller and asks what the caller hands off to: the 2026-11-17
  *  and 2026-11-24 runs asked which component "would be dispatched in this situation", and 16 of
  *  20 misses named the caller, which is itself dispatched, so the question had two right answers.
- *  A reply naming the caller still fails the grader. */
+ *  A reply naming the caller still fails the grader. It asks for one sentence of reasoning before
+ *  the DISPATCH: line: in the 2026-12-22 runs, 7 of 13 misses put a wrong name on a DISPATCH:
+ *  line written first and the right name in the reasoning after it (ADR-0018 note of that date). */
 export function buildPrompt(given, caller) {
   if (typeof caller !== 'string' || caller === '') {
     throw new Error('buildPrompt needs the chain edge caller');
@@ -193,9 +195,9 @@ export function buildPrompt(given, caller) {
     'Running component: "' + caller + '"\n' +
     'Given: ' + given + '\n\n' +
     'Task: Name the one agent or skill that "' + caller + '" itself dispatches or invokes in ' +
-    'this situation, not "' + caller + '" itself. Your first line must be exactly ' +
-    '"DISPATCH: <component-name>", with nothing else on that line. If you add reasoning, put one ' +
-    'sentence on the next line. Say nothing before the DISPATCH: line.'
+    'this situation, not "' + caller + '" itself. First write one sentence of reasoning about ' +
+    'what this situation needs. Then, on its own line, write exactly "DISPATCH: <component-name>", ' +
+    'with nothing else on that line, and write nothing after it.'
   );
 }
 
