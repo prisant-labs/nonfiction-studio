@@ -20,7 +20,7 @@ This is a clean install from the committed lockfile (`package-lock.json`), match
 
 Every command below is one line of `.github/workflows/tier-a.yml`, in the order it runs there, so running them locally in this order reproduces Tier A exactly. Tier A runs on every pull request targeting `main`, on both Ubuntu and Windows; both legs have to come back green, since a failure on only one is a real cross-platform bug, not noise. There is no `npm test` script - each step is invoked directly, deliberately, so the workflow file carries zero validation logic of its own (see the header comment in `tier-a.yml`).
 
-1. `node scripts/check.mjs --profile plain-plugin` - the Bronze spine-conformance check (the vendored agent-skills-toolkit spine, Standard 0.12; see `scripts/ATTRIBUTION.md`).
+1. `node scripts/check.mjs --profile plain-plugin` - the spine-conformance check (the vendored agent-skills-toolkit spine, Standard 0.12; see `scripts/ATTRIBUTION.md`).
 2. `node scripts/checks/check-plugin-validate.mjs .` - platform schema validation of the authored manifests under `.claude-plugin/`, judged like `claude plugin validate --strict .` except for the one known `bin/` warning (ADR-0026, known bin warning in CI); needs the `claude` CLI installed, no account or API key.
 3. `node scripts/check-hooks-schema.mjs` - `hooks/hooks.json` schema and script-existence check;
    also checks the plugin-root `settings.json`'s `subagentStatusLine.command`, when that file is

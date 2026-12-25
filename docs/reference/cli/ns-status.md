@@ -330,9 +330,9 @@ trustworthy by construction before this CLI ever reads it.
 ## Vocabulary note
 
 This CLI reports project progress and how many chapters remain to reach `final`. It never uses the
-tier-climb term `scripts/tier-report.mjs` reserves for a different concept entirely (this plugin's
-own self-sufficiency tier climb): the two are unrelated ideas that happen to both describe
-"distance to a goal," so this CLI's vocabulary is deliberately kept to "progress" and "remaining."
+term `scripts/tier-report.mjs` reserves for a different concept entirely: the two are unrelated ideas
+that happen to both describe "distance to a goal," so this CLI's vocabulary is deliberately kept to
+"progress" and "remaining."
 
 ## Relationship to other CLIs
 

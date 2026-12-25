@@ -20,7 +20,7 @@ Most AI writing tools generate plausible prose and leave the verification to you
   <img src="https://img.shields.io/badge/status-pre--1.0-orange?style=flat-square" alt="Status: pre-1.0">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/version-0.9.0-blue?style=flat-square" alt="Version 0.9.0">
-  <img src="https://img.shields.io/badge/tier-universal%20(Bronze)-CD7F32?style=flat-square" alt="Conformance tier: universal (Bronze)">
+  <img src="https://img.shields.io/badge/checked%20by-agent--skills--toolkit-6b4fa8?style=flat-square" alt="Checked in CI by its bundled copy of agent-skills-toolkit">
   <a href="#the-catalog"><img src="https://img.shields.io/badge/skills-19-brightgreen?style=flat-square" alt="19 skills"></a>
   <a href="#subagents"><img src="https://img.shields.io/badge/subagents-11-brightgreen?style=flat-square" alt="Subagents: 11"></a>
   <a href="#command-line-engines"><img src="https://img.shields.io/badge/CLIs-9-brightgreen?style=flat-square" alt="9 CLIs"></a>
@@ -331,7 +331,7 @@ Whether to move the CLIs so that Cowork and chat can install the plugin is an op
 | **Current version** | `0.9.0` (source of truth: [`library.json`](library.json)) |
 | **Status** | Pre-1.0; Phase 1 complete, later phases in progress |
 | **Components** | 19 skills, 11 subagents, 9 CLIs, 2 output styles, hooks on six events |
-| **Conformance** | `universal` (Bronze) at Standard 0.12 |
+| **Structure check** | Checked in CI by its bundled copy of the toolkit's core rules, 0 errors. Standard 0.12. |
 | **Agent targets** | Claude Code (Cowork and chat cannot install it as shipped; see Surfaces) |
 | **Runtime** | Node 22.12 or later; nothing to install at runtime (hooks and CLIs parse YAML with a vendored subset parser, `hooks/lib/mini-yaml.mjs`; the `yaml` package in `package.json` is used only by the repository's CI checkers) |
 | **CI** | Two tiers. Tier A is keyless and deterministic and runs on every pull request across two operating systems; Tier B is model-integration, manual-dispatch, and advisory only. |

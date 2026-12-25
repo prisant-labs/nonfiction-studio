@@ -48,7 +48,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Live step 2: Bronze spine conformance check, plain-plugin profile (Standard 0.12).
+      # Live step 2: spine conformance check, plain-plugin profile (Standard 0.12).
       - name: Spine conformance
         run: node scripts/check.mjs --profile plain-plugin
 
