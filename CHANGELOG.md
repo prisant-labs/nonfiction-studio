@@ -10,6 +10,10 @@ This file is written from the commit history of the branch it ships from, not fr
 
 - **The Tier B eval prompt asks for reasoning before the answer (ADR-0018, Tier B eval harness contract, note of 2026-12-22).** `scripts/run-evals.mjs` now asks the model for one sentence of reasoning first and the `DISPATCH:` line after it, where it used to ask for the `DISPATCH:` line first. In nine runs on 2026-12-22, 7 of 14 misses named a wrong component on the `DISPATCH:` line and the right one in the reasoning after it. The grader is unchanged. The first `nfs-check-chapter -> continuity-checker` case now says that `voice-guardian` has already returned, because deep mode dispatches both agents and the old text allowed either answer. Pass rates before this change are not comparable with later ones.
 
+### Removed
+
+- **The plugin no longer declares a quality tier.** The `tier` field is gone from `library.json`, from the header of each of the 11 agents, and from the agent template under `templates/agent-template/`. The README no longer shows a tier badge. CI still runs the bundled copy of the agent-skills-toolkit with the same profile (`plain-plugin`), the same `askit.config.json`, and the same Standard 0.12 declaration. Skills behave the same, and no skill file changed.
+
 ## [0.9.0] - 2026-12-22
 
 ### Added

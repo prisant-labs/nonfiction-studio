@@ -19,7 +19,6 @@ tools:
   - Bash
 metadata:
   version: 0.2.0
-  tier: convergent
   status: active
   agent-targets:
     - claude
