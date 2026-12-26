@@ -2,6 +2,42 @@
 
 Curated, author-facing highlights of each Nonfiction Studio release, newest first: what a release means for someone writing a book with the plugin. For the complete, chronological record of every change, see [CHANGELOG.md](https://github.com/prisant-labs/nonfiction-studio/blob/main/CHANGELOG.md).
 
+## 0.9.1 - 2026-12-25
+
+A maintenance release. The plugin no longer carries a quality tier, and nothing you use while writing a book changes. There is no hurry to update.
+
+### What this means for you
+
+- **The quality tier is gone.** `agent-skills-toolkit`, the tool that checks how this plugin is built, used to sort plugins into Bronze, Silver and Gold tiers. It is retiring those tiers, so the plugin no longer declares one and the README no longer shows a tier badge.
+- **The same checks still run.** Every change still has to pass the same bundled copy of that tool, with the same settings, along with this plugin's own test suites.
+- **Your skills and agents behave the same.** No skill file changed. Each agent file lost one header line that named the tier, and its instructions are the same.
+- **The license names Prisant Labs.** The copyright holder's name changed in the `LICENSE` file. The license is still MIT.
+
+To update an existing install, run `/plugin update nonfiction-studio@prisant-labs`. No book needs a migration step. This is a PATCH release because no command, flag, file format or instruction changed.
+
+### Install
+
+```
+/plugin marketplace add prisant-labs/agent-plugins
+/plugin install nonfiction-studio@prisant-labs
+```
+
+The marketplace entry pins to `v0.9.1`.
+
+### Surface support
+
+Unchanged from 0.9.0: the Claude Code CLI is fully supported. Cowork and claude.ai chat cannot install the plugin as shipped, because it keeps executables in a top-level `bin/` folder.
+
+### Known limitations
+
+- Tier B (maintainer-run, model-integration CI) ran live from the maintainer's own `claude` login on a fresh clone of the release candidate, commit 52c31b4, not as a dispatched GitHub run. The integration run passed every assertion, and one eval run passed all 24 graded dispatch cases (threshold 70%). One run cannot show how much the result varies from run to run.
+- The eval prompt changed after 0.9.0: it now asks for one sentence of reasoning before the answer. Eval pass rates from 0.9.0 and earlier cannot be compared with this one.
+- Everything listed under 0.9.0's known limitations still applies, except its Tier B results, which the first line here replaces.
+
+### Known regressions
+
+None.
+
 ## 0.9.0 - 2026-12-22
 
 A feature release for the pre-publication review. A new skill walks you through four checks before you publish and records your sign-offs, and an evidence entry can now say who set its risk.
