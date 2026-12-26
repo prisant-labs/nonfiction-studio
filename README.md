@@ -331,7 +331,7 @@ Whether to move the CLIs so that Cowork and chat can install the plugin is an op
 | **Current version** | `0.9.0` (source of truth: [`library.json`](library.json)) |
 | **Status** | Pre-1.0; Phase 1 complete, later phases in progress |
 | **Components** | 19 skills, 11 subagents, 9 CLIs, 2 output styles, hooks on six events |
-| **Structure check** | Checked in CI by its bundled copy of the toolkit's core rules, 0 errors. Standard 0.12. |
+| **Structure check** | Checked in CI by its bundled, older copy of agent-skills-toolkit under the `plain-plugin` profile, 0 errors. Standard 0.12. |
 | **Agent targets** | Claude Code (Cowork and chat cannot install it as shipped; see Surfaces) |
 | **Runtime** | Node 22.12 or later; nothing to install at runtime (hooks and CLIs parse YAML with a vendored subset parser, `hooks/lib/mini-yaml.mjs`; the `yaml` package in `package.json` is used only by the repository's CI checkers) |
 | **CI** | Two tiers. Tier A is keyless and deterministic and runs on every pull request across two operating systems; Tier B is model-integration, manual-dispatch, and advisory only. |
